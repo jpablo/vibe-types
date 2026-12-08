@@ -8,19 +8,24 @@ A multi-language guide to type system features — mapping each language's type 
 
 ## Core tenets
 
-Let the type checker carry as much of correctness as it can — move guarantees out of runtime checks, tests, and discipline and into the types, so that holding a value is itself evidence its invariants hold. Apply these with judgment, not as absolute rules. Each language skill embeds an adapted copy; the canonical wording lives in **[docs/core-tenets.md](docs/core-tenets.md)**.
+Let the type checker prove as much of the correctness of the code as it can. Move each guarantee out of runtime checks, tests, and human care, and into the types. Then a value of a type is proof that the invariants of that type are true. These tenets are defaults. Use them with judgment, and not as absolute rules. Each language skill embeds an adapted copy; the canonical wording lives in **[docs/core-tenets.md](docs/core-tenets.md)**.
 
-- **Make illegal states unrepresentable** — model the data so an invalid combination of values doesn't typecheck.
-- **Parse, don't validate** — at the boundary, turn a check into a value of a refined type that proves the check ran, instead of returning a boolean and discarding it.
-- **Keep a functional core and an imperative shell** — pure decisions in the center; push the effects (I/O, network, database, the clock, randomness) out to a thin outer layer.
-- **Upgrade information at the edges; never re-acquire it in the core** — capture what each parse or check proves in a type and pass it inward, rather than re-deriving it.
-- **Prefer a more precise type over a less precise one** — among the types that can hold every legal value, choose the one with the fewest illegal ones.
-- **Add precision where a wrong value would do real harm, and leave low-stakes values plain** — spend the friction of a precise type where a wrong value is costly, crosses a boundary, or is relied on far and wide.
-- **Prefer types over tests to capture invariants** — if the compiler can enforce a property, don't write a test for it.
-- **Make functions total, and let the compiler force every case** — defined for every input; widen the output (`Option`/`Result`) or narrow the input, and handle every case.
-- **Make immutability the default, and mark mutation as the exception** — a value that can't change can't quietly become invalid behind the check that vouched for it.
-- **Use state machines when appropriate** — encode an object's lifecycle states as types so an invalid transition doesn't compile.
-- **Pass authority as a typed value instead of reaching for ambient power** — take effects and capabilities (`Clock`, `HttpClient`, `PaymentGateway`) as parameters, not globals.
+**The cost rule:** apply a tenet where an illegal value or step can do real harm, and to new code.
+
+1. **Make each invariant and each assumption explicit.** Write each one in the code. Then enforce it with a type, or verify it with a test or a model.
+2. **Make illegal states unrepresentable, and where you cannot, prefer the more precise type.** Model the data so that an illegal combination of values gives a compile error.
+3. **Parse, don't validate: keep each fact that a check finds in a type.** A check returns a value of a refined type, and that value is proof that the check ran.
+4. **Keep a functional core and an imperative shell.** Put the decisions in pure functions, and put all effects in a small outer layer.
+5. **Use a type, not a test, to enforce an invariant.** When the type checker can enforce an invariant, the type is enough.
+6. **Make functions total, and let the type checker force each case.** Widen the output (`Option` or `Result`) or narrow the input, and cover each case in a match.
+7. **Make values immutable by default, and mark each value that can change.** An immutable value keeps the invariant that a check proved.
+8. **Give each value that can change one owner.** Only the owner writes the value, and other code sends a request or reads an immutable copy.
+9. **Use a state machine for a lifecycle where an illegal step can do real harm.** Encode each state as a type, so that an illegal step gives a compile error.
+10. **Pass authority to a function as a typed parameter.** A function gets each authority (`Clock`, `HttpClient`, `PaymentGateway`) as a parameter, not through a global value.
+11. **Make the model of each effect precise and correct.** Give a separate case to each outcome that a caller handles in a different way. Get proof for each case.
+12. **Give each task and each resource an owner and a scope.** The owner waits for the task or cancels it, and the scope releases each resource when it ends.
+13. **Make each error, each repair, and each default visible.** Reject bad input with a clear error, and record each repair and each default.
+14. **Write one definition for each type that crosses a language or process boundary.** Write the type one time, and generate each other copy from that definition.
 
 ---
 

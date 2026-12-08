@@ -6,6 +6,32 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-08 — Core tenets: 14 numbered tenets, terms, and the cost rule
+
+- Replaced the 11 tenets in `docs/core-tenets.md` with 14 numbered tenets, a
+  list of terms, and the cost rule. The text is in Simplified Technical English.
+  - Two old tenets are now parts of other tenets. "Prefer a more precise type"
+    is part of tenet 2. "Upgrade information at the edges" is part of tenet 3.
+  - "Add precision where a wrong value would do real harm" is now the cost rule.
+    The cost rule applies to each tenet.
+  - Six tenets are new:
+    - 1: explicit invariants and assumptions
+    - 8: one owner for each value that can change
+    - 11: a precise and correct model of each effect
+    - 12: an owner and a scope for each task and each resource
+    - 13: visible errors, repairs, and defaults
+    - 14: one definition for each type that crosses a language or process
+      boundary
+- Copied the new text to the five language skills. Each skill keeps its links.
+  Four tenets have new links:
+  - Tenet 8: `T10-ownership-moves` and `T11-borrowing-mutability` (Rust).
+  - Tenet 11: `UC08-error-handling` (Scala 3, Rust, Python, Lean).
+  - Tenet 12: `UC20-ownership-apis` (Rust) and `UC21-concurrency` (Scala 3).
+  - Tenet 14: `UC19-serialization` (Scala 3, Rust, Lean).
+- Updated the short list of tenets in `README.md`.
+
+---
+
 ## 2026-06-22 — Release 1.1.0 (ship the TypeScript skill)
 
 - Bumped the plugin to `1.1.0` in `plugin/.claude-plugin/plugin.json` and
