@@ -6,6 +6,14 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-08 — Release 1.2.0 (ship the new core tenets)
+
+- Changed the plugin version to `1.2.0` in `plugin/.claude-plugin/plugin.json`
+  and `.claude-plugin/marketplace.json`. With this release, installed copies of
+  the plugin get the 14 core tenets.
+
+---
+
 ## 2026-12-08 — Core tenets: 14 numbered tenets, terms, and the cost rule
 
 - Replaced the 11 tenets in `docs/core-tenets.md` with 14 numbered tenets, a
