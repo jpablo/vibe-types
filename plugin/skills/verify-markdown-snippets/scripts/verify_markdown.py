@@ -37,6 +37,7 @@ from verify_python import verify as verify_python_snippet  # noqa: E402
 from verify_rust import verify as verify_rust_snippet  # noqa: E402
 from verify_scala import verify as verify_scala_snippet  # noqa: E402
 from verify_typescript import verify as verify_typescript_snippet  # noqa: E402
+from verify_typescript import diagnostic_mismatches as ts_diagnostic_mismatches  # noqa: E402
 from verify_lean import verify as verify_lean_snippet  # noqa: E402
 
 # match_expected_errors is imported lazily inside main() so the orchestrator
@@ -238,6 +239,14 @@ def verify_all(snippets: list[dict]) -> list[dict]:
                 has_errors=not res["tsc"]["ok"],
                 ran=res["tsc"]["ran"],
             )
+            mismatches = list(res.get("suppression_mismatches", []))
+            if entry["status"] == "expected_fail":
+                mismatches.extend(ts_diagnostic_mismatches(
+                    snip["source"], expected_errors, attributes, res["tsc"]["errors"],
+                ))
+            if mismatches and res["tsc"]["ran"]:
+                entry["status"] = "expected_fail_mismatched"
+                entry["missing_error_codes"] = mismatches
         elif kind == "lean":
             res = verify_lean_snippet(snip["source"])
             entry["tool"] = "lean"

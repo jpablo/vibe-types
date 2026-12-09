@@ -219,7 +219,7 @@ const mkOrderId = (s: string): OrderId2 => s as OrderId2;
 function getUser2(id: UserId2): { name: string } { return { name: "Alice" }; }
 
 getUser2(mkUserId("user-1"));    // OK
-getUser2(mkOrderId("order-1"));  // error: OrderId2 is not assignable to UserId2
+getUser2(mkOrderId("order-1"));  // error[TS2345]: OrderId2 is not assignable to UserId2
 ```
 
 ### Example C — valueOf and Symbol.toPrimitive for custom primitive coercion

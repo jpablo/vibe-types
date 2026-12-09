@@ -2,7 +2,7 @@
 
 ## The Constraint
 
-The compiler enforces that every variant of a discriminated union is handled. Adding a new variant to the union causes a compile error at every switch, dispatch map, or if-chain that does not yet handle it — so no case is silently dropped.
+Use a `never` check in a switch or require every key in a dispatch map. Adding a variant then gives a compile error at each incomplete handler that uses that check. A bare switch can omit a case.
 
 ## Feature Toolkit
 

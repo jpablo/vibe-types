@@ -43,25 +43,26 @@ function findUser(id: UserId): { name: string } | null {
 }
 
 findUser(userId);   // OK
-findUser(orderId);  // error: Argument of type 'OrderId' is not assignable to parameter of type 'UserId'
+findUser(orderId);  // error[TS2345]: Argument of type 'OrderId' is not assignable to parameter of type 'UserId'
 
 // Assignment is also blocked:
-const id: UserId = orderId; // error: OrderId is not assignable to UserId
+const id: UserId = orderId; // error[TS2322]: OrderId is not assignable to UserId
 
-// Direct equality comparison: TypeScript does NOT block this at compile time.
-// This is the fundamental limitation — the operator === accepts any two values.
-// Mitigation: use a typed equals helper that constrains both arguments:
+// The brand property has incompatible literal values on these two types.
+userId === orderId; // error[TS2367]: the branded ID types have no overlap
+
+// A helper can make the choice of domain explicit.
 function eq<T>(a: T, b: T): boolean {
   return a === b;
 }
 
 eq(userId, userId);  // OK
-eq(userId, orderId); // error: Argument of type 'OrderId' is not assignable to parameter of type 'UserId'
+eq(userId, orderId); // error[TS2345]: Argument of type 'OrderId' is not assignable to parameter of type 'UserId'
                      // (because T is inferred as UserId from the first argument)
 
-// Note: plain === still compiles without the helper:
-userId === orderId as unknown as UserId; // compiles — TypeScript does not intercept ===
-// The typed `eq` function is the practical mitigation.
+// Widening removes this evidence. Here both operands have type string.
+function sameText(a: string, b: string): boolean { return a === b; }
+sameText(userId, orderId);
 ```
 
 ### Pattern B — Discriminated union to scope comparisons to the same variant
@@ -106,7 +107,7 @@ declare const t1: Extract<Measurement, { kind: "Temperature" }>;
 declare const p1: Extract<Measurement, { kind: "Pressure" }>;
 
 temperatureEq(t1, t1); // OK
-temperatureEq(t1, p1); // error: Pressure is not assignable to Temperature variant
+temperatureEq(t1, p1); // error[TS2345]: Pressure is not assignable to Temperature variant
 
 // Branded discriminant for extra safety — prevents literal spoofing:
 declare const __tempBrand: unique symbol;
@@ -196,7 +197,7 @@ function pointEq(a: Point, b: Point): boolean {
 
 pointEq({ x: 1, y: 2 }, { x: 1, y: 2 });  // true
 
-// For nested plain records, a recursive structural equals.
+// Recursive equality for acyclic plain records with enumerable string keys.
 // Limitation: only handles plain objects — non-plain objects (Date, RegExp, Map, Set,
 // arrays, class instances, etc.) are rejected so they cannot silently compare as equal
 // due to having no enumerable own keys.
@@ -212,7 +213,7 @@ function deepEq(a: unknown, b: unknown): boolean {
   const ka = Object.keys(a);
   const kb = Object.keys(b);
   if (ka.length !== kb.length) return false;
-  return ka.every((k) => deepEq(a[k], b[k]));
+  return ka.every((k) => Object.hasOwn(b, k) && deepEq(a[k], b[k]));
 }
 
 deepEq({ x: 1, nested: { z: 3 } }, { x: 1, nested: { z: 3 } });  // true
@@ -263,7 +264,7 @@ nearlyEq(0.1 + 0.2, 0.3, 1e-20);  // false — too tight a tolerance
 
 | Approach | Strength | Weakness |
 |---|---|---|
-| **Branded types + `eq` helper** | Cross-domain identity comparisons are type errors | Does not intercept bare `===`; requires discipline or linting to enforce |
+| **Branded types + `eq` helper** | Cross-domain identity comparisons are type errors | Widening both IDs to `string` loses the brand check |
 | **Discriminated unions** | Variant-level equality enforced structurally | Requires explicit narrowing before field comparison; more verbose |
 | **Field-by-field `equals` method** | Full control over comparison semantics | Must be kept in sync with type changes; no automatic derivation |
 | **`deepEq` helper** | Works on any plain record without boilerplate | Slower; loses type specificity; no way to exclude computed/internal fields |
@@ -276,12 +277,12 @@ nearlyEq(0.1 + 0.2, 0.3, 1e-20);  // false — too tight a tolerance
 |---|---|---|
 | Cross-type ID comparison | `userId === orderId` — both strings, compiles and runs; produces incorrect results silently | Branded types + typed `eq` helper — cross-brand arguments are a type error at the call site |
 | Variant equality | Manual checks: `a.kind === b.kind && a.value === b.value` — no enforcement | Discriminated union narrowing — accessing variant fields before narrowing is a compile error |
-| Generic equality | Any two values comparable with `===`; wrong comparison silently returns `false` | Generic `equals<T>` — both arguments must be the same type; heterogeneous comparison is a type error |
+| Generic equality | Any two values comparable with `===`; wrong comparison silently returns `false` | Generic `equals<T>` — disjoint branded IDs are rejected while both operands retain their brands |
 | Multiversal equality | Not applicable | Not natively supported — branded types + typed helpers are the practical approximation |
 
 ## When to Use Which Feature
 
-**Branded types + typed `equals` helper** (Patterns A, C) are the primary tool. Brand all domain identifiers; use a typed `equals` function rather than bare `===` for comparisons that should be type-checked. Bare `===` between two branded values will not be caught by the compiler — the typed helper is essential.
+**Branded IDs** (Patterns A, C) preserve domain identity while the brands remain in the types. A direct comparison between these disjoint brands gives TS2367. Widening both operands to `string` permits the comparison.
 
 **Discriminated unions** (Pattern B) are best when comparing structured values that come in several mutually exclusive variants. Narrowing to the same variant before comparison is enforced by the type system.
 
@@ -447,7 +448,8 @@ function equals(a: Temperature | Pressure, b: Temperature | Pressure): boolean {
   if (typeof (a as any).celsius === 'number' && typeof (b as any).celsius === 'number') {
     return (a as Temperature).celsius === (b as Temperature).celsius;
   }
-  // ... messy
+  if ("pascal" in a && "pascal" in b) return a.pascal === b.pascal;
+  return false;
 }
 
 // ✅ With discriminated union — type system enforces correct comparison
@@ -464,7 +466,7 @@ function tempEq(
 
 const t: Extract<Measurement, { kind: "Temperature" }> = { kind: "Temperature", celsius: 25 };
 const p: Extract<Measurement, { kind: "Pressure" }> = { kind: "Pressure", pascal: 101325 };
-tempEq(t, p);  // error: Pressure not assignable to Temperature
+tempEq(t, p);  // error[TS2345]: Pressure not assignable to Temperature
 ```
 
 ### Problem C — Mixing reference and value equality in collections

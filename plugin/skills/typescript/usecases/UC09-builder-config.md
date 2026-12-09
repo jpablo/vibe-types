@@ -89,7 +89,7 @@ function mergeConfig(overrides: DeepPartial<AppConfig>): AppConfig {
 
 const staging = mergeConfig({
   server: { host: "staging.example.com" },
-  db:     { dbName: "app_staging", poolSize: 5 },  // error: 'dbName' does not exist
+  db:     { dbName: "app_staging", poolSize: 5 },  // error[TS2353]: 'dbName' does not exist
   debug:  true,
 });
 ```
@@ -140,7 +140,7 @@ mkListenConfig("", 8080).ok;        // false — "host cannot be empty"
 
 // A raw number cannot be passed where Port is expected:
 function listen(cfg: ListenConfig) { /* ... */ }
-listen({ host: "localhost" as Host, port: 8080 }); // error: 8080 not assignable to Port
+listen({ host: "localhost" as Host, port: 8080 }); // error[TS2322]: 8080 not assignable to Port
 ```
 
 ### Pattern C — Fluent builder with `this` return type
@@ -200,7 +200,7 @@ const query = new AuditedQueryBuilder()
 // Base builder does not have auditedBy:
 const base = new QueryBuilder()
   .from("orders")
-  .auditedBy("alice"); // error: Property 'auditedBy' does not exist on type 'QueryBuilder'
+  .auditedBy("alice"); // error[TS2339]: Property 'auditedBy' does not exist on type 'QueryBuilder'
 ```
 
 ### Pattern D — Typestate builder enforcing required stages
@@ -319,8 +319,8 @@ config.features.rateLimit;  // type: boolean
 const bad = {
   host: "localhost",
   port: 3000,
-  allowedMethods: ["CONNECT"] as const, // error: "CONNECT" is not assignable to HttpMethod
-  logLevel: "verbose",                  // error: "verbose" is not assignable to LogLevel
+  allowedMethods: ["CONNECT"] as const, // error[TS2322]: "CONNECT" is not assignable to HttpMethod
+  logLevel: "verbose",                  // error[TS2322]: "verbose" is not assignable to LogLevel
   features: {},
 } satisfies ServerConfig;
 
@@ -330,8 +330,8 @@ type Resource   = "users" | "orders" | "products";
 type ApiRoute   = `/api/${ApiVersion}/${Resource}`;
 
 const route: ApiRoute = "/api/v1/users";    // OK
-const bad2: ApiRoute  = "/api/v3/users";    // error: "v3" is not a valid ApiVersion
-const bad3: ApiRoute  = "/api/v1/invoices"; // error: "invoices" is not a valid Resource
+const bad2: ApiRoute  = "/api/v3/users";    // error[TS2820]: "v3" is not a valid ApiVersion
+const bad3: ApiRoute  = "/api/v1/invoices"; // error[TS2322]: "invoices" is not a valid Resource
 ```
 
 ### Pattern F — Discriminated-union expression DSL
@@ -741,7 +741,7 @@ function mkUserId(id: number): UserId | null {
 function getUser(id: UserId) { /* ... */ }
 function setPort(port: Port)  { /* always valid, no check needed */ }
 
-getUser(-1);        // error: number not assignable to UserId
+getUser(-1);        // error[TS2345]: number not assignable to UserId
 const uid = mkUserId(1);
 if (uid) getUser(uid); // OK — validated UserId
 ```
@@ -775,7 +775,7 @@ function navigate(path: Route) {
   // path is narrowed to specific literals
 }
 
-navigate("/homep");        // error: not assignable to Route
+navigate("/homep");        // error[TS2345]: not assignable to Route
 navigate("/home");         // OK
 navigate("/users");        // OK
 ```

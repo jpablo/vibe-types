@@ -2,12 +2,14 @@
 name: typescript
 description: TypeScript compile-time safety techniques — discriminated unions/exhaustive narrowing, structural typing, conditional types (keyof, infer, extends), mapped and utility types (Partial/Required/Readonly/Pick/Omit, DeepPartial), template literal types, branded/nominal types, satisfies/const assertions, strictNullChecks/noUncheckedIndexedAccess, generics. Use when the user writes TypeScript, wants to derive static types from validation schemas (Zod z.infer, io-ts, Valibot, TypeBox) to keep schema and types in sync, mentions mapped/utility types (“make every field readonly and optional”), keyof/infer/generic constraints, template literal types, discriminated unions/narrowing or exhaustiveness checks, or asks about tsc/tsserver errors like TS2322/TS2345/TS2559/TS2367. Also use when porting type-level patterns from Scala, Rust, Python, or Haskell to TypeScript. Do not use for JavaScript runtime code, framework behavior (Node/React), build tooling, performance, or schema parsing/validation runtime concerns.
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # TypeScript — Compile-Time Safety Techniques
 
 Read paths under `catalog/` and `usecases/` relative to the folder that contains this `SKILL.md`.
+
+The [guide index](README.md) lists every technique and use case. For a complete example, see [parsing a job](usecases/UC19-serialization.md#parse-a-job-retain-its-value-and-format-every-variant) or [canceling and joining two tasks](usecases/UC21-concurrency.md#own-two-tasks-until-both-settle).
 
 ## Core tenets
 
@@ -92,6 +94,7 @@ Keep a value plain when the code uses it in one place only, and no branch depend
 - **Union & intersection types** — `A | B`, `A & B`; express alternatives without class hierarchies → `catalog/T02-union-intersection.md`
 - **Branded/opaque types** — `type UserId = string & { __brand: "UserId" }`; prevent value mix-ups at zero runtime cost → `catalog/T03-newtypes-opaque.md`
 - **Generics & bounds** — `<T extends U>`; generic code only compiles when constraints hold → `catalog/T04-generics-bounds.md`
+- **Type classes** — TypeScript supports explicit dictionaries. Automatic instance search is unsupported → `catalog/T05-type-classes.md`
 - **Decorators & schema derivation** — stage-3 decorators, `zod.infer<>`, `reflect-metadata`; auto-generate instances from shape → `catalog/T06-derivation.md`
 - **Structural typing** — TypeScript's core is structural; shape conformance without inheritance → `catalog/T07-structural-typing.md`
 - **Variance & subtyping** — implicit covariance/contravariance in function and generic positions → `catalog/T08-variance-subtyping.md`
@@ -117,7 +120,7 @@ Keep a value plain when the code uses it in one place only, and no branch depend
 - **Literal types** — `"foo"`, `42`, `true`; restrict types to specific values; string discriminants → `catalog/T52-literal-types.md`
 - **Functor/Monad (fp-ts)** — `map`, `chain`, `pipe`; compositional effect chaining via fp-ts Option/Either/Task → `catalog/T54-functor-applicative-monad.md`
 - **Typestate pattern** — phantom brands track state; invalid transitions don't compile → `catalog/T57-typestate.md`
-- **Existential types** — `<T>() => T` pattern; hide concrete type while preserving contracts → `catalog/T59-existential-types.md`
+- **Existential types** — pass a hidden type to a generic callback → `catalog/T59-existential-types.md`
 - **Recursive types** — self-referential interfaces and `type` aliases; trees, JSON, expressions → `catalog/T61-recursive-types.md`
 - **Mapped types & keyof/typeof** — `{ [K in keyof T]: ... }`; `keyof`, `typeof`; transform and query object shapes → `catalog/T62-mapped-types.md`
 - **Template literal types** — `` `${A}${B}` ``; string-level type computation; route patterns, CSS → `catalog/T63-template-literal-types.md`
@@ -140,5 +143,5 @@ Keep a value plain when the code uses it in one place only, and no branch depend
 - **Equality constraints** — prevent accidental cross-type comparisons → `usecases/UC15-equality.md`
 - **Nullability** — eliminate null bugs via strict null checks → `usecases/UC16-nullability.md`
 - **Variance** — control covariance/contravariance in generic positions → `usecases/UC17-variance.md`
-- **Serialization** — auto-derive schemas (Zod, io-ts) with full type safety → `usecases/UC19-serialization.md`
+- **Serialization** — derive types from schemas and parse external data → `usecases/UC19-serialization.md`
 - **Async & concurrency** — type-safe async composition (Promise, Awaited, AbortSignal) → `usecases/UC21-concurrency.md`

@@ -109,7 +109,7 @@ function fetch(url: string, method: HttpMethod): Promise<Response> {
 }
 
 fetch("/api/users", "GET");     // OK
-fetch("/api/users", "PATCH");   // error: Argument of type '"PATCH"' is not assignable
+fetch("/api/users", "PATCH");   // error[TS2345]: Argument of type '"PATCH"' is not assignable
                                 //        to parameter of type 'HttpMethod'
 
 // Exhaustive handling: the compiler proves all cases are covered

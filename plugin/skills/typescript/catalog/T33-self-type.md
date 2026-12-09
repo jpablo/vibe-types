@@ -258,7 +258,7 @@ class Counter {
 
 const c = new Counter();
 const fn = c.increment;
-fn(); // error: The 'this' context of type 'void' is not assignable
+fn(); // error[TS2684]: The 'this' context of type 'void' is not assignable
       //        to method's 'this' of type 'Counter'
 ```
 

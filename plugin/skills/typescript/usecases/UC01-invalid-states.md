@@ -2,7 +2,7 @@
 
 ## The Constraint
 
-If a value exists at runtime, the type system guarantees it is valid. Invalid combinations of fields, out-of-range numbers, and impossible state transitions are rejected at compile time — not discovered at runtime through guards or asserts.
+Unions can exclude invalid combinations of fields. A parser must check a numeric range or a value received at runtime before it returns a refined type. Keep that evidence valid when the caller can mutate the input.
 
 ## Feature Toolkit
 
@@ -44,7 +44,7 @@ function describe(status: PaymentStatus): string {
 
 // Impossible cross-variant access is caught at compile time:
 declare const s: PaymentStatus;
-s.transactionId; // error: property does not exist on type 'PaymentStatus'
+s.transactionId; // error[TS2339]: property does not exist on type 'PaymentStatus'
 ```
 
 ### Pattern B — Branded type for port number
@@ -71,7 +71,7 @@ function connect(host: string, port: Port): void {
 
 const p = makePort(8080);         // OK — validated, returns Port
 connect("localhost", p);          // OK
-connect("localhost", 8080);       // error: Argument of type 'number' is not assignable to parameter of type 'Port'
+connect("localhost", 8080);       // error[TS2345]: Argument of type 'number' is not assignable to parameter of type 'Port'
 connect("localhost", -1 as Port); // still compiles — caller asserts validity
 ```
 
@@ -96,9 +96,9 @@ declare function unlockDoor(door: Door<Locked>): Door<Closed>;
 
 declare const closed: Door<Closed>;
 const opened  = openDoor(closed);   // OK
-const relocked = lockDoor(opened);  // error: Door<Open> is not assignable to Door<Closed>
+const relocked = lockDoor(opened);  // error[TS2345]: Door<Open> is not assignable to Door<Closed>
 const locked  = lockDoor(closeDoor(opened)); // OK — must close before locking
-openDoor(locked); // error: Door<Locked> is not assignable to Door<Closed>
+openDoor(locked); // error[TS2345]: Door<Locked> is not assignable to Door<Closed>
 ```
 
 ### Pattern D — Literal union for closed value sets
@@ -113,7 +113,7 @@ function move(direction: Direction, steps: number): void {
 }
 
 move("north", 5);  // OK
-move("up", 5);     // error: Argument of type '"up"' is not assignable to parameter of type 'Direction'
+move("up", 5);     // error[TS2345]: Argument of type '"up"' is not assignable to parameter of type 'Direction'
 
 // `as const` objects act as lightweight enums that preserve literal types:
 const HTTP_METHODS = {
@@ -129,7 +129,7 @@ type HttpMethod = (typeof HTTP_METHODS)[keyof typeof HTTP_METHODS];
 function request(url: string, method: HttpMethod): void { /* ... */ }
 
 request("/api/users", HTTP_METHODS.GET);  // OK
-request("/api/users", "PATCH");           // error: Argument of type '"PATCH"' is not assignable
+request("/api/users", "PATCH");           // error[TS2345]: Argument of type '"PATCH"' is not assignable
 ```
 
 TypeScript also has a native `enum` keyword. Prefer `as const` + union in most modern codebases:
@@ -193,30 +193,39 @@ if (email !== null) {
 sendWelcome("alice@example.com");
 ```
 
-TypeScript's structural type system enables another form of parsing: encoding structural invariants in tuple types. A non-empty array is representable without a wrapper class:
+A tuple with a required first element can represent a non-empty sequence. Copy the input and check each slot when callers can retain and change the original array.
 
-```typescript
-// Structural refinement: tuple rest type encodes "at least one element"
-type NonEmptyArray<T> = [T, ...T[]];
+```typescript,run
+type NonEmptyArray<T> = readonly [T, ...T[]];
 
-function parseNonEmpty<T>(xs: T[]): NonEmptyArray<T> | null {
-  return xs.length > 0 ? (xs as NonEmptyArray<T>) : null;
+function parseNonEmpty<T>(xs: readonly T[]): NonEmptyArray<T> | null {
+  const length = xs.length;
+  if (!length || !Object.hasOwn(xs, 0)) return null;
+  const tuple: [T, ...T[]] = [xs[0]!]; // The slot exists. T can itself include undefined.
+  for (let i = 1; i < length; i++) {
+    if (!Object.hasOwn(xs, i)) return null;
+    tuple.push(xs[i]!);
+  }
+  return Object.freeze(tuple);
 }
 
-// first() is total — the compiler knows xs[0] always exists
 function first<T>(xs: NonEmptyArray<T>): T {
   return xs[0];
 }
 
-const items = parseNonEmpty([1, 2, 3]);
-if (items !== null) {
-  console.log(first(items));  // OK
-}
+const source = [42];
+const parsed = parseNonEmpty(source);
+source.pop();
+if (!parsed || first(parsed) !== 42) throw Error("lost first element");
+if (parseNonEmpty(new Array<number>(1)) !== null) throw Error("accepted a sparse array");
 
-first([]);  // error: Argument of type 'never[]' is not assignable to '[T, ...T[]]'
+function invalid() {
+  // @ts-expect-error TS2345 — this tuple has no first element
+  first([]);
+}
 ```
 
-Unlike a branded primitive, a `NonEmptyArray<T>` is a real `T[]` at runtime — no wrapper class, no `.value` accessor, no boxing. The invariant lives entirely in the type.
+The frozen tuple owns its slots. Objects stored in those slots can still have other owners.
 
 **Key insight:** `validateEmail` discards the information — the caller still holds a `string` and must remember to call the validator again later. `parseEmail` preserves the information — the returned `Email | null` forces the caller to handle the failure case exactly once, and downstream code never needs to re-validate. Prefer parsing.
 

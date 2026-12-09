@@ -299,7 +299,7 @@ class UserService {
 
 const svc = new UserService();
 svc.deleteUser(1);          // throws — not authenticated
-svc.deleteUser("x");        // type error: expected number
+svc.deleteUser("x");        // error[TS2345]: expected number
 ```
 
 ## 10. Example B — Compile-time type derivation via mapped + conditional types

@@ -338,6 +338,7 @@ TypeScript achieves what Python calls `ParamSpec` through this mechanism: `Param
 TypeScript has no built-in `ParamSpec`, but `Parameters<F>` and `ReturnType<F>` achieve the same result when combined with a generic constrained to `(...args: any[]) => any`:
 
 ```typescript
+declare const performance: { now(): number };
 // Preserves the full call signature of the wrapped function.
 // The inferred type of `timed(fetchUser)` is identical to `fetchUser`.
 function timed<F extends (...args: any[]) => any>(fn: F): F {
@@ -355,9 +356,9 @@ function fetchUser(userId: number, options?: { includeDeleted?: boolean }): Reco
 
 const timedFetch = timed(fetchUser);
 timedFetch(42, { includeDeleted: true });  // OK — original signature preserved
-timedFetch("not-an-id");                   // error: Argument of type 'string' is not
+timedFetch("not-an-id");                   // error[TS2345]: Argument of type 'string' is not
                                            //   assignable to parameter of type 'number'
-timedFetch(42, { nonexistent: true });     // error: Object literal may only specify known properties
+timedFetch(42, { nonexistent: true });     // error[TS2353]: Object literal may only specify known properties
 
 // --- Prepend a parameter (TypeScript analog of Python's Concatenate) ---
 // Python: Callable[Concatenate[int, P], R]
@@ -413,7 +414,7 @@ const parseAndDouble = pipe(
   (n: number) => n * 2,
 );
 parseAndDouble("21"); // => 42
-parseAndDouble(21);   // error: Argument of type 'number' is not assignable to parameter of type 'string'
+parseAndDouble(21);   // error[TS2345]: Argument of type 'number' is not assignable to parameter of type 'string'
 
 // Spreading into function calls: forwarding variadic args with full type safety
 function logAndCall<T extends unknown[], R>(
@@ -426,7 +427,7 @@ function logAndCall<T extends unknown[], R>(
 }
 
 logAndCall("add", (a: number, b: number) => a + b, 1, 2);      // OK — 3
-logAndCall("add", (a: number, b: number) => a + b, 1, "two");  // error — "two" not number
+logAndCall("add", (a: number, b: number) => a + b, 1, "two");  // error[TS2345]: the second operand must be a number
 ```
 
 ## 14. Common Type-Checker Errors and How to Read Them
@@ -461,7 +462,7 @@ const r = good("a", [1, true] as [number, boolean]);
 Attempting to spread a non-array type inside a tuple or rest position.
 
 ```typescript
-type Bad = [string, ...number]; // error: rest element type must be an array type
+type Bad = [string, ...number]; // error[TS2574]: rest element type must be an array type
 type Good = [string, ...number[]]; // OK — spreads an array
 type Better = [string, ...Array<number>]; // same
 ```

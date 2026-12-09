@@ -54,8 +54,8 @@ display(btn); // OK — Button has render()
 
 // An object missing the required field is rejected:
 const bare = { width: 100 };
-display(bare);      // error: Property 'render' is missing
-computeArea(bare);  // error: Property 'height' is missing
+display(bare);      // error[TS2345]: Property 'render' is missing
+computeArea(bare);  // error[TS2345]: Property 'height' is missing
 ```
 
 ### Pattern B — Intersection type for combining multiple contracts
@@ -100,7 +100,7 @@ persist(order); // OK
 
 // Missing one contract field is an error:
 const partial = { id: "x", createdAt: new Date(), updatedAt: new Date() };
-persist(partial); // error: Property 'toJSON' is missing
+persist(partial); // error[TS2345]: Property 'toJSON' is missing
 ```
 
 ### Pattern C — satisfies operator (TypeScript 4.9+)
@@ -125,13 +125,13 @@ const routes = {
 
 // Each field retains its literal type — routes.health.method is "GET", not the full union:
 const method = routes.health.method; // type: "GET" (not "GET" | "POST" | …)
-const bad    = routes.unknown;       // error: Property 'unknown' does not exist
+const bad    = routes.unknown;       // error[TS2339]: Property 'unknown' does not exist
 
 // Without satisfies (using type annotation), literal types are widened:
 const routesAnnotated: AppRoutes = {
   health: { path: "/health", method: "GET", auth: false },
 };
-const m = routesAnnotated.health.method; // type: "GET" | "POST" | "PUT" | "DELETE" | "PATCH"
+const m = routesAnnotated.health?.method; // RouteConfig["method"] | undefined for an open index
 ```
 
 ### Pattern D — Type guard for structural narrowing
@@ -184,7 +184,7 @@ function logLength<T extends { length: number }>(value: T): T {
 
 const s = logLength("hello");          // T = string; return type is string
 const a = logLength([1, 2, 3]);        // T = number[]; return type is number[]
-const m = logLength(new Map());        // error: Map has no .length property
+const m = logLength(new Map());        // error[TS2345]: Map has no .length property
 
 // Compose multiple structural requirements on a single generic parameter:
 function snapshot<T extends { id: string; toJSON(): Record<string, unknown> }>(
@@ -222,7 +222,7 @@ function showStructural(r: Renderable): string { return r.render(); }
 function showNominal(r: RenderableBase): string { return r.render(); }
 
 showStructural(new HtmlWidget()); // OK — structural match: has render(): string
-showNominal(new HtmlWidget());    // error: Argument of type 'HtmlWidget' is not assignable
+showNominal(new HtmlWidget());    // error[TS2345]: Argument of type 'HtmlWidget' is not assignable
                                   //        to parameter of type 'RenderableBase'
 ```
 
@@ -345,7 +345,7 @@ Avoid structural contracts when you need explicit membership, shared state, or r
   ```typescript
   interface Drawable { draw(): void }
   const obj = { draw: () => {} };
-  obj instanceof Drawable; // error: 'Drawable' only refers to a type, but is being used as a value here.
+  obj instanceof Drawable; // error[TS2693]: 'Drawable' only refers to a type, but is being used as a value here.
   ```
 - **Need to distinguish incompatible implementations**: Two different classes with the same interface are indistinguishable
   ```typescript
@@ -446,7 +446,7 @@ const q: Point = p; // OK! z is ignored (contextual typing only on object litera
 interface Point { x: number; y: number }
 
 // ✅ Good: use satisfies or direct arrow return
-const p = { x: 1, y: 2, z: 3 } satisfies Point; // error: 'z' is not allowed
+const p = { x: 1, y: 2, z: 3 } satisfies Point; // error[TS2353]: 'z' is not allowed
 ```
 
 ### Antipattern D — Structural type as runtime guard
@@ -493,7 +493,7 @@ function register(h: Handler) { /* ... */ }
 class ExternalHandler {
   handle(event: unknown): void { /* ... */ }
 }
-register(new ExternalHandler()); // error: not a Handler
+register(new ExternalHandler()); // error[TS2345]: not a Handler
 
 // Must wrap or modify external code
 ```

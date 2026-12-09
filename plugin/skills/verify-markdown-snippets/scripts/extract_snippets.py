@@ -46,6 +46,7 @@ FENCE_OPEN = re.compile(r"^(?P<indent> {0,3})(?P<fence>`{3,}|~{3,})(?P<info>.*)$
 # The keyword that marks a snippet as intentionally broken.
 # Can appear on its own line or inline: `# expect-error` or `code  # expect-error`
 EXPECT_ERROR_KEYWORD = re.compile(r"(?:#|--)\s*expect-error\b", re.IGNORECASE)
+TS_DIRECTIVE = re.compile(r"^\s*(?:/{2,3}|/\*+|\*)\s*@ts-(?:expect-error|ignore)\b")
 
 # Matches inline error-indicator comments. Captures an error description
 # composed of an optional rustc error code or Pyright rule and an optional message.
@@ -63,7 +64,7 @@ EXPECTED_ERROR = re.compile(
         \s*
         (?:type\s+)?
         (?:error|TypeError)
-        (?:\[(?P<code>[A-Za-z]\d+|report[A-Za-z]+)\])?         # optional [E0515]
+        (?:\[(?P<code>TS\d+|[A-Za-z]\d+|report[A-Za-z]+)\])?
         (?:\s*:\s*(?P<msg>.+))?                # optional : description
         \s*$
     """,
@@ -77,21 +78,17 @@ def _has_expect_error(body_lines: list[str]) -> bool:
 
 
 def _covered_by_ts_directive(body_lines: list[str], idx: int) -> bool:
-    """True if this line, or the nearest preceding non-blank line, carries a
-    `@ts-expect-error` / `@ts-ignore` directive. tsc suppresses the error on
-    the next line natively, so an accompanying `// error:` description is not an
-    independent claim that the tool will report an error."""
-    if "@ts-expect-error" in body_lines[idx] or "@ts-ignore" in body_lines[idx]:
-        return True
-    for j in range(idx - 1, -1, -1):
-        s = body_lines[j].strip()
-        if not s:
-            continue
-        return "@ts-expect-error" in s or "@ts-ignore" in s
+    """A directive can precede its statement across blank and line-comment lines."""
+    for i in range(idx, -1, -1):
+        line = body_lines[i].strip()
+        if TS_DIRECTIVE.match(line):
+            return True
+        if i != idx and line and not line.startswith("//"):
+            break
     return False
 
 
-def _extract_expected_errors(body_lines: list[str]) -> list[dict]:
+def _extract_expected_errors(body_lines: list[str], language: str | None) -> list[dict]:
     """Scan snippet body for inline comments describing expected errors."""
     errors: list[dict] = []
     for i, line in enumerate(body_lines):
@@ -124,7 +121,7 @@ def _extract_expected_errors(body_lines: list[str]) -> list[dict]:
         # An error already covered by a `@ts-expect-error` / `@ts-ignore`
         # directive is suppressed by tsc itself; the `// error:` text is just a
         # description, not a claim the tool will independently report an error.
-        if _covered_by_ts_directive(body_lines, i):
+        if language in {"ts", "typescript"} and _covered_by_ts_directive(body_lines, i):
             continue
         code = m.group("code")
         msg = (m.group("msg") or "").strip()
@@ -132,7 +129,7 @@ def _extract_expected_errors(body_lines: list[str]) -> list[dict]:
         # nothing else is too ambiguous to act on.
         if not code and not msg:
             continue
-        if code and re.fullmatch(r"[A-Za-z]\d+", code):
+        if code and re.fullmatch(r"(?:TS|[a-z])\d+", code, re.IGNORECASE):
             code = code.upper()
         if code and msg:
             comment = f"[{code}] {msg}"
@@ -200,7 +197,7 @@ def extract(markdown: str) -> list[dict]:
                 "attributes": sorted(attributes),
                 "source": "\n".join(body) + ("\n" if body else ""),
                 "expect_error": _has_expect_error(body),
-                "expected_errors": _extract_expected_errors(body),
+                "expected_errors": _extract_expected_errors(body, language),
             }
         )
     return snippets

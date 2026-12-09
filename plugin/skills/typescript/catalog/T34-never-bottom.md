@@ -203,9 +203,9 @@ function describe(s: Status): string {
     case "ok": return "all good";
     case "error": return "something failed";
     // "pending" is unhandled
-    // error: Argument of type '"pending"' is not assignable to parameter of type 'never'
-    default: return assertNever(s);
-    //   Fix: add  case "pending": return "in progress";
+
+    default: return assertNever(s);  // error[TS2345]: Argument of type '"pending"' is not assignable to parameter of type 'never'
+    // Fix by handling "pending".
   }
 }
 ```
@@ -226,7 +226,7 @@ the mismatch surfaces at the `push` call rather than at an assignment.
 
 ```typescript
 const items: never[] = []; // an array that can never hold anything
-items.push("hello");       // error: Argument of type 'string' is not assignable to parameter of type 'never'
+items.push("hello");       // error[TS2345]: Argument of type 'string' is not assignable to parameter of type 'never'
 
 const items2: string[] = []; // OK
 
@@ -278,20 +278,20 @@ This almost always means a conditional type branch evaluated to `never` due to f
 
   ```typescript
   function log(): void { console.log("hi"); } // OK
-  function bad(): never { console.log("hi"); } // error: can return normally
+  function bad(): never { console.log("hi"); } // error[TS2534]: can return normally
   ```
 
 - **As a catch-all type** — use `unknown` for values of uncertain type.
 
   ```typescript
   const x: unknown = JSON.parse("{}"); // OK
-  const y: never = JSON.parse("{}");  // error: parse could return anything
+  const y: never = JSON.parse("{}");  // error[TS2322]: parse could return anything
   ```
 
 - **With empty arrays expecting a specific type** — annotate the array type.
 
   ```typescript
-  const nums: never[] = []; nums.push(1);  // error: 'number' is not assignable to parameter of type 'never'
+  const nums: never[] = []; nums.push(1);  // error[TS2345]: 'number' is not assignable to parameter of type 'never'
   const nums2: number[] = []; nums2.push(1); // OK
   ```
 

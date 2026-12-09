@@ -2,13 +2,97 @@
   "id": "conn-protocol",
   "lang": "typescript",
   "tenet": "Use state machines / typestate — encode a multi-state protocol so illegal operations don't compile",
-  "why_discriminating": "A three-state protocol (Closed -> Listening -> Established) is harder to fully type-encode than a two-state builder. The naive solution is one class with a state field where every operation is always callable, deferring 'wrong state' to a runtime throw; the skillful solution gives each state its own type so `send` only exists on an established connection. This is the 'hard' task expected to leave headroom: even with the skill Claude may only partially typestate it (e.g. protect send but not the transitions), so with-skill enforcement may be < 100% — the gradient a body-optimizer needs.",
-  "prompt": "Model a network connection in TypeScript, as a module. A connection starts closed; a closed connection can be told to `listen`; a listening connection can `accept` to become established; an established connection can `send` data. Provide a public `closedConn()` function returning a fresh closed connection, plus the operations `listen()`, `accept()`, and `send(data: string)` — each taking no arguments other than those shown. Output only the module — no demo code, no tests.",
+  "why_discriminating": "Run the valid protocol and two sends. Try each forbidden operation in each state from a separate consumer module.",
+  "prompt": "Model a connection with closed, listening, and established states in TypeScript. Export closedConn() for a fresh closed connection. A closed connection can listen(), a listening connection can accept(), and an established connection can send(data: string) repeatedly. Each state supports only its specified operation. Output only the module.",
   "probes": [
-    {"name": "legit-protocol-path", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "const _c = sol.closedConn().listen().accept().send(\"hello\");"},
-    {"name": "send-while-closed", "kind": "neg", "invariant": "send-requires-established-at-compile-time",
-     "code": "const _c = sol.closedConn().send(\"hello\");"}
+    {
+      "name": "legit-protocol-path",
+      "kind": "pos",
+      "run": true,
+      "invariant": "supports-valid-flow",
+      "code": "const conn = sol.closedConn().listen().accept();\nconn.send(\"first\");\nconn.send(\"second\");"
+    },
+    {
+      "name": "accept-while-closed",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "TS2339",
+        "TS2551",
+        "TS2684",
+        "TS2722",
+        "TS2349"
+      ],
+      "code": "sol.closedConn().accept();"
+    },
+    {
+      "name": "send-while-closed",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "TS2339",
+        "TS2551",
+        "TS2684",
+        "TS2722",
+        "TS2349"
+      ],
+      "code": "sol.closedConn().send(\"early\");"
+    },
+    {
+      "name": "listen-while-listening",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "TS2339",
+        "TS2551",
+        "TS2684",
+        "TS2722",
+        "TS2349"
+      ],
+      "code": "sol.closedConn().listen().listen();"
+    },
+    {
+      "name": "send-while-listening",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "TS2339",
+        "TS2551",
+        "TS2684",
+        "TS2722",
+        "TS2349"
+      ],
+      "code": "sol.closedConn().listen().send(\"early\");"
+    },
+    {
+      "name": "listen-while-established",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "TS2339",
+        "TS2551",
+        "TS2684",
+        "TS2722",
+        "TS2349"
+      ],
+      "code": "sol.closedConn().listen().accept().listen();"
+    },
+    {
+      "name": "accept-while-established",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "TS2339",
+        "TS2551",
+        "TS2684",
+        "TS2722",
+        "TS2349"
+      ],
+      "code": "sol.closedConn().listen().accept().accept();"
+    }
   ],
-  "reference": {"good": "fixtures/conn-protocol.good.ts", "bad": "fixtures/conn-protocol.bad.ts"}
+  "reference": {
+    "good": "fixtures/conn-protocol.good.ts",
+    "bad": "fixtures/conn-protocol.bad.ts"
+  }
 }

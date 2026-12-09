@@ -449,9 +449,9 @@ function cacheFetch(): ReturnType<typeof fetchUser> { return fetchUser(); }
 **Pattern 2: Manual type repetition in generic functions**
 
 ```typescript
-// Bad: must repeat the return type
-function retry<F>(fn: F, max: number): F extends () => infer R ? R : never {
-  // Error: cannot return type inferred from fn's signature
+// Calling through the constraint yields unknown. The conditional return type is still deferred.
+function retryConditional<F extends () => unknown>(fn: F): ReturnType<F> {
+  return fn(); // error[TS2322]: unknown cannot be returned as ReturnType<F>
 }
 
 // Good: infer the return type as its own parameter.

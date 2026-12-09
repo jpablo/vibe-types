@@ -2,7 +2,7 @@
 
 ## The Constraint
 
-Callers cannot ignore error cases at compile time. An operation that may fail must expose that failure in its return type; swallowing the error or forgetting to handle it is a type error, not a runtime surprise.
+A `Result<T, E>` makes failure visible in the signature. A caller must narrow the result to read its success value. TypeScript accepts a discarded result and a branch that ignores an error. Use an exhaustive handler where every error needs a response.
 
 ## Feature Toolkit
 
@@ -60,7 +60,7 @@ if (result.ok) {
 }
 
 // Accessing value without checking is a compile error:
-result.value; // error: Property 'value' does not exist on type '{ ok: false; error: DbError }'
+result.value; // error[TS2339]: Property 'value' does not exist on type '{ ok: false; error: DbError }'
 ```
 
 ### Pattern B — `T | null` for simple optionality
@@ -80,7 +80,7 @@ if (name !== null) {
   console.log(name.toUpperCase()); // OK
 }
 
-name.toUpperCase(); // error: Object is possibly 'null'
+name.toUpperCase(); // error[TS18047]: Object is possibly 'null'
 
 // Optional chaining composes well with T | null:
 const upper = name?.toUpperCase() ?? "(not found)";
@@ -224,7 +224,7 @@ if (result.ok) {
   sendInvite(result.value); // OK — Email, validated once at the boundary
 }
 
-sendInvite("alice@example.com"); // error: string is not assignable to Email
+sendInvite("alice@example.com"); // error[TS2345]: string is not assignable to Email
 ```
 
 ## JavaScript / pre-TypeScript Comparison

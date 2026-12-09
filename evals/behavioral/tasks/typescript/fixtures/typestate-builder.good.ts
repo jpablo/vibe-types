@@ -18,7 +18,7 @@ export interface RequestBuilderWithUrl {
 export function createRequestBuilder(): RequestBuilderNoUrl {
   const withUrl = (url: string, method?: string): RequestBuilderWithUrl => ({
     method: (m) => withUrl(url, m),
-    build: () => ({ url, method }),
+    build: () => method === undefined ? { url } : { url, method },
   });
   return { url: (u) => withUrl(u) };
 }

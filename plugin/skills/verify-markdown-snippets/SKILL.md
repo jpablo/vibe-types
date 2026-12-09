@@ -184,6 +184,8 @@ return c == "red"       # type error: comparing Color with str literal
 BadProcessor()          # TypeError: Can't instantiate abstract class
 ```
 
+For TypeScript, place `// error[TS2322]: description` on the line that receives the diagnostic, or immediately above its statement. A `ts,compile_fail,TS2322` fence checks a block-wide code. Mark each intended failure. The verifier rejects additional diagnostics and unused `@ts-expect-error` directives. For a passing example with a deliberate misuse, write `// @ts-expect-error TS2322` above the statement. The verifier also checks the code with that directive removed.
+
 **(b) A `# expect-error` keyword anywhere in the snippet body** — for snippets where per-line annotations would be noisy or impossible (e.g., the failure is at module-import time, or the whole snippet is a counter-example):
 
 ```python

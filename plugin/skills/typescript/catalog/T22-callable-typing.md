@@ -234,8 +234,7 @@ function parse(raw: string | number): string | number {
   return typeof raw === "string" ? parseInt(raw, 10) : raw.toString();
 }
 
-parse(true);
-// error: No overload matches this call.
+parse(true);  // error[TS2769]: No overload matches this call.
 //   Overload 1 of 2, '(raw: string): number', gave the following error.
 //     Argument of type 'boolean' is not assignable to parameter of type 'string'.
 //   Overload 2 of 2, '(raw: number): string', gave the following error.
@@ -284,10 +283,8 @@ callWithAnimal((d: Dog) => console.log(d.breed));
 Forgetting `return` in a callback body when the callback type expects a return value.
 
 ```typescript
-const lengths = ["a", "bb", "ccc"].map((s): number => {
+const lengths = ["a", "bb", "ccc"].map((s): number => {  // error[TS2355]: the callback must return a number
   s.length; // forgot `return`
-  // error: A function whose declared type is neither 'undefined', 'void',
-  //        nor 'any' must return a value.
 });
 ```
 

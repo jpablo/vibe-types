@@ -626,12 +626,12 @@ function init(c: Config) {}
 
 init(config as Config); // error silently bypassed
 
-// ✅ Fix: use satisfies at definition site
-const config = {
+// Check the literal at its definition site.
+const checkedConfig = {
   mode: "dev",
   port: 3000,
-  debug: true,
-} satisfies Config; // error: 'debug' does not exist in Config
+  debug: true,  // error[TS2353]: 'debug' does not exist in Config
+} satisfies Config;
 ```
 
 ### Antipattern: Deep Nesting to Avoid Structural Conflicts

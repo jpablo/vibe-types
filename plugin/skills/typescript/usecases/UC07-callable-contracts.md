@@ -73,7 +73,7 @@ const padRight: Formatter = Object.assign(
 );
 
 render("hello", padRight);   // OK — structurally matches Formatter
-render("hello", (v: string) => v); // error: missing displayName
+render("hello", (v: string) => v); // error[TS2345]: missing displayName
 
 // Multiple call forms on one callable (overloaded call signature):
 interface Converter {
@@ -84,7 +84,7 @@ interface Converter {
 declare const convert: Converter;
 const n: number = convert("42");   // OK
 const s: string = convert(42);     // OK
-const bad: number = convert(42);   // error: string not assignable to number
+const bad: number = convert(42);   // error[TS2322]: string not assignable to number
 ```
 
 ### Pattern A — Function overloads for createElement
@@ -169,7 +169,7 @@ p?.price;                                 // OK — inferred as Product, not a w
 
 // A type without `id` is rejected:
 type Metric = { timestamp: Date; value: number };
-indexById([] as Metric[]); // error: Metric does not satisfy HasId
+indexById([] as Metric[]); // error[TS2345]: Metric does not satisfy HasId
 ```
 
 ### Pattern C — ReturnType and Parameters to derive downstream types
@@ -446,7 +446,7 @@ function withLogging<Args extends unknown[], R>(
 
 const add = (a: number, b: number): number => a + b;
 const loggedAdd = withLogging(add);
-loggedAdd(1, "2"); // error: string not assignable to number
+loggedAdd(1, "2"); // error[TS2345]: string not assignable to number
 ```
 
 ### Manual type derivation with drift

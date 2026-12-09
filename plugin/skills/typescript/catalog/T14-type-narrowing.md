@@ -8,7 +8,7 @@
 
 ## 2. What Constraint It Lets You Express
 
-**After a check, the type in each branch is narrowed to the most specific type consistent with the check; a `switch` over all discriminated union variants fails to compile if any variant is missing a case.**
+**After a check, the type in each branch is narrowed to the most specific type consistent with the check; a `never` check after the handled variants makes a missing case a compile error.**
 
 - The compiler understands that `if (typeof x === "string")` makes `x` a `string` in the `then` branch and narrows the `else` branch by removing `string` from the union.
 - User-defined type guards encode arbitrary runtime checks as compile-time narrowing, extending control-flow analysis beyond built-in predicates.
@@ -64,7 +64,7 @@ interface Cat { meow(): void }
 interface Dog { bark(): void }
 
 function isCat(animal: Cat | Dog): animal is Cat {
-  return "meow" in animal; // runtime check
+  return "meow" in animal && typeof animal.meow === "function";
 }
 
 function speak(animal: Cat | Dog): void {
@@ -74,6 +74,10 @@ function speak(animal: Cat | Dog): void {
     animal.bark(); // OK — narrowed to Dog in the else branch
   }
 }
+
+// An open object may have extra properties.
+const dog = { bark() {}, meow: 0 };
+speak(dog); // calls bark
 
 // Assertion function
 function assertString(x: unknown): asserts x is string {

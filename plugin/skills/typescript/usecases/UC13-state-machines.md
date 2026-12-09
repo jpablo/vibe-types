@@ -2,7 +2,7 @@
 
 ## The Constraint
 
-Valid state transitions are enforced at compile time. Operations that are only meaningful in a specific state cannot be called when the object is in a different state; invalid call orderings are type errors, not runtime exceptions.
+A state-specific type restricts the operations available on a handle. TypeScript lets callers keep old handles after a transition. Check the resource at runtime when a stale handle could still operate on it.
 
 ## Feature Toolkit
 
@@ -20,65 +20,50 @@ Valid state transitions are enforced at compile time. Operations that are only m
 
 ### Pattern A — Phantom typestate for OOP-style objects
 
-State is encoded in a phantom type parameter. Each transition function returns the connection in a new state. Methods like `authenticate()` are only callable on `Connection<Open>` — calling them on `Connection<Closed>` or `Connection<Authenticated>` is a compile error.
+The type parameter gates the operations available on each handle. A transition consumes that handle at runtime and returns a fresh one for the same resource. TypeScript still accepts calls through an older alias, so the handle checks whether it is live.
 
-```typescript
-declare const __state: unique symbol;
-type PhantomState<S> = { readonly [__state]: S };
+```typescript,run
+type Phase = "closed" | "open" | "authenticated";
 
-// State markers (no runtime representation):
-type Closed        = PhantomState<"Closed">;
-type Open          = PhantomState<"Open">;
-type Authenticated = PhantomState<"Authenticated">;
+class Connection<S extends Phase> {
+  declare private readonly phase: S;
+  #live = true;
+  private constructor(private readonly host: string) {}
 
-// The phantom parameter S must be anchored to a field. An unused type
-// parameter is erased, which would make Connection<Closed> and Connection<Open>
-// the same type and let invalid transitions slip through:
-class Connection<S> {
-  private readonly _state!: S;  // phantom marker: never assigned, only ties S into the type
-  private constructor(
-    private readonly host: string,
-    private readonly port: number,
-  ) {}
+  static create(host: string): Connection<"closed"> {
+    return new Connection<"closed">(host);
+  }
+  #requireLive(): void {
+    if (!this.#live) throw Error("stale connection handle");
+  }
+  #move<Next extends Phase>(): Connection<Next> {
+    this.#requireLive();
+    this.#live = false;
+    return new Connection<Next>(this.host);
+  }
+  open(this: Connection<"closed">) { return this.#move<"open">(); }
+  authenticate(this: Connection<"open">) { return this.#move<"authenticated">(); }
+  close(this: Connection<"open" | "authenticated">) { return this.#move<"closed">(); }
 
-  static create(host: string, port: number): Connection<Closed> {
-    return new Connection<Closed>(host, port);
+  query(this: Connection<"authenticated">, sql: string): string[] {
+    this.#requireLive();
+    return [sql]; // stand-in for the shared connection's query
   }
 }
 
-// Transition functions live outside the class to avoid exposing a method
-// with a wrong state on the type (TypeScript does not support conditional methods natively):
-function open(conn: Connection<Closed>): Connection<Open> {
-  console.log("Opening connection...");
-  return conn as unknown as Connection<Open>;
+const closed = Connection.create("local");
+const ready = closed.open().authenticate();
+ready.query("select 1");
+ready.close();
+let rejected = false;
+try { ready.query("after close"); }
+catch (e) { rejected = e instanceof Error && e.message === "stale connection handle"; }
+if (!rejected) throw Error("used a consumed handle");
+
+function invalid(c: Connection<"closed">): void {
+  // @ts-expect-error TS2684 — a closed handle cannot query
+  c.query("select 1");
 }
-
-function authenticate(conn: Connection<Open>, token: string): Connection<Authenticated> {
-  console.log(`Authenticating with token ${token}`);
-  return conn as unknown as Connection<Authenticated>;
-}
-
-function query(conn: Connection<Authenticated>, sql: string): string[] {
-  console.log(`Executing: ${sql}`);
-  return [];
-}
-
-function close(conn: Connection<Open> | Connection<Authenticated>): Connection<Closed> {
-  console.log("Closing connection");
-  return conn as unknown as Connection<Closed>;
-}
-
-// Correct sequence:
-const closed = Connection.create("db.example.com", 5432);
-const opened  = open(closed);
-const authed  = authenticate(opened, "secret-token");
-const rows    = query(authed, "SELECT * FROM users");
-const done    = close(authed);
-
-// Invalid transitions are compile errors:
-authenticate(closed, "token"); // error: Connection<Closed> is not assignable to Connection<Open>
-query(opened, "SELECT 1");     // error: Connection<Open> is not assignable to Connection<Authenticated>
-open(authed);                  // error: Connection<Authenticated> is not assignable to Connection<Closed>
 ```
 
 ### Pattern B — Discriminated union state machine
@@ -117,7 +102,7 @@ function describe(light: TrafficLight): string {
 
 // Cross-variant field access is a compile error:
 declare const light: TrafficLight;
-light.pedestrianCrossing; // error: does not exist on type 'TrafficLight'
+light.pedestrianCrossing; // error[TS2339]: does not exist on type 'TrafficLight'
 
 // Narrowed access is fine:
 if (light.kind === "Green") {
@@ -167,9 +152,9 @@ const paid     = payOrder(pending, "tok_abc");
 const shipped  = shipOrder(paid, "TRACK-001");
 
 // Invalid transitions caught at compile time:
-shipOrder(pending, "TRACK-002"); // error: PendingOrder is not assignable to PaidOrder
-payOrder(idle, "tok_abc");       // error: IdleOrder is not assignable to PendingOrder
-cancelOrder(paid, "changed mind"); // error: PaidOrder is not assignable to IdleOrder | PendingOrder
+shipOrder(pending, "TRACK-002"); // error[TS2345]: PendingOrder is not assignable to PaidOrder
+payOrder(idle, "tok_abc");       // error[TS2345]: IdleOrder is not assignable to PendingOrder
+cancelOrder(paid, "changed mind"); // error[TS2345]: PaidOrder is not assignable to IdleOrder | PendingOrder
 
 // No way to accidentally reuse a consumed state:
 payOrder(pending, "tok_xyz");    // would double-charge — type system does not prevent this alone
@@ -245,8 +230,8 @@ async function run() {
   const authed  = opened.authenticate("tok");   // AuthenticatedSocket
   const rows    = await authed.query("SELECT 1"); // OK
 
-  opened.query("SELECT 1");  // error: Property 'query' does not exist on type 'OpenSocket'
-  closed.authenticate("tok"); // error: Property 'authenticate' does not exist on type 'ClosedSocket'
+  opened.query("SELECT 1");  // error[TS2339]: Property 'query' does not exist on type 'OpenSocket'
+  closed.authenticate("tok"); // error[TS2339]: Property 'authenticate' does not exist on type 'ClosedSocket'
 }
 ```
 
@@ -289,8 +274,8 @@ const idle: Idle = { status: "idle" };
 const fetching = startFetch(idle);          // inferred: Fetching
 const done     = succeed(fetching, [1, 2]); // inferred: Success<number[]>
 
-startFetch(fetching); // error: Fetching is not assignable to Idle
-succeed(idle, []);    // error: Idle is not assignable to Fetching
+startFetch(fetching); // error[TS2345]: Fetching is not assignable to Idle
+succeed(idle, []);    // error[TS2345]: Idle is not assignable to Fetching
 ```
 
 This pattern integrates cleanly with React state (`useState<FetchState<T>>`) and state machines that live in a serializable store.
@@ -299,14 +284,14 @@ This pattern integrates cleanly with React state (`useState<FetchState<T>>`) and
 
 When a resource must be acquired before use and released after — a connection, a lock, a transaction — the `using` declaration (TC39 Explicit Resource Management, TypeScript 5.2+) enforces the lifecycle. The compiler guarantees the cleanup method is called on block exit, including on exception. This is the TypeScript analogue of Scala's context functions for scoped capabilities.
 
-```typescript
+```typescript,run
 // `Symbol.dispose` ships with the `esnext.disposable` lib (TypeScript 5.2+);
 // declared here so the snippet type-checks standalone under an ES2022 lib:
 interface SymbolConstructor { readonly dispose: unique symbol; }
 
 interface Disposable { [Symbol.dispose](): void; }
 
-// A "session" token that is only valid inside the `using` block:
+// Per-handle runtime state also protects references that escape the block.
 class DbSession implements Disposable {
   private closed = false;
 
@@ -336,7 +321,12 @@ function openSession(connStr: string): DbSession {
   const rows = session.query("SELECT 1"); // OK inside block
 } // session[Symbol.dispose]() called here — even if query() threw
 
-// session is not accessible outside the block (block-scoped `using`).
+// The binding is local. An escaped reference still exists after disposal.
+function escaped(): DbSession { using s = openSession("local"); return s; }
+let refused = false;
+try { escaped().query("after disposal"); }
+catch (e) { refused = e instanceof Error && e.message === "Session already closed"; }
+if (!refused) throw Error("disposed session accepted a query");
 ```
 
 For async teardown, use `Symbol.asyncDispose` with `await using`:
@@ -370,7 +360,7 @@ async function run() {
 } // asyncDispose called automatically
 ```
 
-**Encapsulation note**: to prevent callers from constructing a `DbSession` with `this.closed = true` directly, keep the constructor private and expose only the factory function. The factory's return type can be an interface that does not include `[Symbol.dispose]`, hiding teardown from callers and ensuring only the `using` declaration can invoke it.
+The owner’s factory return type must expose `[Symbol.dispose]()` for `using` to compile. To give callers a narrower interface, keep the `using` declaration inside the owner and pass a query-only view to a callback. A caller can retain that view, so each query still needs the closed-state check.
 
 ## JavaScript / pre-TypeScript Comparison
 
@@ -394,7 +384,7 @@ async function run() {
 
 ## When to Use Which Feature
 
-**Phantom typestate** (Pattern A) fits OOP-style code where a stateful object moves through a lifecycle. The phantom parameter costs nothing at runtime. Use it when the object's identity is important (same object, different state) and transitions are sequential.
+**Phantom typestate** (Pattern A) fits OOP-style code where a stateful object moves through a lifecycle. The phantom parameter costs nothing at runtime. Use fresh state handles around a shared resource when aliases can survive a transition. The runtime check in Pattern A rejects a consumed handle.
 
 **Discriminated union** (Pattern B) is the best choice for data-first modeling — when the state is the data and you want pattern matching via `switch`. It is straightforward to add new states (though all switches must be updated), and the `never` check enforces exhaustiveness.
 

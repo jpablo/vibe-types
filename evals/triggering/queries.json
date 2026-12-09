@@ -48,6 +48,9 @@
     {"id": "ts-07", "expected": "typescript", "query": "i want an exhaustiveness check on this switch so that adding a new union member becomes a compile error. the never assignment trick?"},
     {"id": "ts-08", "expected": "typescript", "query": "getting `Type 'string | undefined' is not assignable to type 'string'` off process.env.PORT with strict null checks on. how do i handle it cleanly"},
 
+    {"id": "ts-09", "expected": "typescript", "query": "Our JSON response is unknown at the boundary. How can my parser return a type that proves downstream callers got a checked job?"},
+    {"id": "neg-ts-zod-runtime", "expected": "none", "query": "This Zod email rule rejects a particular address at runtime. Which characters in the input cause the validation error?"},
+
     {"id": "neg-01", "expected": "none", "note": "mentions cargo/rust but it's CI/devops, not type-system work", "query": "set up a github actions workflow that runs cargo test and clippy on every push to main"},
     {"id": "neg-02", "expected": "none", "note": "python but performance, not types", "query": "my python script that scrapes product pages is really slow. help me profile it and figure out where the time goes"},
     {"id": "neg-03", "expected": "none", "note": "typescript but a mechanical rename, no type design", "query": "rename the variable `tmp` to `buffer` everywhere in my typescript project and update the imports"},

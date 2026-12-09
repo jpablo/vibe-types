@@ -21,7 +21,7 @@ export class RequestBuilder {
   }
   build(): Request {
     if (this._url === undefined) throw new Error("url is required");
-    return { url: this._url, method: this._method };
+    return this._method === undefined ? { url: this._url } : { url: this._url, method: this._method };
   }
 }
 

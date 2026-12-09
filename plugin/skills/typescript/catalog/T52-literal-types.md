@@ -285,7 +285,7 @@ setMode("drak"); // Runtime error, no compile check
 // ✅ Compile-time safety
 type Mode = "light" | "dark";
 function setMode(mode: Mode) { /* ... */ }
-setMode("drak"); // Error: Type '"drak"' is not assignable to type 'Mode'
+setMode("drak"); // error[TS2345]: Type '"drak"' is not assignable to type 'Mode'
 ```
 
 ### B. Unchecked API responses

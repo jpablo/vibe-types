@@ -267,14 +267,14 @@ const user = getUser(id);               // OK
 const fakeId = "usr_999" as UserId;    // compiles — string is castable to the branded type
 
 // A raw string, however, is not assignable without a cast:
-getUser("usr_999");                     // error: Argument of type 'string' is not assignable to parameter of type 'UserId'
+getUser("usr_999");                     // error[TS2345]: Argument of type 'string' is not assignable to parameter of type 'UserId'
 
 // Cannot mix up UserId with other branded handles:
 declare const __orderBrand: unique symbol;
 type OrderId = Branded<string, "OrderId">;
 declare const orderId: OrderId;
 
-getUser(orderId); // error: OrderId is not assignable to UserId
+getUser(orderId); // error[TS2345]: OrderId is not assignable to UserId
 ```
 
 ## Tradeoffs

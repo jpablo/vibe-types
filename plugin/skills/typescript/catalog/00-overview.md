@@ -20,6 +20,8 @@ Every catalog document follows this template:
 
 ## How to Read
 
+Find a feature by its stable ID in the [TypeScript catalog index](../README.md#part-i-feature-catalog).
+
 - **If you know the feature:** jump directly to section 2 ("What constraint…") and section 6 (use-case links).
 - **If you're exploring:** read section 1 for orientation, then section 3 for the code shape.
 - **If you're composing features:** section 4 tells you which features interact well together.

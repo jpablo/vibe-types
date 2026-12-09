@@ -35,7 +35,7 @@ const users: User[] = [{ id: "u1", name: "Alice", email: "alice@example.com" }];
 const found = findById(users, "u1"); // OK — User extends { id: string }; found: User | undefined
 
 const metrics: Metric[] = [{ timestamp: new Date(), value: 42 }];
-findById(metrics, "x"); // error: Metric does not satisfy { id: string }
+findById(metrics, "x"); // error[TS2345]: Metric does not satisfy { id: string }
 ```
 
 ### Pattern B — Interface bound for a named capability (F-bounded)
@@ -77,10 +77,10 @@ const hottest = max(new Temperature(36.6), new Temperature(38.1)); // Temperatur
 const latest  = max(new Version(2, 0), new Version(1, 9));         // Version
 
 // A type without compareTo cannot be passed:
-max("a", "b"); // error: string does not satisfy Comparable<string>
+max("a", "b"); // error[TS2345]: string does not satisfy Comparable<string>
 
 // Cross-type calls are rejected even though both satisfy Comparable:
-max(new Temperature(36.6), new Version(2, 0)); // error: Version is not assignable to Temperature
+max(new Temperature(36.6), new Version(2, 0)); // error[TS2345]: Version is not assignable to Temperature
 ```
 
 ### Pattern C — Multiple constraints via intersection
@@ -113,7 +113,7 @@ class RawPayload {
 }
 
 saveIfValid(new FormField("email", "alice@example.com")); // OK — string | null
-saveIfValid(new RawPayload()); // error: RawPayload does not satisfy Validatable
+saveIfValid(new RawPayload()); // error[TS2345]: RawPayload does not satisfy Validatable
 
 // Inline intersections work in utility signatures too:
 function audit<T extends { id: string } & { createdAt: Date }>(record: T): string {
@@ -142,7 +142,7 @@ type Config = { host: string; port: number; timeout: number; retries: number };
 const cfg: Config = { host: "localhost", port: 8080, timeout: 5000, retries: 3 };
 
 const conn = pick(cfg, ["host", "port"] as const); // { host: string; port: number }
-const bad  = pick(cfg, ["host", "missing"]);        // error: "missing" is not a key of Config
+const bad  = pick(cfg, ["host", "missing"]);        // error[TS2322]: "missing" is not a key of Config
 
 // Constrain to types that are serialisable to JSON:
 type JsonPrimitive = string | number | boolean | null;
@@ -153,7 +153,7 @@ function toJson<T extends JsonValue>(value: T): string {
 }
 
 toJson({ host: "localhost", port: 8080 }); // OK
-toJson(new Date());                        // error: Date does not satisfy JsonValue
+toJson(new Date());                        // error[TS2345]: Date does not satisfy JsonValue
 ```
 
 ### Pattern E — Conditional type constraint
@@ -187,7 +187,7 @@ function getStringField<T, K extends KeysOfType<T, string>>(
 
 declare const form: Form;
 getStringField(form, "username"); // OK
-getStringField(form, "age");      // error: "age" does not extend KeysOfType<Form, string>
+getStringField(form, "age");      // error[TS2345]: "age" does not extend KeysOfType<Form, string>
 ```
 
 ### Pattern F — Conditional method availability via `this` typing
@@ -213,7 +213,7 @@ const nested = new Container(new Container(42));
 const flat: Container<number> = nested.flatten(); // OK
 
 const plain = new Container(42);
-plain.flatten(); // error: 'this' constraint — Container<number> is not Container<Container<B>>
+plain.flatten(); // error[TS2684]: 'this' constraint — Container<number> is not Container<Container<B>>
 
 const boxedList = new Container([1, 2, 3] as const);
 boxedList.toArray(); // OK — readonly number[] extends readonly unknown[]

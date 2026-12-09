@@ -47,7 +47,7 @@ interface Point {
 }
 
 const p: Point = { x: 3, y: 4 };
-p.x = 10; // error: Cannot assign to 'x' because it is a read-only property
+p.x = 10; // error[TS2540]: Cannot assign to 'x' because it is a read-only property
 
 function translate(p: Point, dx: number, dy: number): Point {
   // Must create a new value — cannot mutate the argument:
@@ -66,8 +66,8 @@ const cfg: Config = {
   allowedOrigins: ["https://example.com"],
 };
 
-cfg.host = "remote";          // error: read-only property
-cfg.allowedOrigins.push("x"); // error: push does not exist on ReadonlyArray<string>
+cfg.host = "remote";          // error[TS2540]: read-only property
+cfg.allowedOrigins.push("x"); // error[TS2339]: push does not exist on ReadonlyArray<string>
 ```
 
 ### Pattern C — Functional updates with spread
@@ -109,7 +109,7 @@ const ws = xs.filter((_, i) => i !== 1);          // [1, 3]; xs unchanged
 
 ### Pattern D — as const for configuration objects
 
-`as const` freezes an expression: every field becomes `readonly`, and string/number values are narrowed to their literal types. Use it for configuration objects, lookup tables, and constant arrays.
+`as const` preserves the literal types in an expression: every field becomes `readonly`, and string/number values are narrowed to their literal types. Use it for configuration objects, lookup tables, and constant arrays.
 
 ```typescript
 const HTTP_METHODS = ["GET", "POST", "PUT", "DELETE", "PATCH"] as const;
@@ -127,8 +127,8 @@ const SERVER_CONFIG = {
 
 // Every field and nested field is readonly and has a literal type:
 SERVER_CONFIG.port;             // type: 443 (not number)
-SERVER_CONFIG.host = "other";   // error: read-only property
-SERVER_CONFIG.timeouts.read = 0; // error: read-only property
+SERVER_CONFIG.host = "other";   // error[TS2540]: read-only property
+SERVER_CONFIG.timeouts.read = 0; // error[TS2540]: read-only property
 
 // Derive a type from the constant:
 type ServerConfig = typeof SERVER_CONFIG;
@@ -148,7 +148,7 @@ type User = {
 
 // Function promises not to mutate the user object:
 function displayUser(user: Readonly<User>): string {
-  user.name = "changed"; // error: read-only property
+  user.name = "changed"; // error[TS2540]: read-only property
   return `${user.name} (${user.roles.join(", ")})`;
 }
 
@@ -161,7 +161,7 @@ function addRole(user: Readonly<User>, role: string): void {
 
 ### Pattern F — Deep readonly with a recursive mapped type
 
-A recursive mapped conditional type makes every property at every depth readonly. This is the full structural immutability guarantee.
+A recursive mapped type prevents writes through this view of a plain record or array. Another reference can still change the same object. Make an owned copy of each mutable part when the caller needs a stable snapshot.
 
 ```typescript
 type Primitive = string | number | boolean | bigint | symbol | null | undefined;
@@ -193,10 +193,22 @@ type ImmutableState = DeepReadonly<AppState>;
 
 declare const state: ImmutableState;
 
-state.settings.theme = "light";       // error: read-only property
-state.users.push({ id: "x", profile: { name: "y", avatar: "z" }, roles: [] });
-                                       // error: push does not exist on ReadonlyArray
-state.users[0].profile.name = "Bob";  // error: read-only property
+state.settings.theme = "light";       // error[TS2540]: read-only property
+state.users.push({ id: "x", profile: { name: "y", avatar: "z" }, roles: [] });  // error[TS2339]: push does not exist on ReadonlyArray
+
+const firstUser = state.users[0];
+if (firstUser) firstUser.profile.name = "Bob";  // error[TS2540]: read-only property
+```
+
+A mutable owner can still write through the same record. Copy the fields that must remain stable.
+
+```typescript,run
+const owner = { counter: { value: 1 } };
+const view: { readonly counter: { readonly value: number } } = owner;
+const snapshot = Object.freeze({ counter: Object.freeze({ ...owner.counter }) });
+function increment(counter: { value: number }) { counter.value++; }
+increment(view.counter);
+if (view.counter.value !== 2 || snapshot.counter.value !== 1) throw Error("unexpected value");
 ```
 
 ### Pattern G — Sealing classes (limited)
@@ -247,7 +259,7 @@ const moved  = origin.translate(3, 4);
 | Property immutability | `Object.freeze()` — runtime enforcement, throws in strict mode, silent otherwise; not recursive by default | `readonly` field — compile-time enforcement; no runtime cost; IDE highlights violations immediately |
 | Constant configuration | `const obj = { … }` — only the binding is const; `obj.port = 99` works silently | `as const` — every field is readonly and has a literal type; mutations are compile errors |
 | Function non-mutation contract | JSDoc comment `@param {Object} user - do not mutate` — ignored by the engine | `Readonly<User>` parameter type — mutation inside the function is a compile error |
-| Deep immutability | `deepFreeze()` utility — runtime only, missed in tests, no type feedback | `DeepReadonly<T>` — full structural compile-time guarantee at zero runtime cost |
+| Deep immutability | `deepFreeze()` utility — runtime only, missed in tests, no type feedback | `DeepReadonly<T>` restricts writes through a view of a plain record |
 | Functional updates | Spread `{ ...obj, field: val }` — works but no type-level check that the original is immutable | Spread on `readonly`-typed objects — spread still creates a new object; compiler prevents in-place mutation of the source |
 
 ## When to Use Which Feature

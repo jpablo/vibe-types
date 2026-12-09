@@ -183,8 +183,7 @@ class MutableBox<T> {
 }
 
 const dogBox = new MutableBox(new Dog());
-const animalBox: MutableBox<Animal> = dogBox;
-// error: Type 'MutableBox<Dog>' is not assignable to type 'MutableBox<Animal>'.
+const animalBox: MutableBox<Animal> = dogBox;  // error[TS2322]: Type 'MutableBox<Dog>' is not assignable to type 'MutableBox<Animal>'.
 //   Types of property 'set' are incompatible.
 
 // Fix: use a read-only interface for the covariant usage:
@@ -199,8 +198,7 @@ method syntax (`set(value: T): void`) is *not* checked — it compiles silently,
 bivariant — so the marker only bites when written as a property.
 
 ```typescript
-// error: Type 'Bad<sub-T>' is not assignable to type 'Bad<super-T>' as implied by variance annotation
-interface Bad<out T> {
+interface Bad<out T> {  // error[TS2636]: Type 'Bad<sub-T>' is not assignable to type 'Bad<super-T>' as implied by variance annotation
   set: (value: T) => void; // T in input position — violates 'out'
 }
 
@@ -224,8 +222,7 @@ function applyToAnimal(handler: (a: Animal) => void) {
 }
 
 const dogOnly = (d: Dog) => console.log(d.breed);
-applyToAnimal(dogOnly);
-// error: Argument of type '(d: Dog) => void' is not assignable to parameter of type
+applyToAnimal(dogOnly);  // error[TS2345]: Argument of type '(d: Dog) => void' is not assignable to parameter of type
 //   '(a: Animal) => void'. Types of parameters 'd' and 'a' are incompatible.
 //   Property 'breed' is missing in type 'Animal' but required in type 'Dog'.
 

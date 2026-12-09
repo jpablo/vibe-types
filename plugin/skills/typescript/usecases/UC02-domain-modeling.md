@@ -41,7 +41,7 @@ function getTrackingInfo(order: Order): string {
 }
 
 declare const o: Order;
-o.trackingNumber; // error: property does not exist on type 'Order'
+o.trackingNumber; // error[TS2339]: property does not exist on type 'Order'
 ```
 
 ### Pattern B — Branded domain primitives
@@ -75,8 +75,8 @@ const email = makeEmail("alice@example.com");
 const price = makeMoney(1999); // $19.99
 
 chargeUser(uid, price);  // OK
-chargeUser(email, price); // error: Email is not assignable to UserId
-chargeUser(uid, 1999);    // error: number is not assignable to Money
+chargeUser(email, price); // error[TS2345]: Email is not assignable to UserId
+chargeUser(uid, 1999);    // error[TS2345]: number is not assignable to Money
 ```
 
 ### Pattern C — Combining branded primitives into a rich domain type

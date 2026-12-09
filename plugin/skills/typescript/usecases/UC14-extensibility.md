@@ -81,9 +81,8 @@ const healthPlugin: Plugin = {
 };
 
 // Missing required field caught at compile time:
-const badPlugin: Plugin = {
+const badPlugin: Plugin = {  // error[TS2741]: Property 'version' is missing in type '...' but required in type 'Plugin'
   name: "broken",
-  // error: Property 'version' is missing in type '...' but required in type 'Plugin'
   initialize() {},
 };
 
@@ -226,8 +225,8 @@ const result = roundTrip(userSerializer, alice); // T inferred as User
 //    ^? User
 
 // Type mismatch caught at compile time:
-roundTrip(userSerializer, 42);
-// error: Argument of type 'number' is not assignable to parameter of type 'User'
+roundTrip(userSerializer, 42);  // error[TS2345]: Argument of type 'number' is not assignable to parameter of type 'User'
+
 
 // Compose a caching layer generically — works with any Serializer<T>:
 function withCache<T>(

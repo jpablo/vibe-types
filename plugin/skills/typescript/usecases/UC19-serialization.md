@@ -2,7 +2,7 @@
 
 ## The Constraint
 
-Serialize and deserialize values with compile-time type safety. The runtime schema is the single source of truth — the TypeScript type is derived from the same definition as the runtime validator, eliminating the manual duplication that causes drift. Passing an unvalidated value where a parsed, typed value is required is a compile error.
+Accept external data as `unknown` and parse it before use. A schema can check a UUID, email, or date at runtime. A structural output type describes the fields. Use branded scalar fields or a private representation when an API requires that evidence to survive later edits.
 
 ## Feature Toolkit
 
@@ -18,54 +18,91 @@ Serialize and deserialize values with compile-time type safety. The runtime sche
 
 ### Pattern A — Zod schema + `z.infer<>`
 
-Define the schema once. Zod validates at runtime and `z.infer<>` derives the TypeScript type at compile time. Because the type is derived from the schema, the manual duplication that causes drift is eliminated — if you add a field to the schema it automatically appears in the type.
+Derive the field types from the schema. Keep the parsed data inside a class with a private field when callers need a value that stays valid after parsing. A brand on an object can survive a spread that replaces its fields.
 
-```typescript
+```typescript,run
 import { z } from "zod";
 
-// Single source of truth: schema drives both runtime validation and compile-time type
 const UserSchema = z.object({
-  id:        z.string().uuid(),
-  email:     z.string().email(),
-  role:      z.enum(["admin", "member", "viewer"]),
-  createdAt: z.coerce.date(),           // string on the wire, Date in the domain
-  profile: z.object({
-    displayName: z.string().min(1).max(100),
-    avatarUrl:   z.string().url().optional(),
-  }),
+  id: z.uuid(), email: z.email(), role: z.enum(["admin", "member", "viewer"]),
+  createdAt: z.iso.datetime({ offset: true }).pipe(z.coerce.date()),
+  profile: z.object({ displayName: z.string().min(1).max(100), avatarUrl: z.url().optional() }).readonly(),
 });
+type UserData = z.output<typeof UserSchema>;
 
-// Type derived from schema — no manual duplication:
-type User = z.infer<typeof UserSchema>;
-// {
-//   id: string;
-//   email: string;
-//   role: "admin" | "member" | "viewer";
-//   createdAt: Date;
-//   profile: { displayName: string; avatarUrl?: string | undefined };
-// }
+class User {
+  readonly #data: UserData;
+  private constructor(data: UserData) { this.#data = data; Object.freeze(this); }
 
-// Parse at the boundary (e.g., API response, request body):
-function parseUser(raw: unknown): User {
-  return UserSchema.parse(raw); // throws ZodError with field-level messages on failure
+  static parse(raw: unknown): User { return new User(UserSchema.parse(raw)); }
+  static safeParse(raw: unknown) {
+    const result = UserSchema.safeParse(raw);
+    return result.success ? { success: true as const, data: new User(result.data) } : result;
+  }
+
+  get id() { return this.#data.id; }
+  get email() { return this.#data.email; }
+  get role() { return this.#data.role; }
+  get profile() { return this.#data.profile; }
+  get createdAt() { return new Date(this.#data.createdAt.getTime()); }
 }
 
-function safeParseUser(raw: unknown): { success: true; data: User } | { success: false; error: z.ZodError } {
-  const result = UserSchema.safeParse(raw);
-  return result; // never throws — caller handles the error branch
-}
-
+function greetUser(u: User): string { return "Hello, " + u.profile.displayName; }
 const raw: unknown = JSON.parse('{"id":"f47ac10b-58cc-4372-a567-0e02b2c3d479","email":"alice@example.com","role":"admin","createdAt":"2024-01-15T10:00:00Z","profile":{"displayName":"Alice"}}');
+const user = User.parse(raw);
+if (greetUser(user) !== "Hello, Alice") throw Error("lost display name");
+const originalTime = user.createdAt.getTime();
+user.createdAt.setTime(NaN);
+if (user.createdAt.getTime() !== originalTime) throw Error("stored date changed");
 
-const user = parseUser(raw);
-console.log(user.createdAt instanceof Date); // true — coerced from string
-console.log(user.role);                      // "admin" — narrowed to the enum
+function invalidEdits(value: User): void {
+  // @ts-expect-error TS2540 — the getter has no setter
+  value.email = "invalid";
+  // @ts-expect-error TS2345 — spreading drops the private field
+  greetUser({ ...value, email: "invalid" });
+}
+```
 
-// Passing raw unknown where User is required:
-function greetUser(u: User): string { return `Hello, ${u.profile.displayName}`; }
-// @ts-expect-error — Argument of type 'unknown' is not assignable to parameter of type 'User'
-greetUser(raw);
-greetUser(user); // OK
+### Parse a job, retain its value, and format every variant
+
+A queued job needs a first step. A completed job needs a nonnegative finite duration. Zod validates each field, copies the parsed data, and freezes the marked objects. The caller gets a typed error with a field path if parsing fails.
+
+```typescript,run
+import { z } from "zod";
+
+const queued = z.object({
+  status: z.literal("queued"), id: z.string(),
+  steps: z.tuple([z.string()], z.string()).readonly().brand<"ParsedSteps">(),
+});
+const completed = z.object({
+  status: z.literal("completed"), id: z.string(),
+  duration: z.number().nonnegative().brand<"Duration">(),
+});
+const jobSchema = z.discriminatedUnion("status", [queued, completed]).readonly().brand<"ParsedJob">();
+type Job = z.output<typeof jobSchema>;
+
+function parseJob(input: unknown) { return jobSchema.safeParse(input); }
+
+function formatJob(job: Job): string {
+  switch (job.status) {
+    case "queued": return job.id + ": " + job.steps[0];
+    case "completed": return job.id + ": " + job.duration;
+    default: return job satisfies never;
+  }
+}
+
+function lookupJob(jobs: readonly Job[], id: string): Job | undefined {
+  return jobs.find(job => job.id === id);
+}
+
+const original = { status: "queued", id: "a", steps: ["compile"] };
+const result = parseJob(original);
+if (!result.success) throw result.error;
+original.steps.length = 0;
+if (formatJob(result.data) !== "a: compile") throw Error("parsed steps changed");
+if (lookupJob([result.data], "absent") !== undefined) throw Error("unexpected match");
+const invalid = parseJob({ status: "queued", id: "b", steps: [] });
+if (invalid.success || invalid.error.issues[0]?.path[0] !== "steps") throw Error("expected a steps error");
 ```
 
 ### Pattern B — io-ts codec with `Either<Errors, A>` error reporting
@@ -124,71 +161,52 @@ type Order = t.TypeOf<typeof OrderCodec>;
 
 ### Pattern C — Mapped type for serialization transform
 
-Use a mapped type to mechanically convert a domain type (with `Date`, `bigint`, etc.) to its wire/JSON-safe equivalent. The transformation is expressed once; adding a new field to the domain type automatically propagates to the serialized type.
+For plain records, tuples, and arrays, apply a conditional type to each value. A bare type parameter distributes over a union such as `Date | null`. The encoder must implement the same mapping. Validate external wire data before constructing dates or big integers.
 
-```typescript
-// Generic serialization transform: convert known non-JSON types to JSON-safe equivalents
-type Serialized<T> = {
-  [K in keyof T]: T[K] extends Date
-    ? string
-    : T[K] extends bigint
-    ? string
-    : T[K] extends (infer U)[]
-    ? Serialized<U>[]
-    : T[K] extends object
-    ? Serialized<T[K]>
-    : T[K];
-};
+```typescript,run
+import { z } from "zod";
+
+type Serialized<T> = T extends Date | bigint ? string
+  : T extends object ? { [K in keyof T]: Serialized<T[K]> } : T;
 
 type DomainEvent = {
-  id:          string;
-  occurredAt:  Date;
-  amount:      bigint;
-  metadata:    { source: string; version: number };
-  tags:        string[];
+  occurredAt: Date;
+  amount: bigint;
+  history: Date[];
+  expiresAt?: Date | null;
 };
-
-// Derived automatically — no manual duplication:
 type WireEvent = Serialized<DomainEvent>;
-// {
-//   id:         string;
-//   occurredAt: string;   ← Date → string
-//   amount:     string;   ← bigint → string
-//   metadata:   { source: string; version: number };
-//   tags:       string[];
-// }
+
+const timestamp = z.iso.datetime({ offset: true });
+const wireSchema = z.object({
+  occurredAt: timestamp, amount: z.string().regex(/^-?\d+$/),
+  history: z.array(timestamp), expiresAt: timestamp.nullable().optional(),
+});
 
 function toWire(event: DomainEvent): WireEvent {
-  return {
-    id:         event.id,
-    occurredAt: event.occurredAt.toISOString(),
-    amount:     event.amount.toString(),
-    metadata:   event.metadata,
-    tags:       event.tags,
+  const wire: WireEvent = {
+    occurredAt: event.occurredAt.toISOString(), amount: event.amount.toString(),
+    history: event.history.map(d => d.toISOString()),
   };
+  if (event.expiresAt !== undefined) wire.expiresAt = event.expiresAt?.toISOString() ?? null;
+  return wire;
 }
 
-function fromWire(wire: WireEvent): DomainEvent {
-  return {
-    id:         wire.id,
-    occurredAt: new Date(wire.occurredAt),
-    amount:     BigInt(wire.amount),
-    metadata:   wire.metadata,
-    tags:       wire.tags,
+function fromWire(input: unknown): DomainEvent {
+  const wire = wireSchema.parse(input);
+  const event: DomainEvent = {
+    occurredAt: new Date(wire.occurredAt), amount: BigInt(wire.amount),
+    history: wire.history.map(s => new Date(s)),
   };
+  if (wire.expiresAt !== undefined) event.expiresAt = wire.expiresAt === null ? null : new Date(wire.expiresAt);
+  return event;
 }
 
-// Type mismatch caught at compile time:
-const event: DomainEvent = {
-  id: "e1",
-  occurredAt: new Date(),
-  amount: 999n,
-  metadata: { source: "checkout", version: 2 },
-  tags: ["urgent"],
-};
-
-const wire = toWire(event);
-wire.occurredAt.toISOString(); // error: Property 'toISOString' does not exist on type 'string'
+const now = new Date("2024-01-01T00:00:00Z");
+const wire = toWire({ occurredAt: now, amount: 42n, history: [now], expiresAt: null });
+const restored = fromWire(JSON.parse(JSON.stringify(wire)));
+if (restored.amount !== 42n || restored.expiresAt !== null ||
+    restored.history[0]?.getTime() !== now.getTime()) throw Error("incomplete round trip");
 ```
 
 ### Pattern E — Discriminated union (tagged variant) serialization
@@ -261,7 +279,7 @@ const ApiUserSchema = z
   .object({
     user_name:    z.string(),        // wire field name
     display_name: z.string(),
-    created_at:   z.coerce.date(),
+    created_at:   z.iso.datetime({ offset: true }).pipe(z.coerce.date()),
     avatar_url:   z.string().url().nullable().optional(),
   })
   .transform((raw) => ({
@@ -359,44 +377,21 @@ recovered.price instanceof Money; // true
 
 ### Pattern D — Branded deserialized type
 
-Use a branded (opaque) type to distinguish a validated, parsed value from a raw input. The parser function is the only way to produce the branded type — callers who require a parsed value cannot receive an unvalidated one.
+For records of scalar fields, brand each validated value. A spread retains the evidence for fields it copies. Replacing a field with a plain string loses that field’s evidence.
 
 ```typescript
-declare const __parsed: unique symbol;
-type Parsed<T> = T & { readonly [__parsed]: unique symbol };
-
-type RawUser = {
-  id:    string;
-  email: string;
-  age:   number;
-};
-
-type ParsedUser = Parsed<RawUser>;
-
 import { z } from "zod";
+const account = z.object({
+  id: z.uuid().brand<"AccountId">(),
+  email: z.email().brand<"Email">(),
+  age: z.number().int().min(0).max(150).brand<"Age">(),
+}).readonly();
+type ParsedAccount = z.output<typeof account>;
 
-const RawUserSchema = z.object({
-  id:    z.string().uuid(),
-  email: z.string().email(),
-  age:   z.number().int().min(0).max(150),
-});
-
-// Only this function produces ParsedUser — the cast is confined to one place:
-function parseUserBranded(raw: unknown): ParsedUser {
-  const validated = RawUserSchema.parse(raw); // throws on invalid input
-  return validated as ParsedUser;             // safe: Zod guarantees the shape
-}
-
-// Domain functions require ParsedUser — raw objects are rejected at compile time:
-function createAccount(user: ParsedUser): string {
-  return `Account created for ${user.email}`;
-}
-
-const raw: RawUser = { id: "not-a-uuid", email: "bad", age: -1 };
-
-createAccount(raw);                      // error: Argument of type 'RawUser' is not assignable to parameter of type 'ParsedUser'
-createAccount(parseUserBranded(raw));    // throws ZodError at runtime — invalid data caught
-createAccount(parseUserBranded(JSON.parse('{"id":"f47ac10b-58cc-4372-a567-0e02b2c3d479","email":"a@b.com","age":30}'))); // OK
+function createAccount(user: ParsedAccount) { return "Account created for " + user.email; }
+const parsed = account.parse({ id: "f47ac10b-58cc-4372-a567-0e02b2c3d479", email: "a@b.com", age: 30 });
+createAccount(parsed);
+createAccount({ ...parsed, email: "bad" }); // error[TS2322]: a plain string has no Email brand
 ```
 
 ## Tradeoffs
@@ -429,7 +424,7 @@ Unlike Lean's manual `ByteArray` encoding, these libraries handle field tagging,
 | Runtime + compile-time contract | Two separate definitions (JSDoc and runtime check) that can drift | Schema-derived types (`z.infer<>`, `t.TypeOf<>`) — type derived from one definition, eliminating the manual duplication that causes drift |
 | Error reporting | `try/catch (e)` — `e` is `any`; field-level info lost | Zod `ZodError` or io-ts `Either<Errors, A>` — structured, field-path error messages with types |
 | Date serialization | Manual `new Date(raw.createdAt)` sprinkled everywhere; easy to forget | `z.coerce.date()` in schema or `Serialized<T>` mapped type — transformation is part of the type contract |
-| Validated value vs raw string | Same type — caller may forget to validate | Branded `ParsedUser` vs `RawUser` — compiler rejects unvalidated values in domain functions |
+| Validated value vs raw string | Same type — caller may forget to validate | A private representation or per-field brands keep validation evidence in the domain API |
 
 ## Recommended Libraries
 
@@ -487,19 +482,15 @@ function handleRequest(req: Request) {
 **You need round-trip preservation** — complex nested types with `Date`, `bigint`, or custom types.
 
 ```typescript
-// Mapped type from Pattern C: Date/bigint → string on the wire
-type Serialized<T> = {
-  [K in keyof T]: T[K] extends Date ? string
-    : T[K] extends bigint ? string
-    : T[K];
-};
-
+// Same distributive transform as Pattern C.
+type Serialized<T> = T extends Date | bigint ? string
+  : T extends object ? { [K in keyof T]: Serialized<T[K]> } : T;
 type Order = { createdAt: Date; amount: bigint };
 type WireOrder = Serialized<Order>; // Date → string, bigint → string
 
 declare const db: { save(s: string): void; get(): string };
 declare function toWire(o: Order): WireOrder;
-declare function fromWire(w: WireOrder): Order;
+declare function fromWire(input: unknown): Order; // validates before decoding
 
 function save(o: Order): void { db.save(JSON.stringify(toWire(o))); }
 function load(): Order { return fromWire(JSON.parse(db.get())); }
@@ -511,16 +502,17 @@ function load(): Order { return fromWire(JSON.parse(db.get())); }
 import { z } from "zod";
 
 const EventSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("created"), createdAt: z.coerce.date() }),
-  z.object({ kind: z.literal("deleted"), deletedAt: z.coerce.date() }),
+  z.object({ kind: z.literal("created"), createdAt: z.iso.datetime({ offset: true }).pipe(z.coerce.date()) }),
+  z.object({ kind: z.literal("deleted"), deletedAt: z.iso.datetime({ offset: true }).pipe(z.coerce.date()) }),
 ]);
 const raw: unknown = { kind: "created", createdAt: "2024-01-15T10:00:00Z" };
 
-// Switch is exhaustive — compiler warns if you miss a case
+// Adding an event or removing a case now leaves a value at the never check.
 const e = EventSchema.parse(raw);
 switch (e.kind) {
   case "created": console.log(e.createdAt); break; // e has createdAt
   case "deleted": console.log(e.deletedAt); break; // e has deletedAt
+  default: e satisfies never;
 }
 ```
 

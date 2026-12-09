@@ -200,7 +200,7 @@ const users: User[] = [
 ];
 
 const alice = findUser("u1", users);
-alice.name;   // error: Object is possibly 'null'
+alice.name;   // error[TS18047]: Object is possibly 'null'
 
 if (alice !== null) {
   alice.name; // OK — narrowed to User
@@ -253,7 +253,7 @@ function publish(draft: Draft): Published {
 
 ### Pattern G — Type-predicate filters to purge nulls from arrays
 
-To turn `(T | null)[]` or `(T | undefined)[]` into `T[]`, use a type-predicate callback with `Array.prototype.filter`. This is the direct equivalent of Rust's `.filter()` combinator — filtering keeps only the non-null values and updates the element type.
+Use a type predicate with `filter` to remove absent values from the element type. Since TypeScript 5.5, the compiler can infer a predicate from a simple expression such as `x !== null`. [TypeScript 5.5 inferred type predicates](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html#inferred-type-predicates)
 
 ```typescript
 // Generic type-predicate utility:
@@ -264,8 +264,8 @@ function isNonNull<T>(value: T | null | undefined): value is T {
 const rawResults: (string | null)[] = ["Alice", null, "Bob", null, "Carol"];
 const names: string[] = rawResults.filter(isNonNull); // ["Alice", "Bob", "Carol"]
 
-// Without the type predicate, .filter returns (string | null)[] — still nullable:
-// const bad = rawResults.filter(x => x !== null); // type: (string | null)[]
+// TypeScript 5.5 and later can infer this predicate from the expression.
+const inferredNames: string[] = rawResults.filter(x => x !== null);
 
 // Inline type predicate for one-off cases:
 const ids: (number | undefined)[] = [1, undefined, 2, undefined, 3];
@@ -347,7 +347,7 @@ const missing = requireConfig("cache", store); // throws: Missing required confi
 
 **Assertion functions** (Pattern F) are the right tool for internal invariants: `assertNonNull(value, "message")` throws with a clear message and narrows the type for the rest of the scope. Prefer over the silent `!` operator when violation should be visible.
 
-**Type-predicate filters** (Pattern G) are the clean way to remove nulls from arrays. Always use a typed predicate — `(x): x is T => x !== null` — rather than a plain `Boolean` cast, which does not update the element type.
+**Type-predicate filters** (Pattern G) remove nulls from arrays. TypeScript 5.5 and later infer the predicate in `x => x !== null`. You can also write it explicitly. A `Boolean` filter keeps the original element type.
 
 **Convert `T | null` to explicit errors** (Pattern H) at call sites where absence is a logic error. Keep the lookup function nullable for general use; add a `requireX` or `unwrap` wrapper for call sites that cannot tolerate `null`. Prefer over `Error | null` union returns unless the error carries additional information ([-> UC08-error-handling](UC08-error-handling.md)).
 

@@ -6,6 +6,15 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-09 — TypeScript skill and verifier (1.7.0)
+
+- Updated the portable TypeScript skill to `0.3.0`. Corrected the guidance on narrowing, immutability, typestate, and wire types. The indexes link to all 35 techniques and 17 use cases. [TypeScript audit](typescript-skill-audit.md)
+- Added executable examples for parsing job data, preserving validated values, checking wire dates, and canceling tasks through cleanup.
+- Updated the verifier to check the diagnostic code and source line in negative examples. It also detects unused `@ts-expect-error` directives and compiler failures.
+- Updated all four TypeScript evaluations to run valid calls in Node and check invalid calls with the compiler. The release check now includes the TypeScript guide, evaluations, regression tests, and installed guide links.
+
+---
+
 ## 2026-12-09 — Python skill and verifier (1.6.0)
 
 - Updated the portable Python skill to `0.3.0`. Corrected the guide's claims about type narrowing, validation, immutability, and exhaustive matching. The index covers all 32 techniques and 18 use cases. [Python audit](python-catalog-review.md)

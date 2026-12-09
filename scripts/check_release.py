@@ -80,7 +80,7 @@ def check_install(project: Path, env: dict[str, str]) -> Path:
             raise ValueError(f"{name}: the portable entry depends on a Claude plugin path")
         if name in LANGUAGES:
             check_guide_resources(folder, source, body)
-        if name in {"rust", "python"}:
+        if name in {"rust", "python", "typescript"}:
             check_navigation(folder, source)
         print(f"  ok    {name}")
     return installed
@@ -113,7 +113,7 @@ def check_navigation(folder: Path, source: Path) -> None:
                 raise ValueError(f"{page}: obsolete page number in {label!r}")
             label_id = re.search(r"\b(UC|T)-?(\d+)\b", label)
             file_id = re.match(r"(UC|T)(\d+)-", dest.name)
-            if folder.name == "python" and page == Path("README.md") and file_id:
+            if folder.name in {"python", "typescript"} and page == Path("README.md") and file_id:
                 start = contents.rfind("\n", 0, match.start()) + 1
                 row_id = re.match(r"\| (UC|T)(\d+) \| ", contents[start:match.start()])
                 if row_id is None or row_id.groups() != file_id.groups():
@@ -123,11 +123,11 @@ def check_navigation(folder: Path, source: Path) -> None:
 
     techniques = {p for p in pages if re.match(r"T\d+-", p.name)}
     cases = {p for p in pages if re.match(r"UC\d+-", p.name)}
-    if folder.name == "python":
+    if folder.name in {"python", "typescript"}:
         if missing := (techniques | cases) - links[Path("README.md")]:
-            raise ValueError(f"Python index omits {sorted(missing)}")
+            raise ValueError(f"{folder.name} index omits {sorted(missing)}")
     roots = {Path("SKILL.md"): cases, Path("usecases/00-overview.md"): cases}
-    if folder.name == "python":
+    if folder.name in {"python", "typescript"}:
         roots[Path("SKILL.md")] = cases | techniques
         roots[Path("catalog/00-overview.md")] = techniques
     for start, required in roots.items():

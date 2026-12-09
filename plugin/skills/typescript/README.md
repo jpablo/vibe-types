@@ -22,13 +22,13 @@ This guide is organized into two parts. Part I (Feature Catalog) answers: *given
 
 Throughout the guide:
 
-- **`[-> T##]`** links to a Feature Catalog document (e.g., `[-> T03](catalog/T03-newtypes-opaque.md)` → Branded Types)
+- **`[-> T##]`** links to a Feature Catalog document (e.g., `[-> T03]` for Branded Types)
 - **`[-> UC-##]`** links to a Use-Case Index document (e.g., `[-> UC-01]` → Preventing Invalid States)
 - Each catalog doc ends with use-case cross-refs; each use-case doc links back to relevant features.
 
 ### Version Coverage
 
-The baseline for this guide is **TypeScript 4.x**, which introduced many of the more expressive features (template literal types, variadic tuples, `infer` in conditional types). Newer capabilities are noted with a `> **Since:** TypeScript X.Y` annotation in each catalog document. Features that require compiler flags (such as `strictNullChecks`, `noUncheckedIndexedAccess`, or `exactOptionalPropertyTypes`) are marked `> **Status:** Requires \`--strict\`` or the relevant flag name. The guide currently covers through **TypeScript 5.x**.
+The baseline for this guide is **TypeScript 4.x**, which introduced many of the more expressive features (template literal types, variadic tuples). Newer capabilities are noted with a `> **Since:** TypeScript X.Y` annotation in each catalog document. Features that require compiler flags (such as `strictNullChecks`, `noUncheckedIndexedAccess`, or `exactOptionalPropertyTypes`) are marked `> **Status:** Requires \`--strict\`` or the relevant flag name. The guide currently covers through **TypeScript 5.x**.
 
 ---
 
@@ -39,40 +39,41 @@ Organized by feature. Each document answers: *"What can I enforce with this feat
 | # | Document | Feature | Key Constraint |
 |---|----------|---------|----------------|
 | 00 | [Reading Guide](catalog/00-overview.md) | Overview | — |
-| 01 | [Discriminated Unions & ADTs](catalog/T01-algebraic-data-types.md) | Tagged unions, exhaustive `switch` | Invalid states unrepresentable |
-| 02 | [Union & Intersection Types](catalog/T02-union-intersection.md) | `A \| B`, `A & B` | Alternatives and capability composition |
-| 03 | [Branded/Opaque Types](catalog/T03-newtypes-opaque.md) | `type UserId = string & { __brand: "UserId" }` | Prevent value mix-ups at zero runtime cost |
-| 04 | [Generics & Bounds](catalog/T04-generics-bounds.md) | `<T extends U>` | Code compiles only when constraints hold |
-| 06 | [Decorators & Schema Derivation](catalog/T06-derivation.md) | Stage-3 decorators, `zod.infer<>` | Auto-generate instances from shape |
-| 07 | [Structural Typing](catalog/T07-structural-typing.md) | Shape conformance | No inheritance required |
-| 08 | [Variance & Subtyping](catalog/T08-variance-subtyping.md) | Covariance/contravariance | Correct function and generic subtyping |
-| 09 | [Effect Tracking](catalog/T12-effect-tracking.md) | `Promise<T>`, Result, fp-ts `IO` | Side effects visible in types |
-| 10 | [Null Safety](catalog/T13-null-safety.md) | `strictNullChecks`, `T \| null` | Reference types non-nullable by default |
-| 11 | [Type Narrowing & Exhaustiveness](catalog/T14-type-narrowing.md) | Type guards, `in`, `instanceof` | Narrow to specific branch; enforce coverage |
-| 12 | [Decorators & Metaprogramming](catalog/T17-macros-metaprogramming.md) | Stage-3 decorators, conditional/mapped types | Type-level code generation |
-| 13 | [Type Assertions & Coercions](catalog/T18-conversions-coercions.md) | `as`, `satisfies`, `is` predicates | Explicit opt-in conversions |
-| 14 | [Encapsulation & Module Boundaries](catalog/T21-encapsulation.md) | `private`, `#field`, `readonly`, exports | Control surface area |
-| 15 | [Callable Types & Overloads](catalog/T22-callable-typing.md) | Function types, overload signatures | Constrain callable shapes |
-| 16 | [Type Aliases](catalog/T23-type-aliases.md) | `type Foo = ...`, utility types | Recursive aliases, named shapes |
-| 17 | [Refinement Types](catalog/T26-refinement-types.md) | Branded types + smart constructors | Validated values with proof in type |
-| 18 | [Phantom Types](catalog/T27-erased-phantom.md) | Brand intersection | Compile-time-only markers, zero runtime cost |
-| 19 | [Record Types & Interfaces](catalog/T31-record-types.md) | `interface`, `Record<K,V>`, index signatures | Typed object shapes |
-| 20 | [Immutability](catalog/T32-immutability-markers.md) | `readonly`, `as const`, `Readonly<T>` | Prevent reassignment |
-| 21 | [Polymorphic `this`](catalog/T33-self-type.md) | `this` return type | Fluent builder chains, subclass-aware returns |
-| 22 | [Never & Bottom Type](catalog/T34-never-bottom.md) | `never` | Exhaustiveness proofs, unreachable branches |
-| 23 | [Runtime Polymorphism](catalog/T36-trait-objects.md) | Interfaces + class, `instanceof` | Dispatch with union narrowing |
-| 24 | [Conditional Types](catalog/T41-match-types.md) | `T extends U ? X : Y`, `infer` | Type-level branching and computation |
-| 25 | [Variadic Tuples](catalog/T45-paramspec-variadic.md) | `[...T]`, `infer` in tuple position | Typed rest parameters, tuple spreading |
-| 26 | [Gradual Typing & `any`](catalog/T47-gradual-typing.md) | `any`, `unknown`, `--strict` flags | Escape hatches and enforcement levels |
-| 27 | [Infer & Associated Types](catalog/T49-associated-types.md) | `infer R`, `ReturnType`, `Parameters` | Extract types from type positions |
-| 28 | [Literal Types](catalog/T52-literal-types.md) | `"foo"`, `42`, `true` | Restrict to specific values; string discriminants |
-| 29 | [Functor/Monad (fp-ts)](catalog/T54-functor-applicative-monad.md) | `map`, `chain`, `pipe` | Compositional effect chaining |
-| 30 | [Typestate Pattern](catalog/T57-typestate.md) | Phantom brands tracking state | Invalid transitions don't compile |
-| 31 | [Existential Types](catalog/T59-existential-types.md) | `<T>() => T` pattern | Hide concrete type while preserving contracts |
-| 32 | [Recursive Types](catalog/T61-recursive-types.md) | Self-referential interfaces and `type` aliases | Trees, JSON, expression types |
-| 33 | [Mapped Types & keyof/typeof](catalog/T62-mapped-types.md) | `{ [K in keyof T]: ... }`, `keyof`, `typeof` | Transform and query object shapes |
-| 34 | [Template Literal Types](catalog/T63-template-literal-types.md) | `` `${A}${B}` `` | String-level type computation |
-| 35 | [Async Iteration](catalog/T64-async-iteration.md) | `AsyncIterator`, `for await...of`, async generators | Type-safe async streams |
+| T01 | [Discriminated Unions & ADTs](catalog/T01-algebraic-data-types.md) | Tagged unions, exhaustive `switch` | Invalid states unrepresentable |
+| T02 | [Union & Intersection Types](catalog/T02-union-intersection.md) | `A \| B`, `A & B` | Alternatives and capability composition |
+| T03 | [Branded/Opaque Types](catalog/T03-newtypes-opaque.md) | `type UserId = string & { __brand: "UserId" }` | Prevent value mix-ups at zero runtime cost |
+| T04 | [Generics & Bounds](catalog/T04-generics-bounds.md) | `<T extends U>` | Code compiles only when constraints hold |
+| T05 | [Type classes](catalog/T05-type-classes.md) | Explicit dictionaries | Automatic instance search is unsupported |
+| T06 | [Decorators & Schema Derivation](catalog/T06-derivation.md) | Stage-3 decorators, `zod.infer<>` | Auto-generate instances from shape |
+| T07 | [Structural Typing](catalog/T07-structural-typing.md) | Shape conformance | No inheritance required |
+| T08 | [Variance & Subtyping](catalog/T08-variance-subtyping.md) | Covariance/contravariance | Correct function and generic subtyping |
+| T12 | [Effect Tracking](catalog/T12-effect-tracking.md) | `Promise<T>`, Result, fp-ts `IO` | Side effects visible in types |
+| T13 | [Null Safety](catalog/T13-null-safety.md) | `strictNullChecks`, `T \| null` | Reference types non-nullable by default |
+| T14 | [Type Narrowing & Exhaustiveness](catalog/T14-type-narrowing.md) | Type guards, `in`, `instanceof` | Narrow to specific branch; enforce coverage |
+| T17 | [Decorators & Metaprogramming](catalog/T17-macros-metaprogramming.md) | Stage-3 decorators, conditional/mapped types | Type-level code generation |
+| T18 | [Type Assertions & Coercions](catalog/T18-conversions-coercions.md) | `as`, `satisfies`, `is` predicates | Explicit opt-in conversions |
+| T21 | [Encapsulation & Module Boundaries](catalog/T21-encapsulation.md) | `private`, `#field`, `readonly`, exports | Control surface area |
+| T22 | [Callable Types & Overloads](catalog/T22-callable-typing.md) | Function types, overload signatures | Constrain callable shapes |
+| T23 | [Type Aliases](catalog/T23-type-aliases.md) | `type Foo = ...`, utility types | Recursive aliases, named shapes |
+| T26 | [Refinement Types](catalog/T26-refinement-types.md) | Branded types + smart constructors | Validated values with proof in type |
+| T27 | [Phantom Types](catalog/T27-erased-phantom.md) | Brand intersection | Compile-time-only markers, zero runtime cost |
+| T31 | [Record Types & Interfaces](catalog/T31-record-types.md) | `interface`, `Record<K,V>`, index signatures | Typed object shapes |
+| T32 | [Immutability](catalog/T32-immutability-markers.md) | `readonly`, `as const`, `Readonly<T>` | Prevent reassignment |
+| T33 | [Polymorphic `this`](catalog/T33-self-type.md) | `this` return type | Fluent builder chains, subclass-aware returns |
+| T34 | [Never & Bottom Type](catalog/T34-never-bottom.md) | `never` | Exhaustiveness proofs, unreachable branches |
+| T36 | [Runtime Polymorphism](catalog/T36-trait-objects.md) | Interfaces + class, `instanceof` | Dispatch with union narrowing |
+| T41 | [Conditional Types](catalog/T41-match-types.md) | `T extends U ? X : Y`, `infer` | Type-level branching and computation |
+| T45 | [Variadic Tuples](catalog/T45-paramspec-variadic.md) | `[...T]`, `infer` in tuple position | Typed rest parameters, tuple spreading |
+| T47 | [Gradual Typing & `any`](catalog/T47-gradual-typing.md) | `any`, `unknown`, `--strict` flags | Escape hatches and enforcement levels |
+| T49 | [Infer & Associated Types](catalog/T49-associated-types.md) | `infer R`, `ReturnType`, `Parameters` | Extract types from type positions |
+| T52 | [Literal Types](catalog/T52-literal-types.md) | `"foo"`, `42`, `true` | Restrict to specific values; string discriminants |
+| T54 | [Functor/Monad (fp-ts)](catalog/T54-functor-applicative-monad.md) | `map`, `chain`, `pipe` | Compositional effect chaining |
+| T57 | [Typestate Pattern](catalog/T57-typestate.md) | Phantom brands tracking state | Invalid transitions don't compile |
+| T59 | [Existential Types](catalog/T59-existential-types.md) | Generic consumer callback | Hide concrete type while preserving contracts |
+| T61 | [Recursive Types](catalog/T61-recursive-types.md) | Self-referential interfaces and `type` aliases | Trees, JSON, expression types |
+| T62 | [Mapped Types & keyof/typeof](catalog/T62-mapped-types.md) | `{ [K in keyof T]: ... }`, `keyof`, `typeof` | Transform and query object shapes |
+| T63 | [Template Literal Types](catalog/T63-template-literal-types.md) | `` `${A}${B}` `` | String-level type computation |
+| T64 | [Async Iteration](catalog/T64-async-iteration.md) | `AsyncIterator`, `for await...of`, async generators | Type-safe async streams |
 
 ---
 
@@ -83,23 +84,23 @@ Organized by constraint. Each document answers: *"I want to enforce X — which 
 | # | Document | Constraint |
 |---|----------|-----------|
 | 00 | [Navigation Guide](usecases/00-overview.md) | Overview |
-| 01 | [Preventing Invalid States](usecases/UC01-invalid-states.md) | Make illegal states unrepresentable |
-| 02 | [Domain Modeling](usecases/UC02-domain-modeling.md) | Precise domain types with newtypes and hierarchies |
-| 03 | [Exhaustiveness Checking](usecases/UC03-exhaustiveness.md) | Compiler enforces all variants handled |
-| 04 | [Generic Constraints](usecases/UC04-generic-constraints.md) | Accept only types satisfying required shape |
-| 05 | [Structural Contracts](usecases/UC05-structural-contracts.md) | Interface shape enforcement without inheritance |
-| 06 | [Immutability](usecases/UC06-immutability.md) | Prevent mutation after construction |
-| 07 | [Callable Contracts](usecases/UC07-callable-contracts.md) | Constrain function signatures and overloads |
-| 08 | [Error Handling](usecases/UC08-error-handling.md) | Type-safe error channels via union types and Result |
-| 09 | [Builder & Config Patterns](usecases/UC09-builder-config.md) | DSLs where invalid compositions are type errors |
-| 10 | [Encapsulation](usecases/UC10-encapsulation.md) | Hide representations, control module surface |
-| 11 | [State Machines](usecases/UC13-state-machines.md) | Enforce valid call ordering at type level |
-| 12 | [Extensibility](usecases/UC14-extensibility.md) | Interface + declaration merging; open extension |
-| 13 | [Equality Constraints](usecases/UC15-equality.md) | Prevent accidental cross-type comparisons |
-| 14 | [Nullability](usecases/UC16-nullability.md) | Eliminate null bugs via strict null checks |
-| 15 | [Variance](usecases/UC17-variance.md) | Control covariance/contravariance in generic positions |
-| 16 | [Serialization](usecases/UC19-serialization.md) | Auto-derive schemas (Zod, io-ts) with full type safety |
-| 17 | [Async & Concurrency](usecases/UC21-concurrency.md) | Type-safe async composition (Promise, Awaited, AbortSignal) |
+| UC01 | [Preventing Invalid States](usecases/UC01-invalid-states.md) | Make illegal states unrepresentable |
+| UC02 | [Domain Modeling](usecases/UC02-domain-modeling.md) | Precise domain types with newtypes and hierarchies |
+| UC03 | [Exhaustiveness Checking](usecases/UC03-exhaustiveness.md) | Compiler enforces all variants handled |
+| UC04 | [Generic Constraints](usecases/UC04-generic-constraints.md) | Accept only types satisfying required shape |
+| UC05 | [Structural Contracts](usecases/UC05-structural-contracts.md) | Interface shape enforcement without inheritance |
+| UC06 | [Immutability](usecases/UC06-immutability.md) | Prevent mutation after construction |
+| UC07 | [Callable Contracts](usecases/UC07-callable-contracts.md) | Constrain function signatures and overloads |
+| UC08 | [Error Handling](usecases/UC08-error-handling.md) | Type-safe error channels via union types and Result |
+| UC09 | [Builder & Config Patterns](usecases/UC09-builder-config.md) | DSLs where invalid compositions are type errors |
+| UC10 | [Encapsulation](usecases/UC10-encapsulation.md) | Hide representations, control module surface |
+| UC13 | [State Machines](usecases/UC13-state-machines.md) | Enforce valid call ordering at type level |
+| UC14 | [Extensibility](usecases/UC14-extensibility.md) | Interface + declaration merging; open extension |
+| UC15 | [Equality Constraints](usecases/UC15-equality.md) | Prevent accidental cross-type comparisons |
+| UC16 | [Nullability](usecases/UC16-nullability.md) | Eliminate null bugs via strict null checks |
+| UC17 | [Variance](usecases/UC17-variance.md) | Control covariance/contravariance in generic positions |
+| UC19 | [Serialization](usecases/UC19-serialization.md) | Auto-derive schemas (Zod, io-ts) with full type safety |
+| UC21 | [Async & Concurrency](usecases/UC21-concurrency.md) | Type-safe async composition (Promise, Awaited, AbortSignal) |
 
 ---
 

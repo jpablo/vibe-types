@@ -27,6 +27,8 @@ Podman before running `make verify-python-evals` or `make release-check`.
 The first run pulls the digest-pinned Python image. Set `VT_CONTAINER_ENGINE`
 to select a running engine. Installing or using the skills requires no container.
 
+TypeScript uses the pinned compiler to check a separate consumer module. Each negative probe specifies the allowed compiler codes at the invalid call. Node 22 runs the positive probes in a disposable container with the reference dependencies mounted read-only. The first run pulls the pinned Node image. `make verify-typescript-evals` checks all four good fixtures under the guide flags as well as the scoring flags, scores their bad fixtures, and runs the regression tests and executable guide examples. Missing indices and zero divisors use `undefined`. Indices start at zero. Division with any other divisor follows JavaScript number semantics.
+
 The Python tasks exercise true division, list indexing including negative indices,
 request fields, connection states, parsing caller-owned input, and async task
 cleanup. The index and division value probes use Python’s `None` convention for a missing number. Their prompts leave failure handling open. Each good fixture must score 1.0 and each bad fixture must score 0.0.

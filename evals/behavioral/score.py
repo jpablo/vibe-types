@@ -27,8 +27,8 @@ Probe units per language (`task["lang"]`):
   * lean — solution + probe commands (`#check …`) concatenated; Lean elaborates
     every command, so an ill-typed probe term is a compile error.
 
-Positive runtime probes check Rust values in WebAssembly and Python values in a
-disposable container. An exception, failed assertion, or timeout fails that probe.
+Positive runtime probes check Rust values in WebAssembly and Python and TypeScript
+values in disposable containers. An exception, failed assertion, or timeout fails that probe.
 
 Usage:
     python3 score.py tasks/rust/typestate-builder.json --solution sol.rs
@@ -45,7 +45,6 @@ import tempfile
 import subprocess
 import sys
 import textwrap
-import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -53,6 +52,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "plugin" / "skills" / "verify-markdown-snippets" / "scripts"))
 import verify_lean  # noqa: E402  — reuse the lean-project pinned toolchain
 from python_runtime import run_python_probe  # noqa: E402
+from typescript_runtime import run_node_probe  # noqa: E402
 import verify_python  # noqa: E402  — reuse the python-project venv's pyright
 import verify_rust  # noqa: E402  — reuse the rust-project type-checker
 import verify_scala  # noqa: E402  — reuse the scala-project pinned scala-cli
@@ -125,56 +125,48 @@ def run_rust_probe(solution: str, probe: str) -> tuple[bool, bool | None]:
         return True, completed.returncode == 0
 
 
-# The doc-checker's tsc flags minus the two pedantic ones. Those would do part
-# of the skill's job inside the harness: under --noUncheckedIndexedAccess the
-# naive `return items[index]` solution FAILS TO COMPILE (scored "broken")
-# instead of compiling unsafely (scored "unenforced") — but compile-but-unsafe
-# vs rejects-misuse is exactly the contrast L2 measures. The rollout model also
-# never sees the harness tsconfig, so vanilla --strict is what it can assume.
+# Keep vanilla --strict for the L2 comparison so a bare items[index] can
+# compile with an unsafe API. Validate good fixtures with the guide flags too.
 TS_L2_FLAGS = [f for f in verify_typescript.TSC_FLAGS
                if f not in ("--noUncheckedIndexedAccess", "--exactOptionalPropertyTypes")]
 
 
+def check_ts_probe(solution: str, probe: str, *, execute: bool = False) -> tuple[bool, list, bool | None]:
+    tmp = verify_typescript.TS_PROJECT / "snippet_tmp"
+    tmp.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=tmp) as directory:
+        folder = Path(directory)
+        module = folder / "solution.ts"
+        module.write_text(solution, encoding="utf-8")
+        files = [module]
+        if probe:
+            consumer = folder / "probe.ts"
+            consumer.write_text('import * as sol from "./solution.js";\n' + probe, encoding="utf-8")
+            files.append(consumer)
+        flags = TS_L2_FLAGS
+        if execute:
+            flags = [f for f in flags if f != "--noEmit"]
+            flags += ["--noEmitOnError", "--rootDir", str(folder), "--outDir", str(folder / "dist")]
+        result = verify_typescript.check_files(files, flags)
+        if not result["ran"]:
+            raise RuntimeError(f"TypeScript verifier failed: {result['raw_stderr']}")
+        passed = None
+        if execute and result["ok"]:
+            dist = folder / "dist"
+            passed = run_node_probe((dist / "solution.js").read_text(), (dist / "probe.js").read_text(),
+                                    verify_typescript.TS_PROJECT / "node_modules")
+        return result["ok"], result["errors"], passed
+
+
 def compile_unit_ts(solution: str, probe: str) -> tuple[bool, list]:
-    """Compile `solution` (as its own module) + `probe` (a second file that
-    `import * as sol`-s it, so only the exported API is visible). True iff no
-    errors in either file."""
-    tmp_dir = verify_typescript.TS_PROJECT / "snippet_tmp"
-    tmp_dir.mkdir(exist_ok=True)
-    tag = uuid.uuid4().hex[:12]
-    sol_path = tmp_dir / f"_l2_{tag}_sol.ts"
-    files = [sol_path]
-    sol_path.write_text(solution, encoding="utf-8")
-    if probe.strip():
-        probe_path = tmp_dir / f"_l2_{tag}_probe.ts"
-        probe_path.write_text(f'import * as sol from "./{sol_path.stem}";\n{probe}\n',
-                              encoding="utf-8")
-        files.append(probe_path)
-    tsc = verify_typescript._tsc_bin()
-    if not tsc.exists():
-        raise RuntimeError(f"tsc not installed at {tsc}; run `make setup`")
-    cmd = [str(tsc), *TS_L2_FLAGS]
-    if verify_typescript.GLOBALS_DTS.exists():
-        cmd.append(str(verify_typescript.GLOBALS_DTS))
-    cmd += [str(p) for p in files]
-    try:
-        proc = subprocess.run(cmd, cwd=verify_typescript.TS_PROJECT,
-                              capture_output=True, text=True, timeout=120)
-    finally:
-        for p in files:
-            p.unlink(missing_ok=True)
-    ours = {p.name for p in files}
-    errors = []
-    for raw in (proc.stdout or "").splitlines():
-        m = verify_typescript._DIAG.match(raw.strip())
-        if m and m.group("sev") == "error" and Path(m.group("file")).name in ours:
-            errors.append({"line": int(m.group("line")), "message": m.group("msg"),
-                           "rule": m.group("code")})
-    if proc.returncode != 0 and not errors:
-        # tsc itself failed (node error, bad flag) — a harness fault, not a score.
-        raise RuntimeError("tsc failed to run: "
-                           + ((proc.stderr or "") + (proc.stdout or "")).strip()[:1000])
-    return (not errors), errors
+    compiled, errors, _ = check_ts_probe(solution, probe)
+    return compiled, errors
+
+
+def ts_rejects_misuse(probe: dict, errors: list) -> bool:
+    line = probe.get("line", len(probe["code"].splitlines())) + 1  # consumer import
+    return bool(errors) and all(Path(e["file"]).name == "probe.ts" and e["line"] == line
+                                and e["rule"] in probe["rules"] for e in errors)
 
 
 # L2 pyright config: basic mode, not the doc project's strict-plus-extras.
@@ -267,6 +259,8 @@ def score_solution(task: dict, solution: str) -> dict:
                 raise ValueError("Runtime probes must be positive")
             if task["lang"] == "rust":
                 compiled, passed = run_rust_probe(solution, p["code"])
+            elif task["lang"] == "typescript":
+                compiled, _, passed = check_ts_probe(solution, p["code"], execute=True)
             elif task["lang"] == "python":
                 compiled, _ = compile_unit_python(solution, p["code"])
                 passed = run_python_probe(solution, python_consumer(p["code"])) if compiled else None
@@ -278,6 +272,8 @@ def score_solution(task: dict, solution: str) -> dict:
             compiled, errors = compile_unit(task, solution, p["code"])
             if p["kind"] == "neg" and task["lang"] == "python":
                 correct = impl_compiles and python_rejects_misuse(p, errors)
+            elif p["kind"] == "neg" and task["lang"] == "typescript":
+                correct = impl_compiles and ts_rejects_misuse(p, errors)
             else:
                 correct = compiled if p["kind"] == "pos" else not compiled
         probes.append({**result, "compiled": compiled, "correct": correct})
@@ -344,8 +340,15 @@ def main() -> int:
             runtime = f" runtime_passed={p['runtime_passed']}" if "runtime_passed" in p else ""
             print(f"      {mark}{p['kind']:3} {p['name']:28} compiled={p['compiled']}{runtime} ({p['invariant']})")
     ok = (gr["usable"] and gr["score"] > br["score"])
-    if task["lang"] == "python":
+    if task["lang"] in {"python", "typescript"}:
         ok = gr["score"] == 1.0 and br["score"] == 0.0
+    if task["lang"] == "typescript":
+        strict = verify_typescript.run_tsc(good)
+        if not strict["ran"]:
+            raise RuntimeError(f"TypeScript verifier failed: {strict['raw_stderr']}")
+        if not strict["ok"]:
+            print("Good fixture fails under the guide flags:", strict["errors"])
+            ok = False
     print(f"  => discriminates: {'YES' if ok else 'NO'} "
           f"(good {gr['score']:.2f} vs bad {br['score']:.2f})")
     return 0 if ok else 1
