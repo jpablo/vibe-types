@@ -46,7 +46,11 @@ scala-probe: ## Compile an ad-hoc Scala file with the exact config the doc check
 verify-lean: ## Verify every Lean doc snippet (needs the Lean toolchain via elan): make verify-lean [MATCH=1]
 	@$(VERIFY_DOCS) lean lean-project $(if $(MATCH),--match-errors,)
 
-tenets-check: ## Check that each skill's Core tenets still match docs/core-tenets.md
+CORE_SKILL := plugin/skills/core-tenets/SKILL.md
+TENET_TITLES := sed -nE 's/^([0-9]+\. \*\*[^*]+\*\*).*/\1/p'
+SHORT_TENETS := awk '/^\*\*The cost rule/{show=1} /^---$$/{show=0} show && NF'
+
+tenets-check: ## Check the full tenets, the short skill, and the README summary
 	@fail=0; \
 	for lang in scala3 rust python lean typescript; do \
 		if diff -q \
@@ -60,8 +64,10 @@ tenets-check: ## Check that each skill's Core tenets still match docs/core-tenet
 	if [ $$fail -ne 0 ]; then \
 		echo "tenets out of sync: edit docs/core-tenets.md, then propagate the wording to the skills"; \
 		exit 1; \
-	fi; \
-	echo "all skills match docs/core-tenets.md"
+	fi
+	@diff -u <($(TENET_TITLES) docs/core-tenets.md) <($(TENET_TITLES) $(CORE_SKILL))
+	@diff -u <($(SHORT_TENETS) README.md) <($(SHORT_TENETS) $(CORE_SKILL))
+	@echo "  ok    core-tenets"
 
 # All eval/optimize targets take MODEL=<id> (or set VT_MODEL once for the whole shell).
 # Default = your CLI-configured model. The model only affects L1/L2 (claude -p);

@@ -6,6 +6,13 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-09 — Standalone core-tenets skill (1.3.0)
+
+- Added `/vibe-types:core-tenets` for designs and reviews across languages. It contains the cost rule and a short form of all 14 tenets.
+- Extended `make tenets-check` to check the numbered titles against the full tenets and the short text against the README.
+
+---
+
 ## 2026-12-08 — Release 1.2.0 (ship the new core tenets)
 
 - Changed the plugin version to `1.2.0` in `plugin/.claude-plugin/plugin.json`
