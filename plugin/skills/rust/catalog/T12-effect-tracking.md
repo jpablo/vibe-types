@@ -4,24 +4,15 @@ Since: Rust 1.0 (`Result`); Rust 1.13 (`?` operator); Rust 1.39 (`async`/`await`
 
 ## What it is
 
-Rust does not have a formal effect system, but achieves the same constraint through **types that encode effects in the return signature**. The two primary mechanisms are:
-
-**`Result<T, E>` + `?` for error effects.** Any function that can fail returns `Result<T, E>`. The `?` operator propagates errors early -- if the expression evaluates to `Err(e)`, the function returns `Err(e.into())` immediately. Because `Result` is in the return type, every caller in the chain *must* handle or propagate the error. Errors cannot be silently ignored.
-
-**`async`/`await` for async effects.** An `async fn` returns `impl Future<Output = T>` instead of `T`. The caller must `.await` or spawn the future to drive it to completion. The `async` keyword in the signature makes the effect visible and forces callers to handle it.
-
-**`unsafe` as an effect boundary.** `unsafe` blocks and `unsafe fn` mark code where the compiler cannot guarantee safety. The `unsafe` keyword acts as an effect marker: callers of `unsafe` functions must acknowledge the boundary with their own `unsafe` block.
-
-Together these mechanisms ensure effects are **tracked in the type system and propagated explicitly**.
+Rust exposes selected properties in a function signature. An API can return `Result<T, E>` for a recoverable error. Calling an `async fn` creates a future. Calling an `unsafe fn` in safe code requires an `unsafe` block and a caller who upholds its safety contract.
 
 ## What constraint it enforces
 
-**Functions must declare their effects in their signatures, and callers must explicitly handle or propagate those effects.**
+**A caller that needs a `T` from a `Result<T, E>` must account for the wrapper. A caller that needs the output of an async function must drive its future.**
 
-- A function returning `Result<T, E>` cannot have its error silently discarded -- the compiler warns on unused `Result` (`#[must_use]`).
-- `?` only works inside functions that return `Result` (or `Option`), preventing accidental use in non-error-aware contexts.
-- `async` functions cannot be called without `.await` or explicit future handling. The effect is visible at every call site.
-- `unsafe` blocks require the programmer to explicitly opt in to unchecked operations.
+- Matching distinguishes `Ok` from `Err`. The `?` operator propagates a compatible residual to the caller, and `unwrap()` can panic.
+- An unused `Result` or future normally produces a warning. `let _ = result` discards a result explicitly. Dropping an unpolled future from an `async fn` skips its body.
+- Ordinary functions can perform I/O or panic. Passing a `Clock` or a writer as a parameter exposes that dependency to the caller. Keeping all effects behind those parameters is a design rule. [Rust diagnostic attributes](https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-must_use-attribute)
 
 ## Minimal snippet
 
@@ -48,27 +39,27 @@ fn main() {
 |---------|-----------------|
 | **Null safety (Option)** [-> catalog/T13](T13-null-safety.md) | `Option<T>` and `Result<T, E>` share combinators (`map`, `and_then`, `?`). `opt.ok_or(err)` converts between them. |
 | **Pattern matching** [-> catalog/T14](T14-type-narrowing.md) | `match result { Ok(v) => ..., Err(e) => ... }` narrows `Result` into its success or error type. |
-| **Never type** [-> catalog/T34](T34-never-bottom.md) | `Result<T, Infallible>` signals that an operation cannot fail, making error handling a no-op. |
+| **Never type** [-> catalog/T34](T34-never-bottom.md) | A `Result<T, Infallible>` cannot contain an `Err` value. A function with this return type can still panic. |
 | **Traits** [-> catalog/T05](T05-type-classes.md) | The `Error` trait standardizes error types. `From` impls enable `?` to convert between error types automatically. |
 | **Derive macros** [-> catalog/T06](T06-derivation.md) | `#[derive(thiserror::Error)]` generates `Display` and `Error` impls, reducing error-type boilerplate. |
 
 ## Gotchas and limitations
 
-1. **`?` is not exception handling.** It is syntactic sugar for early return on `Err`. There is no stack unwinding, no try/catch, and no implicit propagation. Every function in the chain must have `Result` in its return type.
+1. **Early return.** A function can use `?` when its return type accepts the residual. Examples include `Result`, `Option`, and `ControlFlow`.
 
-2. **Error type conversion with `?`.** The `?` operator calls `From::from(err)` to convert the error type. If the source error type does not implement `From` into the target, `?` will not compile. Use `map_err` for custom conversions.
+2. **Error conversion.** When `?` propagates an `Err`, the destination error type must implement `From` for the source error. Use `map_err` for other conversions.
 
 3. **`unwrap()` hides the effect.** Calling `.unwrap()` on a `Result` converts it from "may fail" to "panics on failure." This masks the effect and should be avoided in production code.
 
 4. **No checked effects for panics.** Panics (`panic!`, array out-of-bounds) are not tracked in the type system. A function with return type `T` may still panic. This is a deliberate trade-off for ergonomics.
 
-5. **`async` color problem.** Once a function is `async`, every caller must also be async (or use a runtime's `block_on`). This "function coloring" can propagate through the entire call stack.
+5. **Deferred execution.** A synchronous caller can create or return a future. An executor can poll it to completion.
 
-6. **`unsafe` is an assertion, not a guarantee.** `unsafe` says "I vouch for correctness here." The compiler does not verify the contents -- it trusts the programmer within the `unsafe` block.
+6. **Safety contracts.** An unsafe block permits specific operations with extra proof obligations. Rust still checks types, ownership, and borrows inside it.
 
 ## Beginner mental model
 
-Think of `Result<T, E>` as a **stamped envelope**. The stamp says either "success" or "error." Every function that handles the envelope must check the stamp before reading the contents. The `?` operator is a mail sorter: it checks the stamp and, if it says "error," forwards the envelope back up the chain without opening it. No one can pretend the stamp is not there.
+Use `match` when the caller can recover, `?` when the caller should receive the error, and an explicit policy when the operation may be abandoned.
 
 ## Example A -- Error propagation with ? and From
 
@@ -106,11 +97,11 @@ async fn fetch_data(url: &str) -> Result<String, reqwest::Error> {
     Ok(body)
 }
 
-// Caller must also be async or use block_on:
+// One way to drive the future:
 // #[tokio::main]
 // async fn main() {
 //     match fetch_data("https://example.com").await {
-//         Ok(body) => println!("{}", &body[..80]),
+//         Ok(body) => println!("{}", body.chars().take(80).collect::<String>()),
 //         Err(e)   => eprintln!("fetch failed: {e}"),
 //     }
 // }
@@ -118,9 +109,11 @@ async fn fetch_data(url: &str) -> Result<String, reqwest::Error> {
 
 The `async` keyword and `Result` return type make both effects (asynchrony and fallibility) visible in the signature.
 
+For a caller that polls a future directly, see [Pinning and polling a future](../usecases/UC11-effect-tracking.md#pinning-and-polling-a-future).
+
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) -- `Result` prevents ignoring errors, eliminating a class of invalid program states.
+- [Error handling](../usecases/UC08-error-handling.md) shows how to return or recover from a typed error.
 
 ## Recommended libraries
 

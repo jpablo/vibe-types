@@ -268,8 +268,8 @@ error[E0277]: `Rc<String>` cannot be sent between threads safely
 
 ## Use-case cross-references
 
-- [-> UC-05](../usecases/UC21-concurrency.md) — Understanding how the solver proves `Send` and `Sync` obligations is key to diagnosing thread-safety errors.
-- [-> UC-02](../usecases/UC20-ownership-apis.md) — API designs that rely on trait bounds are shaped by what the solver can prove from function-level `ParamEnv` assumptions.
+- [-> UC-21](../usecases/UC21-concurrency.md) — Understanding how the solver proves `Send` and `Sync` obligations is key to diagnosing thread-safety errors.
+- [-> UC-20](../usecases/UC20-ownership-apis.md) — API designs that rely on trait bounds are shaped by what the solver can prove from function-level `ParamEnv` assumptions.
 
 ## Source anchors
 

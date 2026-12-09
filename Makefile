@@ -11,7 +11,7 @@ PROBE_FLAGS := plugin/skills/verify-markdown-snippets/scripts/probe_flags.py
 VERIFY      := plugin/skills/verify-markdown-snippets/scripts/verify_markdown.py
 VERIFY_DOCS := bash plugin/skills/verify-markdown-snippets/scripts/verify_docs.sh
 
-.PHONY: help setup verify scala-probe verify-python verify-rust verify-scala verify-typescript verify-lean tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
+.PHONY: help setup verify scala-probe verify-python verify-rust verify-rust-evals verify-scala verify-typescript verify-lean tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) \
@@ -30,6 +30,11 @@ verify-python: ## Verify every Python doc snippet (catalog + usecases): make ver
 
 verify-rust: ## Verify every Rust doc snippet (slow; first run builds deps): make verify-rust [MATCH=1]
 	@$(VERIFY_DOCS) rust rust-project $(if $(MATCH),--match-errors,)
+	cd projects/rust-project && cargo test --doc --locked
+
+verify-rust-evals: ## Check the four Rust evaluation tasks and division regressions
+	@for task in evals/behavioral/tasks/rust/*.json; do python3 evals/behavioral/score.py "$$task" --validate || exit $$?; done
+	uv run --with pytest pytest -q evals/behavioral/test_rust_division.py
 
 verify-scala: ## Verify every Scala doc snippet (slow; first run fetches the compiler): make verify-scala [MATCH=1]
 	@$(VERIFY_DOCS) scala3 scala-project $(if $(MATCH),--match-errors,)
@@ -91,12 +96,12 @@ optimize-all: ## L1 GEPA-optimize ALL five skill descriptions (expensive): make 
 		$(MAKE) --no-print-directory optimize SKILL=$$s MODEL=$(MODEL) BUDGET=$(BUDGET) REFLECT=$(REFLECT); \
 	done
 
-test: ## Run the snippet-extractor unit tests
+test: ## Run the snippet extractor and verifier tests
 	cd plugin/skills/verify-markdown-snippets/scripts && uv run --with pytest pytest -q
 
 check: tenets-check test ## Run the fast, dependency-light checks (tenets sync + extractor tests)
 
-release-check: check ## Test portable skill installs and the Claude marketplace commands
+release-check: check verify-rust verify-rust-evals ## Verify Rust content, portable skill installs, and Claude commands
 	uv run --script scripts/check_release.py
 
 clean: ## Remove caches and generated snippet reports

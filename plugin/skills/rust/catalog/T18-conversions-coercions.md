@@ -58,7 +58,7 @@ let b = n as u8;        // silent truncation: b == 44
 3. **Inference is local — the turbofish or type annotations may be required.** When the compiler cannot determine a type from usage alone — e.g., parsing a string — you must annotate. The two common forms are the turbofish (`::<Type>`) and a `let` binding annotation.
 
    ```rust
-   // error[E0282] without annotation — parse into what?
+   // Omitting both forms here gives E0284 because the target type is unknown.
    let n = "42".parse::<i32>().unwrap(); // turbofish
    let m: i32 = "42".parse().unwrap();   // let annotation
    ```

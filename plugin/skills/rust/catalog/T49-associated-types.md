@@ -294,9 +294,9 @@ error[E0271]: type mismatch resolving `<Foo as Iterator>::Item == u32`
 
 ## Use-case cross-references
 
-- [-> UC-03](../usecases/UC04-generic-constraints.md) — Associated types lock output types per implementor, letting generic code constrain capabilities without extra type parameters.
+- [-> UC-04](../usecases/UC04-generic-constraints.md) — Each trait implementation selects its associated types. A generic function can constrain them with an equality bound.
 - [-> UC-01](../usecases/UC01-invalid-states.md) — Newtype wrappers implement traits like `Deref` whose associated type (`Target`) controls what the wrapper dereferences to, preventing invalid usage.
-- [-> UC-04](../usecases/UC14-extensibility.md) — Traits with associated types enable extensible interfaces where new implementations define their own associated output types.
+- [-> UC-14](../usecases/UC14-extensibility.md) — Traits with associated types enable extensible interfaces where new implementations define their own associated output types.
 
 ## Source anchors
 

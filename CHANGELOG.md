@@ -6,6 +6,15 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-09 — Rust skill and verifier (1.5.0)
+
+- Updated the portable Rust skill to `0.3.0`. Corrected the guide's claims about ownership, effects, traits, and validation. Fixed the links to all 21 use cases. [Rust audit](rust-catalog-review.md)
+- Added tested examples for pinning, lifetime capture in Rust 2024, Serde validation, typestate, and task cancellation.
+- Fixed the verifier to report errors from macros and reject compile-fail examples that lack a required diagnostic. The division evaluation now checks signed quotients, zero divisors, and overflow.
+- Added the Rust compiler, documentation, and evaluation tests to `make release-check`.
+
+---
+
 ## 2026-12-09 — Portable Agent Skills (1.4.0)
 
 - Made the five language guides installable as Agent Skills alongside `core-tenets`. Each guide reads its catalog and use cases from its installed folder.

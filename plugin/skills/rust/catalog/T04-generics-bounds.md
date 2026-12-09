@@ -61,7 +61,7 @@ where
 
 4. **Generic functions and object safety.** You cannot pass `dyn Trait` for `T` unless `T: ?Sized`, and the trait must be object-safe (no generic methods, no `Self` by value or in return position). Note that `where Self: Sized` on a method is the *escape hatch*, not a violation: it excludes that method from the vtable so the rest of the trait can remain object-safe.
 
-5. **Turbofish (`::<Type>`) for disambiguation.** When inference fails, use `"42".parse::<i32>()`. Forgetting it yields `E0282`. Turbofish attaches to the function name, not the arguments.
+5. **Turbofish (`::<Type>`) for disambiguation.** Use `"42".parse::<i32>()` when the context supplies no target type. An annotated binding can supply the same information.
 
 6. **`Sized` is implicit — opt out with `?Sized`.** Every `T` is implicitly `Sized`. To accept `str`, `[u8]`, or `dyn Trait`, add `?Sized` and take `T` by reference.
    ```rust
@@ -162,7 +162,7 @@ With `impl Trait`, each parameter gets its own anonymous type parameter. Use the
 
 ```rust
 fn main() {
-    // let n = "42".parse();  // error[E0282]: type annotations needed
+    // let n = "42".parse();  // error[E0284]: type annotations needed
     let n = "42".parse::<i32>().unwrap();   // turbofish on method
     let m: f64 = "3.14".parse().unwrap();   // or annotate the binding
 
@@ -225,17 +225,13 @@ help: the following trait defines an item `clone`:
 
 **How to fix:** Add the missing trait bound (`T: Clone`) to the signature.
 
-### `error[E0282]: type annotations needed`
+### `error[E0284]: type annotations needed`
 
-```
-error[E0282]: type annotations needed
- --> src/main.rs:2:9
-  |
-2 |     let x = "42".parse().unwrap();
-  |         ^ consider giving `x` a type
+```rust,compile_fail,E0284
+let x = "42".parse().unwrap();
 ```
 
-**How to fix:** Annotate the binding (`let x: i32 = ...`) or use turbofish (`"42".parse::<i32>()`).
+Choose the output type with `let x: i32 = "42".parse().unwrap()` or `"42".parse::<i32>()`.
 
 ### `error[E0107]: missing generics for struct 'HashMap'`
 
@@ -251,8 +247,8 @@ error[E0107]: missing generics for struct `HashMap`
 
 ## Use-case cross-references
 
-- [-> UC-03](../usecases/UC04-generic-constraints.md) — Reusable data-processing pipelines where input and output types vary but share trait contracts.
-- [-> UC-08](../usecases/UC18-type-arithmetic.md) — Generic type parameters and const generics encoding sizes, dimensions, or capacities so mismatches are caught at compile time.
+- [-> UC-04](../usecases/UC04-generic-constraints.md) — Reusable data-processing pipelines where input and output types vary but share trait contracts.
+- [-> UC-18](../usecases/UC18-type-arithmetic.md) — Generic type parameters and const generics encoding sizes, dimensions, or capacities so mismatches are caught at compile time.
 
 ## Source anchors
 

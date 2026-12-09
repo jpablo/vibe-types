@@ -253,9 +253,9 @@ error[E0782]: trait objects must include the `dyn` keyword
 
 ## Use-case cross-references
 
-- [-> UC-04](../usecases/UC14-extensibility.md) — Plugin architectures rely on `dyn Trait` to accept types defined outside the core crate, enabling open-ended extensibility.
-- [-> UC-02](../usecases/UC20-ownership-apis.md) — APIs that accept `Box<dyn Trait>` transfer ownership of an erased value, combining ownership semantics with type erasure.
-- [-> UC-05](../usecases/UC21-concurrency.md) — `dyn Trait + Send` ensures trait objects can be shipped across threads safely.
+- [-> UC-14](../usecases/UC14-extensibility.md) — Plugin architectures rely on `dyn Trait` to accept types defined outside the core crate, enabling open-ended extensibility.
+- [-> UC-20](../usecases/UC20-ownership-apis.md) — APIs that accept `Box<dyn Trait>` transfer ownership of an erased value, combining ownership semantics with type erasure.
+- [-> UC-21](../usecases/UC21-concurrency.md) — `dyn Trait + Send` ensures trait objects can be shipped across threads safely.
 
 ## Source anchors
 

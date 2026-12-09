@@ -290,8 +290,8 @@ error[E0770]: the type of const parameters must not depend on other
 
 ## Use-case cross-references
 
-- [-> UC-08](../usecases/UC18-type-arithmetic.md) — Encoding value-level invariants (lengths, capacities, dimensions) into types so the compiler can enforce them.
-- [-> UC-04](../usecases/UC14-extensibility.md) — Const-generic traits enable extensible interfaces parameterized by compile-time values (e.g., buffer sizes, protocol versions).
+- [-> UC-18](../usecases/UC18-type-arithmetic.md) — Encoding value-level invariants (lengths, capacities, dimensions) into types so the compiler can enforce them.
+- [-> UC-14](../usecases/UC14-extensibility.md) — Const-generic traits enable extensible interfaces parameterized by compile-time values (e.g., buffer sizes, protocol versions).
 
 ## Source anchors
 

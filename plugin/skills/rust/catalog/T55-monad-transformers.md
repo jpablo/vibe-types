@@ -12,25 +12,33 @@ Beyond tower, the same pattern appears in HTTP frameworks (axum middleware, acti
 
 ## What constraint it enforces
 
-**Each middleware layer enforces its contract at the type level: a timeout layer requires the inner service to be async, a retry layer requires a clone-able request, and the composed stack's type signature reveals every layer applied. The compiler rejects stacks where layer requirements are not met.**
+**Tower checks the bounds of each service and layer. `Retry` needs a cloneable policy and inner service. The policy decides whether it can produce another request.** A timeout wraps the service's future, which can complete immediately.
 
 ## Minimal snippet
 
-```rust,ignore
-use tower::{Service, ServiceBuilder, ServiceExt};
-use tower::timeout::TimeoutLayer;
-use tower::retry::{RetryLayer, Policy};
-use std::time::Duration;
+A request can omit `Clone`. In this example, the policy declines to repeat it.
 
-// Compose layers around a base service
-let service = ServiceBuilder::new()
-    .layer(TimeoutLayer::new(Duration::from_secs(5)))
-    .layer(RetryLayer::new(my_retry_policy))
-    .service(my_base_service);
+```rust
+use std::convert::Infallible;
+use std::future::{ready, Ready};
+use tower::{retry::{Policy, Retry}, service_fn, Service};
 
-// The composed type encodes every layer (first layer added is outermost):
-// Timeout<Retry<MyService>>
+struct Request;
+#[derive(Clone)]
+struct Once;
+
+impl Policy<Request, (), Infallible> for Once {
+    type Future = Ready<()>;
+    fn retry(&mut self, _: &mut Request, _: &mut Result<(), Infallible>) -> Option<Ready<()>> { None }
+    fn clone_request(&mut self, _: &Request) -> Option<Request> { None }
+}
+
+fn accepts_requests(_: impl Service<Request>) {}
+let service = service_fn(|_: Request| ready(Ok::<(), Infallible>(())));
+accepts_requests(Retry::new(Once, service));
 ```
+
+A policy can also construct a new request from selected fields. Returning `None` from `clone_request` disables retries for that request. [Tower retry policy](https://docs.rs/tower/0.5.3/tower/retry/trait.Policy.html)
 
 ## Interaction with other features
 
@@ -40,7 +48,7 @@ let service = ServiceBuilder::new()
 | **Generics and bounds** [-> T04](T04-generics-bounds.md) | Layers constrain the inner service with trait bounds: `S: Service<Request> + Clone` for retry, `S: Service<Request>` with `S::Future: Send` for async. |
 | **Async/await** [-> T12](T12-effect-tracking.md) | `Service::call` returns a `Future`. Async middleware composes futures, similar to how monadic bind composes computations. |
 | **Functor/Monad patterns** [-> T54](T54-functor-applicative-monad.md) | `ServiceExt::map_response` is Functor map; `ServiceExt::and_then` is monadic bind on the response. Iterator adaptors follow the same pattern. |
-| **Ownership and lifetimes** [-> T10](T10-ownership-moves.md) | Middleware must respect ownership: `Clone` bounds enable retry (cloning requests), and lifetimes constrain how long borrowed data lives through the stack. |
+| **Ownership** [→ T10](T10-ownership-moves.md) | The service takes the request by value. A retry needs another request from its policy. |
 
 ## Gotchas and limitations
 
@@ -56,7 +64,7 @@ let service = ServiceBuilder::new()
 
 ## Beginner mental model
 
-Think of a tower `Service` as a **factory worker** on an assembly line. Each `Layer` is a **station** added before or after the worker: one station adds a timer (timeout), another adds a retry mechanism, another logs every item passing through. The `ServiceBuilder` assembles the stations in order. The final type tells you exactly which stations are in the line. If a station requires a specific capability from the worker (like being able to clone items for retry), the compiler checks that requirement at build time.
+Each layer wraps an inner service. A timeout adds a deadline to its future. A retry can call the service again if its policy supplies another request. Type erasure can hide the stack's concrete type.
 
 ## Example A -- Custom middleware layer
 
@@ -114,7 +122,7 @@ fn main() {
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Middleware layers ensure required cross-cutting concerns (auth, validation) are always applied.
 - [-> UC-08](../usecases/UC08-error-handling.md) -- Error-handling layers (retry, fallback) compose with the service stack for resilient error recovery.
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Service readiness (`poll_ready`) encodes a two-state machine (ready/not-ready) in the API.
-- [-> UC-20](../usecases/UC20-ownership-apis.md) -- Middleware ownership and `Clone` bounds enforce correct request lifecycle through the stack.
+- [Ownership-safe APIs](../usecases/UC20-ownership-apis.md) explains the transfer of request ownership.
 
 ## Source anchors
 

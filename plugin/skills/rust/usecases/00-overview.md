@@ -16,30 +16,9 @@ Every use-case document follows this template:
 4. **Tradeoffs** — where each pattern is strong or weak.
 5. **When to use which feature** — practical selection guidance.
 
-## How to Navigate
+## How to navigate
 
-- By constraint: start in this directory and pick the closest `UC-nn`.
-- By feature: jump from catalog docs via use-case links.
-- By matrix: use the shared feature matrix once Rust rows are added.
-
-## Numbering
-
-Use-case documents:
-
-- `UC01-invalid-states.md`
-- `UC02-domain-modeling.md`
-- `UC03-exhaustiveness.md`
-- `UC04-generic-constraints.md`
-- `UC08-error-handling.md`
-- `UC09-builder-config.md`
-- `UC10-encapsulation.md`
-- `UC11-effect-tracking.md`
-- `UC12-compile-time.md`
-- `UC13-state-machines.md`
-- `UC14-extensibility.md`
-- `UC18-type-arithmetic.md`
-- `UC20-ownership-apis.md`
-- `UC21-concurrency.md`
+The [complete use-case index](../README.md#part-ii-use-case-index) lists all 21 pages by constraint and stable `UC` number. Each page links to the techniques it uses.
 
 ## Snippet Style
 

@@ -2,14 +2,14 @@
 
 ## The constraint
 
-Functions that can fail must declare failure in their return type. The real guarantee: the success value cannot be accessed without handling or propagating the error. (`Result` is `#[must_use]`, so simply ignoring one is a warn-by-default lint — and `let _ =` silences even that — but getting at the `T` inside always forces a decision about the `E`.)
+Use `Result<T, E>` to expose a recoverable failure. The caller can inspect the error, propagate it, discard the result, or panic with `unwrap()`. An unused result normally produces a compiler warning.
 
 ## Feature toolkit
 
-- `[-> T12](../catalog/T12-effect-tracking.md)` — Result, ? operator, effect tracking
-- `[-> T01](../catalog/T01-algebraic-data-types.md)` — error enums as sum types
-- `[-> T06](../catalog/T06-derivation.md)` — deriving Error with thiserror
-- `[-> T18](../catalog/T18-conversions-coercions.md)` — From impls for ? conversion
+- [-> T12](../catalog/T12-effect-tracking.md) — Result, ? operator, effect tracking
+- [-> T01](../catalog/T01-algebraic-data-types.md) — error enums as sum types
+- [-> T06](../catalog/T06-derivation.md) — deriving Error with thiserror
+- [-> T18](../catalog/T18-conversions-coercions.md) — From impls for ? conversion
 
 ## Patterns
 

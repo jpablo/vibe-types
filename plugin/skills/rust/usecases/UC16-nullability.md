@@ -2,13 +2,13 @@
 
 ## The constraint
 
-There is no `null` in Rust. Absence is represented by `Option<T>`, a sum type that is either `Some(value)` or `None`. The compiler forces callers to handle the `None` case before accessing the inner value, eliminating null-pointer errors at compile time.
+Rust references always point to valid values. Use `Option<T>` to represent an absent value. Match `Some` and `None` when both cases matter. Calling `unwrap()` on `None` panics. A raw pointer can be null, including one created by safe code.
 
 ## Feature toolkit
 
-- `[-> T13](../catalog/T13-null-safety.md)`
-- `[-> T01](../catalog/T01-algebraic-data-types.md)`
-- `[-> T14](../catalog/T14-type-narrowing.md)`
+- [-> T13](../catalog/T13-null-safety.md)
+- [-> T01](../catalog/T01-algebraic-data-types.md)
+- [-> T14](../catalog/T14-type-narrowing.md)
 
 ## Patterns
 

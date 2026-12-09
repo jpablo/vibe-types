@@ -15,7 +15,7 @@ It helps to contrast traits with similar concepts in other languages. Java inter
 More specifically:
 
 - **Compile-time contract checking.** If a function requires `T: Clone + Debug`, the compiler rejects any call where `T` does not implement both traits. No value can "sneak past" a bound.
-- **Coherence / orphan rule.** At most one `impl Trait for Type` can exist. You cannot implement a foreign trait for a foreign type — at least one of the two must be local to your crate [-> T25](T25-coherence-orphan.md).
+- **Coherence.** Implementations cannot overlap for the same trait arguments. For a foreign trait, the implementing type or a trait argument must supply the first local type under the orphan rule. [Coherence and orphan rules](T25-coherence-orphan.md)
 - **Exhaustive implementation.** An `impl` block must supply every required method. Omitting even one produces `error[E0046]`.
 - **Scope gating.** A trait's methods are available for method-call syntax only when the trait is in scope (`use` it or import its parent module). This prevents accidental name collisions across crates.
 
@@ -291,9 +291,9 @@ error[E0046]: not all trait items implemented, missing: `summarize`
 
 ## Use-case cross-references
 
-- [-> UC-03](../usecases/UC04-generic-constraints.md) — Using trait bounds to constrain generic parameters so APIs only accept types with the right capabilities.
-- [-> UC-04](../usecases/UC14-extensibility.md) — Designing extensible interfaces where new types can be added without modifying existing code.
-- [-> UC-05](../usecases/UC21-concurrency.md) — Marker traits `Send` and `Sync` enforce thread-safety at compile time.
+- [-> UC-04](../usecases/UC04-generic-constraints.md) — Using trait bounds to constrain generic parameters so APIs only accept types with the right capabilities.
+- [-> UC-14](../usecases/UC14-extensibility.md) — Designing extensible interfaces where new types can be added without modifying existing code.
+- [-> UC-21](../usecases/UC21-concurrency.md) — Marker traits `Send` and `Sync` enforce thread-safety at compile time.
 
 ## Recommended libraries
 

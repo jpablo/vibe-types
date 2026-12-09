@@ -80,8 +80,48 @@ def check_install(project: Path, env: dict[str, str]) -> Path:
             raise ValueError(f"{name}: the portable entry depends on a Claude plugin path")
         if name in LANGUAGES:
             check_guide_resources(folder, source, body)
+        if name == "rust":
+            check_rust_navigation(folder, source)
         print(f"  ok    {name}")
     return installed
+
+
+def check_rust_navigation(folder: Path, source: Path) -> None:
+    """Check the links and displayed IDs in the installed Rust guide."""
+    pages = [Path("SKILL.md"), Path("README.md")]
+    for section in ("catalog", "usecases"):
+        pages.extend(path.relative_to(source) for path in (source / section).glob("*.md"))
+    links: dict[Path, set[Path]] = {}
+    for page in pages:
+        links[page] = set()
+        contents = (folder / page).read_text()
+        for match in re.finditer(r"(`?)\[([^\]\n]+)\]\(([^)\s]+)\)(`?)", contents):
+            quoted, label, target, end_quote = match.groups()
+            path = target.partition("#")[0]
+            if "://" in path or not path.endswith(".md"):
+                continue
+            dest = (folder / page.parent / path).resolve()
+            if not dest.is_relative_to(folder) or not dest.is_file():
+                raise ValueError(f"{page}: missing local resource {target}")
+            links[page].add(dest.relative_to(folder))
+            if page.name.startswith("UC") and quoted and end_quote:
+                raise ValueError(f"{page}: link inside a code span: {target}")
+            label_id = re.search(r"\b(UC|T)-?(\d+)\b", label)
+            file_id = re.match(r"(UC|T)(\d+)-", dest.name)
+            if label_id and file_id and label_id.groups() != file_id.groups():
+                raise ValueError(f"{page}: label {label!r} points to {target}")
+
+    cases = {page for page in pages if page.name.startswith("UC")}
+    for start in (Path("SKILL.md"), Path("usecases/00-overview.md")):
+        seen = set()
+        pending = [start]
+        while pending:
+            page = pending.pop()
+            if page not in seen:
+                seen.add(page)
+                pending.extend(links.get(page, set()) - seen)
+        if missing := cases - seen:
+            raise ValueError(f"{start}: unreachable Rust use cases: {sorted(missing)}")
 
 
 def check_guide_resources(folder: Path, source: Path, body: str) -> None:

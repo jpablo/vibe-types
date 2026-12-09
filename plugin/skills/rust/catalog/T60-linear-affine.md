@@ -4,7 +4,7 @@
 
 ## What it is
 
-Rust's ownership system is **affine typing** embedded in a practical systems language. Every value can be used **at most once** -- when you pass it to a function or assign it to another variable, the original binding is invalidated (moved). This is affine rather than strictly linear because values can be dropped without being used (the compiler inserts `drop` automatically).
+Rust uses affine ownership. A non-`Copy` value can be borrowed many times. Once the value moves, the previous owner cannot consume it again unless that place receives a new value. The owner may also drop a value without using it.
 
 The `Copy` trait opts a type out of move semantics: `Copy` types are implicitly duplicated on assignment, so the original remains valid. Types that manage resources (heap memory, file handles, sockets) are intentionally non-`Copy`, forcing the programmer to handle ownership explicitly.
 
@@ -15,7 +15,7 @@ This is Rust's signature feature reframed through type theory: what other langua
 **Each non-`Copy` value has exactly one owner. Moving a value transfers ownership; the original binding becomes unusable. The compiler rejects any program that uses a value after it has been moved.**
 
 - **At-most-once use (affine):** A value can be moved or dropped, but not used after being moved.
-- **Deterministic destruction:** When the owner goes out of scope, `drop` runs exactly once.
+- **Destruction.** An initialized local normally drops at scope exit. `std::mem::forget` can skip its destructor. [Ownership and destruction](T10-ownership-moves.md)
 - **No implicit aliasing:** Non-`Copy` types cannot be silently duplicated, preventing use-after-free and double-free at compile time.
 
 ## Minimal snippet
@@ -39,14 +39,14 @@ fn main() {
 | **Ownership and moves** [-> catalog/T10](T10-ownership-moves.md) | Move semantics ARE affine typing in practice. T10 covers the mechanics; this entry provides the type-theoretic framing. |
 | **Borrowing** [-> catalog/T11](T11-borrowing-mutability.md) | Borrowing (`&T`, `&mut T`) allows temporary access without consuming the value, extending affine types with controlled aliasing. |
 | **Smart pointers** [-> catalog/T24](T24-smart-pointers.md) | `Rc<T>` and `Arc<T>` add reference counting, opting out of strict affine semantics for shared ownership. `Box<T>` preserves single-ownership affine behavior on the heap. |
-| **PhantomData** [-> catalog/T27](T27-erased-phantom.md) | Phantom types combined with affine move semantics create single-use proof tokens -- consuming the token proves the action was performed exactly once. |
+| **PhantomData** [→ T27](T27-erased-phantom.md) | Consuming a token without a public copy or clone operation can enforce at most one use per issued token. |
 | **Send / Sync** [-> catalog/T50](T50-send-sync.md) | Affine ownership enables safe concurrency: moving a value to another thread transfers exclusive access, and `Send` marks which types can cross thread boundaries. |
 
 ## Gotchas and limitations
 
 1. **Affine, not linear.** Rust allows dropping values without using them. True linear types would require every value to be consumed exactly once. Rust's `#[must_use]` attribute provides a lint-level approximation but does not enforce linear usage.
 
-2. **`Copy` is all-or-nothing.** A type either implements `Copy` (no move, always copied) or does not (always moved). There is no partial copy or selective field movement. Deriving `Copy` requires all fields to be `Copy`.
+2. **Moves apply to individual places.** For a struct without a `Drop` implementation, moving out one `String` field leaves its other fields accessible. A `Copy` field can still be read. The whole struct can be used again after its moved fields are reinitialized.
 
 3. **Implicit drops can surprise.** Reassigning a variable drops the old value silently: `let mut x = expensive(); x = cheap();` drops the first value. Use `std::mem::drop(x)` for explicit, self-documenting destruction.
 
@@ -60,7 +60,7 @@ fn main() {
 
 Think of ownership as a **physical object** -- a book. You can hold a book (own it), hand it to someone (move it), or let someone look at it while you still hold it (borrow). Once you hand the book away, your hands are empty -- you cannot read it anymore. The `Copy` trait is like a photocopier: `i32` is so cheap to copy that handing it over actually gives a photocopy, keeping your original.
 
-This is what type theorists call "affine typing": each resource is used at most once. Rust makes this practical for everyday programming.
+An API can consume the owner at most once while permitting earlier borrows. Consuming the owner conveys no guarantee that the operation finished successfully.
 
 ## Example A -- Resource cleanup with affine ownership
 

@@ -19,7 +19,7 @@ In Rust, equality comparison (`==`, `!=`) and ordering (`<`, `>`, `<=`, `>=`) ar
 ## Minimal snippet
 
 ```rust
-#[derive(PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 struct UserId(u64);
 
 #[derive(PartialEq, Eq)]
@@ -80,6 +80,7 @@ fn main() {
 ## Example B -- Manual PartialEq for custom logic
 
 ```rust
+#[derive(Debug)]
 struct CaseInsensitive(String);
 
 impl PartialEq for CaseInsensitive {

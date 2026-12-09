@@ -14,7 +14,7 @@ Contrast with **newtypes** [-> catalog/T03](T03-newtypes-opaque.md) which create
 
 ## What constraint it enforces
 
-**Type aliases enforce no constraint -- they are purely ergonomic. The aliased type and the original type are interchangeable everywhere.**
+**A type alias names an existing type. It introduces no new constraint in a type position.** A tuple struct also has a value constructor. Given `struct Meters(u32);` and `type Distance = Meters;`, `let d: Distance = Meters(1);` compiles. Calling `Distance(1)` gives E0423. [Rust type aliases](https://doc.rust-lang.org/reference/items/type-aliases.html)
 
 - No compile-time distinction between alias and original type.
 - No prevention of mixing: `fn greet(id: UserId)` where `type UserId = u64` accepts any `u64`.

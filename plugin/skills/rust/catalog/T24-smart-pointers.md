@@ -2,11 +2,11 @@
 
 ## What it is
 
-Smart pointers in Rust are structs that implement the `Deref` and/or `Drop` traits, allowing them to behave like references while carrying additional semantics — heap allocation, reference counting, or runtime borrow checking. Unlike raw references (`&T`, `&mut T`), smart pointers *own* the data they point to, and their `Drop` implementation ensures deterministic cleanup when they go out of scope. The simplest smart pointer is `Box<T>`, which allocates a value on the heap with single ownership and zero-cost indirection (no metadata beyond the pointer itself).
+Smart pointers combine a reference-like interface with ownership or borrowing rules. `Box<T>` owns its value. `Rc<T>` and `Arc<T>` share ownership. `Weak<T>` can refer to an allocation without keeping its value alive.
 
-When a single owner is not enough, Rust provides reference-counted pointers. `Rc<T>` enables *shared ownership* in single-threaded contexts: multiple `Rc` handles point to the same heap allocation, and the value is dropped only when the last handle is dropped. For multi-threaded programs, `Arc<T>` (atomic reference counting) provides the same semantics with thread-safe reference count updates. Both `Rc` and `Arc` give out only `&T` (shared references), so the data they wrap is immutable by default — which is where interior mutability enters the picture.
+`Rc<T>` uses a reference count for single-threaded ownership. `Arc<T>` updates the count atomically. Shared access usually produces `&T`. When a handle is unique, APIs such as `Rc::get_mut` can grant exclusive access.
 
-Interior mutability is a design pattern that lets you mutate data even when only a shared reference (`&T`) is available. This sidesteps the compile-time rule "either one `&mut T` or many `&T`" by moving the borrow check to runtime. `Cell<T>` provides interior mutability by moving or copying values in and out (`get` requires `Copy`; `set`, `replace`, and `take` work for any type) with no runtime overhead beyond the operations themselves — no borrow is ever handed out. `RefCell<T>` works with any type by handing out dynamically-checked `Ref<T>` and `RefMut<T>` guards; violating the borrow rules at runtime causes a panic rather than a compile error. Two additional types round out the toolkit: `Weak<T>` creates non-owning handles to `Rc`/`Arc` data to break reference cycles, and `Cow<'a, T>` (clone-on-write) defers allocation decisions by borrowing when possible and cloning only when mutation is needed. Compared to C++ `shared_ptr` and `unique_ptr`, Rust's smart pointers integrate with the ownership and trait system so the compiler can still enforce safety guarantees at the boundaries where runtime checks are not used.
+Interior mutability is a design pattern that lets you mutate data even when only a shared reference (`&T`) is available. This sidesteps the compile-time rule "either one `&mut T` or many `&T`" by moving the borrow check to runtime. `Cell<T>` provides interior mutability by moving or copying values in and out (`get` requires `Copy`; `set` and `replace` accept a replacement value, and `take` requires `T: Default`) with no runtime overhead beyond the operations themselves — no borrow is ever handed out. `RefCell<T>` works with any type by handing out dynamically-checked `Ref<T>` and `RefMut<T>` guards; violating the borrow rules at runtime causes a panic rather than a compile error. Two additional types round out the toolkit: `Weak<T>` creates non-owning handles to `Rc`/`Arc` data to break reference cycles, and `Cow<'a, T>` (clone-on-write) defers allocation decisions by borrowing when possible and cloning only when mutation is needed. Compared to C++ `shared_ptr` and `unique_ptr`, Rust's smart pointers integrate with the ownership and trait system so the compiler can still enforce safety guarantees at the boundaries where runtime checks are not used.
 
 ## What constraint it enforces
 
@@ -39,7 +39,7 @@ assert_eq!(*shared.borrow(), vec![1, 2, 3, 4]);
 | **Lifetimes** [-> T48](T48-lifetimes.md) | `Ref<'_, T>` and `RefMut<'_, T>` carry a lifetime tied to the `RefCell` borrow, ensuring guards do not outlive the cell. `Cow<'a, T>` carries an explicit lifetime for the borrowed variant. |
 | **Traits and Generics** [-> T04](T04-generics-bounds.md) | Smart pointers implement `Deref`, `Drop`, `Clone`, `AsRef`, and others, enabling generic code that works transparently with both references and pointers. |
 | **Send and Sync** [-> T50](T50-send-sync.md) | `Rc<T>` is `!Send` and `!Sync`. `Arc<T>` is `Send + Sync` when `T: Send + Sync`. `RefCell<T>` is `!Sync`. These bounds prevent accidental sharing across threads. |
-| **Error Handling** [-> T36](T36-trait-objects.md) | `RefCell::try_borrow` and `try_borrow_mut` return `Result` instead of panicking, enabling graceful recovery from borrow conflicts. |
+| **Error handling** [→ UC08](../usecases/UC08-error-handling.md) | `RefCell::try_borrow` and `try_borrow_mut` return an error if a guard would conflict. |
 
 ## Gotchas and limitations
 
@@ -57,15 +57,15 @@ assert_eq!(*shared.borrow(), vec![1, 2, 3, 4]);
 
 3. **Reference cycles with `Rc<RefCell<T>>` cause memory leaks.** If two `Rc` values refer to each other, neither strong count ever reaches zero and the memory is never freed. Use `Weak<T>` to break at least one direction of the cycle.
 
-4. **`Deref` coercion can be surprising.** `Box<String>` auto-derefs to `&String` and then to `&str`, so a `Box<String>` can be passed where `&str` is expected. This convenience can obscure ownership and allocation boundaries when reading code.
+4. **Borrow the box at the call site.** For `fn print(s: &str)`, pass `print(&boxed_string)`. The borrowed `&Box<String>` coerces to `&str`. Passing the owned box gives E0308.
 
-5. **Only `Cell::get` requires `Copy`.** `Cell::get` returns a copy of the inner value, so it is unavailable for non-`Copy` types — but `Cell::set`, `Cell::replace`, and `Cell::take` work for any `T`. If you need to *borrow* the inner value rather than move or copy it, use `RefCell`.
+5. **Choose the operation by its bounds.** `Cell::get` requires `T: Copy`. `Cell::take` requires `T: Default` because it leaves a default value behind. `set` and `replace` take a replacement from the caller. [Cell::take](https://doc.rust-lang.org/std/cell/struct.Cell.html#method.take)
 
-6. **Interior mutability does not escape the borrow checker — it relocates it.** The safety guarantee still holds, but errors become runtime panics instead of compile-time rejections. This trades compile-time certainty for flexibility.
+6. **Runtime borrow checks are specific to `RefCell`.** `Cell` moves or copies a value. `RefCell` returns guards and checks each borrow. Use its `try_` methods when a conflict should return an error.
 
 7. **`Rc<RefCell<T>>` can be a code smell.** Pervasive use often signals that ownership has not been designed clearly. Consider whether restructuring data ownership, using indices into a `Vec`, or using an arena allocator would be simpler.
 
-8. **`Box<T>` requires heap allocation.** While `Box` is zero-cost for indirection (no metadata beyond the pointer), the allocation itself has a cost. For small, short-lived values, stack allocation is preferable.
+8. **Allocation depends on the value.** `Box::new` allocates for a value with nonzero size. A box containing a zero-sized value needs no allocation. A box for a slice also carries its length.
 
 ## Beginner mental model
 
@@ -286,9 +286,9 @@ thread 'main' panicked at 'already mutably borrowed: BorrowError',
 
 ## Use-case cross-references
 
-- [-> UC-02](../usecases/UC20-ownership-apis.md) — Designing APIs that use smart pointers to express ownership transfer, shared access, and interior mutability contracts.
-- [-> UC-05](../usecases/UC21-concurrency.md) — Thread-safety constraints determine whether `Rc`/`RefCell` or `Arc`/`Mutex` is required.
-- [-> UC-08](../usecases/UC18-type-arithmetic.md) — Smart pointer wrappers can enforce runtime invariants that complement compile-time type constraints.
+- [-> UC-20](../usecases/UC20-ownership-apis.md) — Designing APIs that use smart pointers to express ownership transfer, shared access, and interior mutability contracts.
+- [-> UC-21](../usecases/UC21-concurrency.md) — Thread-safety constraints determine whether `Rc`/`RefCell` or `Arc`/`Mutex` is required.
+- [-> UC-18](../usecases/UC18-type-arithmetic.md) — Smart pointer wrappers can enforce runtime invariants that complement compile-time type constraints.
 
 ## Source anchors
 

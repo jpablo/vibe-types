@@ -2,7 +2,7 @@
 
 ## What it is
 
-Every value in Rust has exactly one *owner* — the variable binding that is responsible for the value's memory. When that owner goes out of scope, Rust automatically calls `drop` to free the associated resources. There is no garbage collector; instead, ownership rules provide deterministic, compile-time memory management.
+A binding owns its value. For an initialized local value, Rust normally runs its destructor when control leaves the scope. A move transfers that responsibility to the new owner.
 
 When you assign a value to another variable or pass it to a function, Rust *moves* ownership by default. The original binding becomes invalid and the compiler rejects any further use of it. This is fundamentally different from languages with garbage collection (Java, Python, Go), where multiple references can point to the same heap object simultaneously, and from C/C++, where copies happen implicitly and dangling pointers are a runtime hazard.
 
@@ -10,14 +10,14 @@ Move semantics apply to types that manage heap resources (`String`, `Vec<T>`, `B
 
 ## What constraint it enforces
 
-**A value cannot be used after ownership has been moved, and cleanup runs exactly once when the current owner goes out of scope.**
+**After a move, using the moved value through its old binding is a compile error.**
 
 More specifically:
 
 - **No use-after-move.** The compiler tracks ownership statically and rejects code that reads or writes a binding whose value has been moved away.
-- **No double-free.** Because exactly one owner exists at any time, `drop` runs exactly once — there is no risk of freeing the same memory twice.
-- **Deterministic destruction.** Resources are released at predictable points (scope exits), not at GC-chosen moments. This matters for file handles, locks, network connections, and any RAII-managed resource.
-- **No dangling pointers.** The combination of ownership tracking and borrowing rules [→ T11](T11-borrowing-mutability.md) guarantees that every pointer/reference is valid for its entire lifetime.
+- **Single ownership.** Moving a value leaves the old place uninitialized. Its old owner cannot drop that value a second time.
+- **Scope exit.** Destructors run for initialized locals on normal return and during panic unwinding. Safe `std::mem::forget` can skip destruction. Strong `Rc` cycles can retain data, and process abort skips unwinding. [Rust destructor guarantees](https://doc.rust-lang.org/std/mem/fn.forget.html)
+- **Borrowed references.** A reference must remain valid for its use. Raw pointers have different rules. [Borrowing and mutability](T11-borrowing-mutability.md)
 
 ## Minimal snippet
 
@@ -64,7 +64,7 @@ println!("{}", t);        // OK — `t` is the owner now
 
 ## Beginner mental model
 
-Think of ownership as **holding a physical object**. You can hand it to someone else (move), but once you do, your hands are empty — you can't use it anymore. You can let someone *look at it* or *borrow it temporarily* (references, covered in [→ T11](T11-borrowing-mutability.md)), but you still own it and get it back. When the last person holding it leaves the room (scope ends), the object is cleaned up automatically.
+After `let next = original;` moves a `String`, `next` owns the allocation. A borrow lets another function read that string while responsibility for cleanup stays with `next`.
 
 The key insight: **Rust doesn't prevent you from sharing data — it prevents you from sharing data unsafely.** Ownership is the foundation that makes borrowing, lifetimes, and concurrency safety possible.
 
@@ -249,8 +249,8 @@ Moving a field out of a struct that implements `Drop` would leave the struct in 
 
 ## Use-case cross-references
 
-- [→ UC-02](../usecases/UC20-ownership-apis.md) — Designing APIs that encode ownership transfer and borrowing contracts in their signatures.
-- [→ UC-05](../usecases/UC21-concurrency.md) — Thread-safety relies on ownership transfer (`Send`) to prevent data races.
+- [→ UC-20](../usecases/UC20-ownership-apis.md) — Designing APIs that encode ownership transfer and borrowing contracts in their signatures.
+- [→ UC-21](../usecases/UC21-concurrency.md) — Thread-safety relies on ownership transfer (`Send`) to prevent data races.
 
 ## Source anchors
 

@@ -6,10 +6,10 @@ Accept any type that satisfies a set of capabilities, without requiring a shared
 
 ## Feature toolkit
 
-- `[-> T04](../catalog/T04-generics-bounds.md)`
-- `[-> T07](../catalog/T07-structural-typing.md)`
-- `[-> T36](../catalog/T36-trait-objects.md)`
-- `[-> T05](../catalog/T05-type-classes.md)`
+- [-> T04](../catalog/T04-generics-bounds.md)
+- [-> T07](../catalog/T07-structural-typing.md)
+- [-> T36](../catalog/T36-trait-objects.md)
+- [-> T05](../catalog/T05-type-classes.md)
 
 ## Patterns
 

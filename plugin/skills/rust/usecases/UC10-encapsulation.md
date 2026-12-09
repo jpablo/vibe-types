@@ -6,9 +6,9 @@ Internal implementation details must be hidden behind module boundaries. Only ex
 
 ## Feature toolkit
 
-- `[-> T21](../catalog/T21-encapsulation.md)` — pub/private visibility system
-- `[-> T03](../catalog/T03-newtypes-opaque.md)` — opaque newtypes with private fields
-- `[-> T05](../catalog/T05-type-classes.md)` — sealed traits for closed extension
+- [-> T21](../catalog/T21-encapsulation.md) — pub/private visibility system
+- [-> T03](../catalog/T03-newtypes-opaque.md) — opaque newtypes with private fields
+- [-> T05](../catalog/T05-type-classes.md) — sealed traits for closed extension
 
 ## Patterns
 
@@ -24,8 +24,14 @@ mod money {
     }
 }
 
-// money::Cents(100);           // error[E0603]: tuple struct constructor `Cents` is private
 let c = money::Cents::new(100); // OK
+```
+
+Direct construction from outside the defining module fails.
+
+```rust,compile_fail,E0603
+mod money { pub struct Cents(u64); }
+let _ = money::Cents(100);
 ```
 
 - Pattern B: `pub(crate)` for internal-only sharing.
@@ -81,8 +87,8 @@ println!("{}", t.as_header());
 
 | Approach | Strength | Weakness |
 |----------|----------|----------|
-| Private fields | Forces validated construction paths | Requires explicit accessor methods |
-| `pub(crate)` | Enables internal sharing without public exposure | Can leak if re-exported carelessly |
+| Private fields | The defining module controls how callers construct a value | Each public constructor must preserve the invariant |
+| `pub(crate)` | Shares an item within the crate | Every module in the crate can use the item if its path is accessible |
 | Sealed traits | Prevents external implementations | Limits extensibility — cannot add impls downstream |
 | Newtype boundary | Hides representation entirely | Boilerplate for forwarding trait impls |
 

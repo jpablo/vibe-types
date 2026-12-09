@@ -6,9 +6,9 @@ State transitions must be enforced at compile time. An object in state A can onl
 
 ## Feature toolkit
 
-- `[-> T27](../catalog/T27-erased-phantom.md)` — PhantomData for zero-cost state tags
-- `[-> T01](../catalog/T01-algebraic-data-types.md)` — enums for runtime state machines
-- `[-> T21](../catalog/T21-encapsulation.md)` — private fields to prevent state forgery
+- [-> T27](../catalog/T27-erased-phantom.md) — PhantomData for zero-cost state tags
+- [-> T01](../catalog/T01-algebraic-data-types.md) — enums for runtime state machines
+- [-> T21](../catalog/T21-encapsulation.md) — private fields to prevent state forgery
 
 ## Patterns
 
@@ -56,12 +56,20 @@ impl Article<Published> {
     }
 }
 
-// let draft = Article::<Draft>::new("Rust Typestates");
-// draft.url();           // error: no method `url` on Article<Draft>
-// draft.approve();       // error: no method `approve` on Article<Draft>
-// let review = draft.submit();
-// let published = review.approve();
-// println!("{}", published.url()); // OK
+let draft = Article::<Draft>::new("Rust Typestates");
+let published = draft.submit().approve();
+assert_eq!(published.url(), "/articles/rust-typestates");
+```
+
+Only a published article has a URL. This separate example checks the method lookup on a draft.
+
+```rust,compile_fail,E0599
+struct Draft;
+struct Published;
+struct Article<State>(State);
+impl Article<Published> { fn url(&self) -> &str { "/article" } }
+let draft = Article(Draft);
+let _ = draft.url();
 ```
 
 - Pattern B: enum-based state machine — runtime transitions with exhaustive matching.

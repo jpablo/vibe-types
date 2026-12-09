@@ -278,8 +278,8 @@ error[E0277]: `*mut u8` cannot be sent between threads safely
 
 ## Use-case cross-references
 
-- [-> UC-05](../usecases/UC21-concurrency.md) — Send and Sync are the foundation of compile-time concurrency safety, preventing data races at the type level.
-- [-> UC-02](../usecases/UC20-ownership-apis.md) — API boundaries that accept `T: Send` communicate thread-transfer intent in the signature.
+- [-> UC-21](../usecases/UC21-concurrency.md) — Send and Sync are the foundation of compile-time concurrency safety, preventing data races at the type level.
+- [-> UC-20](../usecases/UC20-ownership-apis.md) — API boundaries that accept `T: Send` communicate thread-transfer intent in the signature.
 
 ## Source anchors
 

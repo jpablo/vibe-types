@@ -6,9 +6,9 @@ Functions, closures, and function pointers are typed through the `Fn`, `FnMut`, 
 
 ## Feature toolkit
 
-- `[-> T22](../catalog/T22-callable-typing.md)`
-- `[-> T04](../catalog/T04-generics-bounds.md)`
-- `[-> T36](../catalog/T36-trait-objects.md)`
+- [-> T22](../catalog/T22-callable-typing.md)
+- [-> T04](../catalog/T04-generics-bounds.md)
+- [-> T36](../catalog/T36-trait-objects.md)
 
 ## Patterns
 

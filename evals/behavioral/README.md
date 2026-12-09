@@ -19,6 +19,8 @@ needs `scala-cli`, Lean needs `elan`/`lake`):
   the invariant is encoded in the types*. The fraction correctly rejected is the
   **invariant-enforcement rate** — the headline metric.
 
+The Rust division task also runs a positive probe that checks returned values. It accepts `Option` or `Result`, checks signed overflow and division by zero, and retains the compile-fail probe for using an unhandled result. The evaluator builds the value probe for the pinned `wasm32-unknown-unknown` target. Node runs it with no host imports and a five-second timeout. `make verify-rust-evals` runs the reference and regression cases locally.
+
 The probe unit, per language:
 
 - **rust** — `mod sol { <solution> } use sol::*; fn main() { <probe> }`; module

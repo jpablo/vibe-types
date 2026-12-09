@@ -6,9 +6,9 @@ Types are not comparable by default. Equality requires explicitly deriving or im
 
 ## Feature toolkit
 
-- `[-> T20](../catalog/T20-equality-safety.md)`
-- `[-> T06](../catalog/T06-derivation.md)`
-- `[-> T05](../catalog/T05-type-classes.md)`
+- [-> T20](../catalog/T20-equality-safety.md)
+- [-> T06](../catalog/T06-derivation.md)
+- [-> T05](../catalog/T05-type-classes.md)
 
 ## Patterns
 

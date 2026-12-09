@@ -6,9 +6,9 @@ Bindings and references are immutable unless explicitly opted into mutation. The
 
 ## Feature toolkit
 
-- `[-> T11](../catalog/T11-borrowing-mutability.md)`
-- `[-> T32](../catalog/T32-immutability-markers.md)`
-- `[-> T24](../catalog/T24-smart-pointers.md)`
+- [-> T11](../catalog/T11-borrowing-mutability.md)
+- [-> T32](../catalog/T32-immutability-markers.md)
+- [-> T24](../catalog/T24-smart-pointers.md)
 
 ## Patterns
 

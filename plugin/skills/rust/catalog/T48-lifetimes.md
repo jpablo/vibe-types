@@ -230,10 +230,12 @@ error[E0621]: explicit lifetime required in the type of `x`
 
 **How to fix:** Relax the output lifetime (`fn foo<'a>(x: &'a i32) -> &'a i32`), or ensure the input truly is `'static`.
 
+On edition 2024, returned `impl Trait` can capture a borrow even when its hidden type owns its data. See [Returning an iterator independent of a borrow](../usecases/UC20-ownership-apis.md#returning-an-iterator-independent-of-a-borrow).
+
 ## Use-case cross-references
 
-- [→ UC-02](../usecases/UC20-ownership-apis.md) — Lifetime annotations encode borrowing contracts that callers cannot violate.
-- [→ UC-05](../usecases/UC21-concurrency.md) — Thread-safety often requires `'static` bounds so data sent across threads cannot dangle.
+- [→ UC-20](../usecases/UC20-ownership-apis.md) — Lifetime annotations encode borrowing contracts that callers cannot violate.
+- [→ UC-21](../usecases/UC21-concurrency.md) — Thread-safety often requires `'static` bounds so data sent across threads cannot dangle.
 
 ## Source anchors
 

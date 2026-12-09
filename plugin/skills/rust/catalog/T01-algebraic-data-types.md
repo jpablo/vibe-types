@@ -308,8 +308,8 @@ error[E0308]: mismatched types
 ## Use-case cross-references
 
 - [-> UC-01](../usecases/UC01-invalid-states.md) — Structs and enums are the primary tool for making invalid states unrepresentable: if the type cannot hold it, the program cannot produce it.
-- [-> UC-02](../usecases/UC20-ownership-apis.md) — Newtypes encode domain distinctions in function signatures, preventing callers from supplying the wrong kind of value.
-- [-> UC-05](../usecases/UC21-concurrency.md) — Enums model finite state machines; exhaustive matching ensures every state transition is handled.
+- [-> UC-20](../usecases/UC20-ownership-apis.md) — Newtypes encode domain distinctions in function signatures, preventing callers from supplying the wrong kind of value.
+- [-> UC-21](../usecases/UC21-concurrency.md) — Enums model finite state machines; exhaustive matching ensures every state transition is handled.
 
 ## Source anchors
 

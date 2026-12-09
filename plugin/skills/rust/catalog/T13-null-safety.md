@@ -4,17 +4,15 @@ Since: Rust 1.0
 
 ## What it is
 
-Rust has **no null**. There is no `null`, `nil`, `None` pointer, or implicit "absence" value baked into every reference type. Instead, the possibility of absence is represented explicitly through the `Option<T>` enum, which has exactly two variants: `Some(T)` (a value is present) and `None` (no value). Because `Option<T>` is a different type from `T`, the compiler **forces** you to handle the absent case before you can use the inner value. This eliminates null pointer dereferences -- Tony Hoare's "billion-dollar mistake" -- at compile time.
-
-Every API that might not return a value declares that fact in its return type. `HashMap::get` returns `Option<&V>`, not a bare `&V`. `Vec::first` returns `Option<&T>`. If a function returns `T`, you are **guaranteed** a value exists -- no defensive null checks needed.
+Rust references (`&T` and `&mut T`) are non-null. Raw pointers can be null, including a pointer created by safe `std::ptr::null::<u8>()`. For an optional reference in a safe API, use `Option<&T>`.
 
 ## What constraint it enforces
 
-**You cannot use the inner value of an `Option<T>` without first proving to the compiler that it is `Some`.**
+**`Option<T>` and `T` are different types. A caller must extract a value to use the inner `T`.**
 
-- Pattern matching (`match`, `if let`, `let-else`) is the primary extraction mechanism. The compiler rejects code that accesses the inner value without handling `None`.
-- `unwrap()` and `expect()` exist as escape hatches but panic at runtime on `None`. Production code should prefer combinators (`map`, `and_then`, `unwrap_or`) or the `?` operator.
-- A bare `T` in a function signature guarantees a value; `Option<T>` signals potential absence. The type system makes the distinction explicit and inescapable.
+- A `match` can cover both `Some(value)` and `None`. `if let` and `let ... else` bind a value on the matching path.
+- `unwrap()` and `expect()` check the variant at runtime and panic on `None`. Returning `Option<T>` also permits propagating absence with `?`.
+- When a function returns normally with `&T`, the reference is valid. A function returning `*const T` can return a null pointer. [Rust raw pointers](https://doc.rust-lang.org/std/ptr/fn.null.html)
 
 ## Minimal snippet
 
@@ -56,7 +54,7 @@ fn main() {
 
 ## Beginner mental model
 
-Think of `Option<T>` as a **box that might be empty**. Before you can use whatever is inside, you must open the box and check. The compiler is the inspector: it will not let you reach into the box without first writing code that handles the "empty" case. This single rule eliminates an entire category of crashes that plague languages with null.
+For a lookup returning `Option<&User>`, the `Some(user)` arm binds `user: &User`. The `None` arm can return a fallback or pass the absence to the caller.
 
 ## Example A -- Using combinators instead of matching
 
@@ -98,7 +96,7 @@ fn main() {
 
 ## Recommended libraries
 
-No external libraries needed — `Option<T>` is built into `std` and covers all null-safety use cases. The standard combinators (`map`, `and_then`, `unwrap_or`, `ok_or`, `?`) are sufficient for production code.
+`Option<T>` and its combinators are in the standard library.
 
 ## Source anchors
 

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -178,6 +179,15 @@ def verify_all(snippets: list[dict]) -> list[dict]:
                 ran=res["rustc"]["ran"],
                 syntax_ok=True,
             )
+            if entry["status"] == "expected_fail":
+                codes = {a.upper() for a in attributes if re.fullmatch(r"e\d{4}", a)}
+                for expected in expected_errors:
+                    if match := re.match(r"\[(E\d{4})\]", expected["comment"]):
+                        codes.add(match[1])
+                actual = {error["rule"] for error in res["rustc"]["errors"]}
+                if missing := sorted(codes - actual):
+                    entry["status"] = "expected_fail_mismatched"
+                    entry["missing_error_codes"] = missing
         elif kind == "scala":
             res = verify_scala_snippet(snip["source"])
             entry["tool"] = "scalac"
@@ -287,6 +297,20 @@ def build_summary(results: list[dict]) -> dict:
     return counts
 
 
+def failure_count(counts: dict) -> int:
+    return sum(counts[key] for key in (
+        "fail", "tool_error", "missing_expected_error", "expected_fail_mismatched", "expected_fail_partial"
+    ))
+
+
+def _render_expected_comments(lines: list[str], entry: dict) -> None:
+    if comments := entry.get("expected_errors"):
+        lines.extend(["**Expected diagnostics from comments**", ""])
+        for comment in comments:
+            lines.append(f"- line {comment['line']}: {comment['comment']}")
+        lines.append("")
+
+
 def _render_match_results(lines: list[str], r: dict) -> None:
     """Append the per-comment LLM judgement (from --match-errors) to the report."""
     em = r.get("error_matching") or {}
@@ -376,12 +400,7 @@ def render_markdown_report(input_path: Path, results: list[dict], counts: dict) 
             out.append(f"{counts['missing_expected_error']} missing-expected-error")
         return out
 
-    unexpected = (
-        counts["fail"]
-        + counts["tool_error"]
-        + counts["expected_fail_mismatched"]
-        + counts["expected_fail_partial"]
-    )
+    unexpected = failure_count(counts)
     if unexpected == 0:
         parts = [f"{counts['ok']} clean", *_expected_fail_parts(),
                  f"{counts['skipped']} skipped"]
@@ -456,19 +475,12 @@ def render_markdown_report(input_path: Path, results: list[dict], counts: dict) 
         ):
             tool_name = r.get("tool") or "the verifier"
             blurb = {
-                "expected_fail": (
-                    f"This snippet has inline `error:` comments and actual errors "
-                    f"from {tool_name}. Likely an intentional demo."
-                ),
+                "expected_fail": f"{tool_name} rejected the snippet as expected.",
                 "expected_fail_matched": (
                     f"All expected-error comments matched actual {tool_name} "
                     "diagnostics (per the LLM judge)."
                 ),
-                "expected_fail_mismatched": (
-                    f"None of the expected-error comments match any actual "
-                    f"{tool_name} diagnostic. The comments may be stale, or describe "
-                    "a different tool's output."
-                ),
+                "expected_fail_mismatched": f"{tool_name} did not report the expected diagnostics.",
                 "expected_fail_partial": (
                     f"Some expected-error comments matched actual {tool_name} "
                     "diagnostics, others did not. See per-comment results below."
@@ -476,26 +488,18 @@ def render_markdown_report(input_path: Path, results: list[dict], counts: dict) 
             }[r["status"]]
             lines.append(blurb)
             lines.append("")
-            lines.append("**Expected (from comments):**")
-            lines.append("")
-            for ee in r.get("expected_errors", []):
-                lines.append(f"- line {ee['line']}: {ee['comment']}")
-            lines.append("")
+            if r.get("missing_error_codes"):
+                lines.append("Missing Rust diagnostic codes: " + ", ".join(r["missing_error_codes"]))
+                lines.append("")
+            _render_expected_comments(lines, r)
             _render_actual_errors(lines, r)
             lines.append("")
             _render_match_results(lines, r)
         elif r["status"] == "missing_expected_error":
             tool_name = r.get("tool") or "the verifier"
-            lines.append(
-                f"This snippet has `error:` comments but {tool_name} reports **no errors**. "
-                "The comment may describe a different tool's diagnostic, or the error may "
-                "have been fixed without updating the comment."
-            )
+            lines.append(f"The snippet requires a compiler error. {tool_name} accepted it.")
             lines.append("")
-            lines.append("**Expected (from comments):**")
-            lines.append("")
-            for ee in r.get("expected_errors", []):
-                lines.append(f"- line {ee['line']}: {ee['comment']}")
+            _render_expected_comments(lines, r)
         elif r["status"] == "tool_error":
             lines.append("The verifier could not run on this snippet.")
             tool_result = r.get("tool_result") or {}
@@ -554,7 +558,8 @@ def main() -> int:
     # truth.
     if args.match_errors:
         pre_counts = build_summary(results)
-        if pre_counts.get("expected_fail", 0) > 0:
+        to_match = sum(1 for r in results if r["status"] == "expected_fail" and r["expected_errors"])
+        if to_match:
             try:
                 from match_expected_errors import match_expected_errors  # noqa: PLC0415
             except ImportError:
@@ -565,7 +570,7 @@ def main() -> int:
                 )
                 return 2
             print(
-                f"Matching {pre_counts['expected_fail']} expected_fail snippet(s) "
+                f"Matching {to_match} expected_fail snippet(s) "
                 "via claude CLI..."
             )
             payload = {
@@ -608,7 +613,7 @@ def main() -> int:
         f"{counts['fail']} fail",
         f"{counts['expected_fail']} expected-fail",
     ]
-    if args.match_errors:
+    if args.match_errors or counts["expected_fail_mismatched"]:
         summary_parts.extend([
             f"{counts['expected_fail_matched']} matched",
             f"{counts['expected_fail_partial']} partial",
@@ -623,14 +628,7 @@ def main() -> int:
 
     if counts["tool_error"] > 0:
         return 2
-    # `expected_fail_mismatched` and `expected_fail_partial` are unexpected
-    # outcomes from the author's perspective (the comments lied about what
-    # the tool would say) — exit non-zero so CI catches them.
-    if (counts["fail"] > 0
-            or counts["expected_fail_mismatched"] > 0
-            or counts["expected_fail_partial"] > 0):
-        return 1
-    return 0
+    return int(failure_count(counts) > 0)
 
 
 if __name__ == "__main__":

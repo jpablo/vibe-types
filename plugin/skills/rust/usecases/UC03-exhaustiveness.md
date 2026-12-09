@@ -6,8 +6,8 @@ Every possible variant of an enum must be handled. Adding a new variant forces a
 
 ## Feature toolkit
 
-- `[-> T01](../catalog/T01-algebraic-data-types.md)` — enums as sum types
-- `[-> T14](../catalog/T14-type-narrowing.md)` — pattern matching and type narrowing
+- [-> T01](../catalog/T01-algebraic-data-types.md) — enums as sum types
+- [-> T14](../catalog/T14-type-narrowing.md) — pattern matching and type narrowing
 
 ## Patterns
 

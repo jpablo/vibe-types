@@ -12,7 +12,7 @@ This pattern is pervasive in Rust: `std::io::Read` and `std::io::Write` are abst
 
 ## What constraint it enforces
 
-**Functions constrained by trait bounds can only call methods declared on those traits. The compiler rejects any use of concrete implementation details, ensuring the code works with any conforming implementation and enabling seamless swapping for tests.**
+**A generic function can call operations on its type parameter when its bounds justify them.** Passing a repository as a typed parameter lets callers choose the implementation. The function can still perform independent I/O.
 
 ## Minimal snippet
 
@@ -50,9 +50,9 @@ fn greet_user(repo: &impl UserRepo, id: u64) -> String {
 
 2. **Object safety constraints.** Traits used as `dyn Trait` must be object-safe: no generic methods, no `Self` in return types. This limits what algebras can express when dynamic dispatch is needed.
 
-3. **Orphan rules limit interpreter placement.** You can only implement a trait for a type if you own the trait or the type. This means external algebra traits cannot be implemented for external types without newtype wrappers [-> T03](T03-newtypes-opaque.md).
+3. **Orphan rules.** A local wrapper often lets a crate implement a foreign interface. A local trait argument can also permit the implementation. [Coherence rules](T25-coherence-orphan.md)
 
-4. **Async trait limitations.** `async fn` in traits returns `impl Future`, which is not dyn-compatible. For dynamic dispatch, use `trait-variant` or box the future manually.
+4. **Dynamic dispatch for async methods.** On Rust 1.90, a dispatchable method returning `impl Future + Send` still prevents use of `dyn Trait`. `trait-variant` can add `Send` bounds. To call through `dyn`, erase the future with `Pin<Box<dyn Future<Output = T> + Send + '_>>` or use `async-trait`, as in the example below.
 
 5. **No automatic interpreter composition.** Composing multiple algebras requires a concrete type that implements all of them, or a generic function with multiple trait bounds. There is no automatic "stacking" like monad transformers.
 
@@ -94,6 +94,15 @@ async fn rename_user(repo: &dyn UserRepo, id: u64, new_name: String) -> bool {
         false
     }
 }
+```
+
+The macro erases the future type. A caller can use the trait through a shared reference.
+
+```rust
+#[async_trait::async_trait]
+trait Lookup { async fn find(&self) -> u32; }
+
+async fn read(repo: &dyn Lookup) -> u32 { repo.find().await }
 ```
 
 ## Example B -- Multiple trait bounds for composed algebras

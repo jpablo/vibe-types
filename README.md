@@ -115,6 +115,8 @@ Technique files use stable IDs (`T01-algebraic-data-types.md`) shared across lan
 
 ## Release checks
 
-Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or later, and the Codex, OpenCode, and Claude Code CLIs on your path.
+Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or later, rustup, and the Codex, OpenCode, and Claude Code CLIs on your path. The Rust project pins its toolchain and WebAssembly target.
 
-The check runs the repository tests and installs the six skills from the current checkout into a temporary project. It validates the installed skills, reads their catalog and use-case files, and checks which files Codex and OpenCode select. It also installs the Claude plugin from the local marketplace and checks its command list. [Agent Skills specification](https://agentskills.io/specification)
+For Rust content changes, `make verify-rust` checks the catalog and use-case snippets with the compiler. It also runs documentation tests from six use-case pages. `make verify-rust-evals` checks the Rust evaluation fixtures, including normal division, division by zero, and signed overflow.
+
+The release check runs these targets and the repository tests. It installs the six skills from the checkout into a temporary project, validates their resources, and checks discovery in Codex and OpenCode. It also tests the local Claude marketplace and command list. [Agent Skills specification](https://agentskills.io/specification)

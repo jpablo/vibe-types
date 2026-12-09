@@ -29,7 +29,8 @@ Probe units per language (`task["lang"]`):
   * lean — solution + probe commands (`#check …`) concatenated; Lean elaborates
     every command, so an ill-typed probe term is a compile error.
 
-Only hard type errors count — noise lints are silenced.
+An opt-in positive Rust probe also runs assertions in WebAssembly. A trap, a
+failed assertion, or a timeout fails that probe.
 
 Usage:
     python3 score.py tasks/rust/typestate-builder.json --solution sol.rs
@@ -84,8 +85,45 @@ def compile_unit_rust(solution: str, probe: str) -> tuple[bool, list]:
     solution = unwrap_module(solution)
     src = f"#![allow(unused)]\nmod sol {{\n{solution}\n}}\nuse sol::*;\nfn main() {{\n{probe}\n}}\n"
     rustc = verify_rust.verify(src).get("rustc", {})
+    if not rustc["ran"]:
+        raise RuntimeError(f"Rust verifier failed: {rustc['raw_stderr']}")
     errors = rustc.get("errors") or []
     return (bool(rustc.get("ok")) and not errors), errors
+
+
+def run_rust_probe(solution: str, probe: str) -> tuple[bool, bool | None]:
+    """Compile a value check, then run it in WebAssembly with no host imports."""
+    source = (
+        f"#![allow(unused)]\nmod sol {{\n{unwrap_module(solution)}\n}}\nuse sol::*;\n"
+        f"#[allow(unsafe_code)]\n#[unsafe(no_mangle)]\npub extern \"C\" fn run_probe() -> i32 {{\n{probe}\n1\n}}\nfn main() {{}}\n"
+    )
+    with verify_rust.temporary_bin(source) as path:
+        build = subprocess.run(
+            ["cargo", "rustc", "--locked", "--quiet", "--message-format=json",
+             "--bin", path.stem, "--no-default-features", "--target", "wasm32-unknown-unknown",
+             "--", "-C", "strip=debuginfo", "-C", "link-arg=--export=run_probe",
+             "-C", "link-arg=--max-memory=67108864"],
+            cwd=verify_rust.RUST_PROJECT, capture_output=True, text=True, timeout=180,
+        )
+        messages = [json.loads(line) for line in build.stdout.splitlines() if line.startswith("{")]
+        if build.returncode:
+            for record in messages:
+                diagnostic = record.get("message", {})
+                if diagnostic.get("level") == "error" and verify_rust.snippet_span(diagnostic["spans"], path.name):
+                    return False, None
+            raise RuntimeError(f"Rust probe build failed: {build.stderr or build.stdout[-2000:]}")
+        executable = next(record["executable"] for record in messages
+                          if record.get("executable") and record["target"]["name"] == path.stem)
+        runner = """
+            const bytes = require('node:fs').readFileSync(process.argv[1]);
+            const instance = new WebAssembly.Instance(new WebAssembly.Module(bytes), {});
+            process.exitCode = instance.exports.run_probe() === 1 ? 0 : 1;
+        """
+        try:
+            completed = subprocess.run(["node", "-e", runner, executable], capture_output=True, timeout=5)
+        except subprocess.TimeoutExpired:
+            return True, False
+        return True, completed.returncode == 0
 
 
 # The doc-checker's tsc flags minus the two pedantic ones. Those would do part
@@ -222,10 +260,17 @@ def score_solution(task: dict, solution: str) -> dict:
     impl_compiles, impl_errs = compile_unit(task, solution, "")
     probes = []
     for p in task["probes"]:
-        compiled, errs = compile_unit(task, solution, p["code"])
-        correct = compiled if p["kind"] == "pos" else (not compiled)
-        probes.append({"name": p["name"], "kind": p["kind"], "invariant": p.get("invariant", ""),
-                       "compiled": compiled, "correct": correct})
+        result = {"name": p["name"], "kind": p["kind"], "invariant": p.get("invariant", "")}
+        if p.get("run"):
+            if task["lang"] != "rust" or p["kind"] != "pos":
+                raise ValueError("Runtime probes require a positive Rust probe")
+            compiled, passed = run_rust_probe(solution, p["code"])
+            result["runtime_passed"] = passed
+            correct = compiled and passed is True
+        else:
+            compiled, _ = compile_unit(task, solution, p["code"])
+            correct = compiled if p["kind"] == "pos" else not compiled
+        probes.append({**result, "compiled": compiled, "correct": correct})
     pos = [r for r in probes if r["kind"] == "pos"]
     neg = [r for r in probes if r["kind"] == "neg"]
     pos_rate = sum(r["correct"] for r in pos) / len(pos) if pos else None
@@ -286,7 +331,8 @@ def main() -> int:
               f"invariant_enforcement={r['invariant_enforcement']} -> score={r['score']:.2f}")
         for p in r["probes"]:
             mark = "ok " if p["correct"] else "XX "
-            print(f"      {mark}{p['kind']:3} {p['name']:28} compiled={p['compiled']} ({p['invariant']})")
+            runtime = f" runtime_passed={p['runtime_passed']}" if "runtime_passed" in p else ""
+            print(f"      {mark}{p['kind']:3} {p['name']:28} compiled={p['compiled']}{runtime} ({p['invariant']})")
     ok = (gr["usable"] and gr["score"] > br["score"])
     print(f"  => discriminates: {'YES' if ok else 'NO'} "
           f"(good {gr['score']:.2f} vs bad {br['score']:.2f})")

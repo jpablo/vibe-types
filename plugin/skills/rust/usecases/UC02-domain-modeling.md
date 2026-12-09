@@ -6,10 +6,10 @@ Represent domain concepts as distinct, composable types so that business rules a
 
 ## Feature toolkit
 
-- `[-> T01](../catalog/T01-algebraic-data-types.md)` — structs, enums, newtypes
-- `[-> T03](../catalog/T03-newtypes-opaque.md)` — opaque wrappers for primitive boundaries
-- `[-> T06](../catalog/T06-derivation.md)` — derive common traits automatically
-- `[-> T21](../catalog/T21-encapsulation.md)` — visibility and module boundaries
+- [-> T01](../catalog/T01-algebraic-data-types.md) — structs, enums, newtypes
+- [-> T03](../catalog/T03-newtypes-opaque.md) — opaque wrappers for primitive boundaries
+- [-> T06](../catalog/T06-derivation.md) — derive common traits automatically
+- [-> T21](../catalog/T21-encapsulation.md) — visibility and module boundaries
 
 ## Patterns
 

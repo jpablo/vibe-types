@@ -6,9 +6,9 @@ Move computation, validation, and code generation to compile time so that invari
 
 ## Feature toolkit
 
-- `[-> T16](../catalog/T16-compile-time-ops.md)` — const fn, const blocks
-- `[-> T15](../catalog/T15-const-generics.md)` — const generics
-- `[-> T17](../catalog/T17-macros-metaprogramming.md)` — macros and proc macros
+- [-> T16](../catalog/T16-compile-time-ops.md) — const fn, const blocks
+- [-> T15](../catalog/T15-const-generics.md) — const generics
+- [-> T17](../catalog/T17-macros-metaprogramming.md) — macros and proc macros
 
 ## Patterns
 

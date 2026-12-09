@@ -309,9 +309,9 @@ error[E0596]: cannot borrow `data` as mutable, as it is not declared as mutable
 
 ## Use-case cross-references
 
-- [→ UC-02](../usecases/UC20-ownership-apis.md) — Designing APIs that express borrowing contracts (`&self` vs `&mut self`) in their signatures, guiding callers toward safe usage patterns.
-- [→ UC-05](../usecases/UC21-concurrency.md) — The aliasing rule (`&T` xor `&mut T`) is the foundation for Rust's data-race freedom: sharing `&T` across threads is safe exactly when `T: Sync` (the governing law is `T: Sync ⇔ &T: Send`), while `&mut T` requires exclusive access.
-- [→ UC-03](../usecases/UC04-generic-constraints.md) — State machines often borrow the underlying resource in each state, using lifetimes to tie the borrow to the state's duration.
+- [→ UC-20](../usecases/UC20-ownership-apis.md) — Designing APIs that express borrowing contracts (`&self` vs `&mut self`) in their signatures, guiding callers toward safe usage patterns.
+- [→ UC-21](../usecases/UC21-concurrency.md) — The aliasing rule (`&T` xor `&mut T`) is the foundation for Rust's data-race freedom: sharing `&T` across threads is safe exactly when `T: Sync` (the governing law is `T: Sync ⇔ &T: Send`), while `&mut T` requires exclusive access.
+- [→ UC-04](../usecases/UC04-generic-constraints.md) — State machines often borrow the underlying resource in each state, using lifetimes to tie the borrow to the state's duration.
 
 ## Source anchors
 

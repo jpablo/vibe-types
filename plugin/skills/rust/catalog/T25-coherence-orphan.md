@@ -4,20 +4,20 @@
 
 Coherence is the property that for every combination of a trait and a type, there is *at most one* implementation visible in the entire compiled program. The compiler enforces this globally: it does not matter how many crates are linked together, no two of them may provide competing `impl Trait for Type` entries. This guarantee is what allows Rust to resolve method calls and trait bounds unambiguously without any runtime dispatch tiebreakers.
 
-The *orphan rule* is the mechanism that makes coherence achievable in a world of independently published crates. It states that you may write `impl Trait for Type` only if your crate owns the trait **or** your crate owns the type (with some nuances around "covered" type parameters). Without this restriction, two crate authors could both publish `impl Display for Vec<i32>`, and any program that depended on both would face an irreconcilable conflict at link time. The orphan rule prevents the conflict from ever arising by forbidding both authors from writing that impl in the first place.
+Your crate can implement a local trait. For a foreign trait, look at the implementing type first, then the trait's type arguments from left to right. One must be local, and no uncovered type parameter may precede the first local type. This permits `impl From<Local> for Vec<u8>`. [Rust coherence rules](https://doc.rust-lang.org/reference/items/implementations.html#trait-implementation-coherence)
 
 Several refinements sit on top of these two core ideas. *Blanket impls* like `impl<T: Display> ToString for T` in the standard library satisfy coherence because `std` owns `ToString`, but they have far-reaching consequences: no downstream crate can add its own `impl ToString for MyType` because the blanket already covers it. The compiler also *refuses to reason negatively* about foreign crates — it never assumes a foreign type lacks an impl, so when deciding whether your impl is safe it treats impls that upstream crates *might* add in the future as potential conflicts, preserving semver compatibility. Certain types marked `#[fundamental]` (`&T`, `&mut T`, `Box<T>`, `Pin<P>`) receive special treatment: the compiler acts as though the *inner* type determines locality, so you can implement a foreign trait for `&MyLocalType`. Finally, the *newtype pattern* is the standard escape hatch — wrapping a foreign type in a local single-field struct makes the wrapper local, letting you implement any trait you want on it.
 
 ## What constraint it enforces
 
-**For any (trait, type) pair, exactly zero or one `impl` block exists across the entire dependency graph, and you may only write that block if your crate owns the trait or the type.**
+**Implementations must satisfy the orphan rule and cannot overlap for the same implementing type and trait arguments.**
 
 More specifically:
 
 - **No overlapping impls.** If two `impl` blocks could apply to the same concrete type, the compiler rejects the program even if the overlap is only theoretical (i.e., no concrete type triggers both today).
-- **Orphan restriction.** An impl of a foreign trait must mention a local type, and no uncovered type parameter may appear before the first local type. `impl<T> From<T> for LocalWrapper<T>` is allowed — the first local type is `LocalWrapper<T>`, and the parameter `T` appears only after (and inside) it. `impl<T> ForeignTrait<T> for ForeignType` is rejected (`E0210`): `T` is uncovered. Note that wrapping a local type in a foreign generic does *not* make it local — `Vec<LocalType>` is not a local type (`Vec` is not `#[fundamental]`), so `impl ForeignTrait for Vec<LocalType>` is rejected with `E0117`.
+- **Local type arguments count.** In `impl<T> From<T> for LocalWrapper<T>`, the implementing type is local. In `impl<T> From<Local> for T`, the uncovered `T` precedes `Local`, which gives E0210. A foreign container such as `Vec<Local>` is still a foreign type.
 - **Forward compatibility.** The compiler assumes upstream crates may add new impls in future versions, so it conservatively rejects impls that *could* conflict later. This is why adding a blanket impl to a library is a semver-breaking change.
-- **Deterministic dispatch.** Because at most one impl exists, the compiler can resolve every trait method call at compile time with no ambiguity, keeping zero-cost abstractions truly zero-cost.
+- **Unique implementation.** Coherence prevents competing implementations. Calls on trait objects still use dynamic dispatch.
 
 ## Minimal snippet
 
@@ -70,7 +70,7 @@ impl fmt::Display for Vec<i32> {
 
 ## Beginner mental model
 
-Think of the Rust ecosystem as a collection of **sovereign territories** (crates). Each territory can make laws (trait impls) about things it owns — its own traits and its own types. You are free to declare "my type implements your trait" because your type is on your land, and you are free to declare "your type implements my trait" because your trait is your invention. But you are *not* allowed to declare "someone else's type implements someone else's trait" — that is legislating on foreign soil, and if a third territory tried the same thing, there would be a conflict with no authority to resolve it.
+To check an implementation of a foreign trait, write its arguments in order, starting with `Self`. Find the first local type and check any type parameters that precede it.
 
 The newtype pattern is like importing a foreign good and repackaging it under your own brand. Once wrapped, the package is yours, and you can attach any label (trait impl) you like. The cost is that you must manually forward all the original capabilities that consumers expect. The `#[fundamental]` exception for `&T` and `Box<T>` is a pragmatic concession: references and boxes are so thin that the compiler treats them as transparent wrappers, letting you impl traits for `&YourType` as naturally as for `YourType` itself.
 
@@ -257,18 +257,26 @@ error[E0119]: conflicting implementations of trait `ToString` for type `Port`
 
 ### `error[E0210]: type parameter ... must be covered by another type`
 
-You used a generic parameter in a foreign-trait impl without "covering" it with a local type.
+The implementing type is checked before the arguments to `From`.
 
-```
-error[E0210]: type parameter `T` must be covered by another type
-              when it appears before the first local type
- --> src/main.rs:3:1
-  |
-3 | impl<T> From<T> for MyWrapper {
-  |      ^ type parameter `T` must be covered by another type
+```rust,compile_fail,E0210
+struct Local;
+impl<T> From<Local> for T {
+    fn from(_: Local) -> T { unreachable!() }
+}
 ```
 
-**How to fix:** Restructure so the uncovered parameter appears inside a local type (e.g., `impl<T> From<LocalAdapter<T>> for MyWrapper`), or remove the generic and implement for concrete types only.
+Choose a specific destination when the conversion has a defined meaning. This legal implementation has a foreign destination and a local trait argument.
+
+```rust
+struct Local(u8);
+impl From<Local> for Vec<u8> {
+    fn from(value: Local) -> Self { vec![value.0] }
+}
+assert_eq!(Vec::from(Local(7)), vec![7]);
+```
+
+Reversing the generic example to `impl<T> From<T> for Local` gives E0119 because it overlaps the standard identity conversion.
 
 ### `error[E0120]: the Drop trait may only be implemented for local types`
 
@@ -286,8 +294,8 @@ error[E0120]: the `Drop` trait may only be implemented for local types
 
 ## Use-case cross-references
 
-- [-> UC-02](../usecases/UC20-ownership-apis.md) — API design must account for coherence when exposing traits meant to be implemented by downstream crates.
-- [-> UC-05](../usecases/UC21-concurrency.md) — Blanket impls of `Send` and `Sync` rely on coherence to guarantee thread-safety properties globally.
+- [-> UC-20](../usecases/UC20-ownership-apis.md) — API design must account for coherence when exposing traits meant to be implemented by downstream crates.
+- [-> UC-21](../usecases/UC21-concurrency.md) — Blanket impls of `Send` and `Sync` rely on coherence to guarantee thread-safety properties globally.
 
 ## Source anchors
 

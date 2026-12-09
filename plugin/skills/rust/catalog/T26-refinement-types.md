@@ -13,27 +13,35 @@ Several crates automate this pattern:
 
 ## What constraint it enforces
 
-**A refined value can only be constructed through a validated path (smart constructor returning `Result`). The private inner field prevents direct construction, so holding a value of the refined type guarantees the predicate holds.**
+**A public API preserves its predicate when every path that constructs or changes the value enforces it.** A private field limits direct access to the defining module and its descendants.
 
 ## Minimal snippet
 
 ### Manual pattern
 
 ```rust
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PosU32(u32);  // private field
+mod domain {
+    #[derive(Debug, PartialEq)]
+    pub struct PosU32(u32);
 
-impl PosU32 {
-    pub fn new(n: u32) -> Result<Self, &'static str> {
-        if n > 0 { Ok(Self(n)) } else { Err("must be positive") }
+    impl PosU32 {
+        pub fn new(n: u32) -> Result<Self, &'static str> {
+            if n > 0 { Ok(Self(n)) } else { Err("must be positive") }
+        }
+
+        pub fn get(&self) -> u32 { self.0 }
     }
-
-    pub fn get(self) -> u32 { self.0 }
 }
 
-// PosU32(0) — compile error: field is private
-// PosU32::new(0) — returns Err
-let x = PosU32::new(42).unwrap(); // Ok(PosU32(42))
+assert_eq!(domain::PosU32::new(42).unwrap().get(), 42);
+assert!(domain::PosU32::new(0).is_err());
+```
+
+A caller outside the module cannot build a value through the private field.
+
+```rust,compile_fail,E0603
+mod domain { pub struct PosU32(u32); }
+let _ = domain::PosU32(0);
 ```
 
 ### Using nutype
@@ -70,9 +78,9 @@ let y = PosU32::try_new(0);   // Err(PosU32Error::GreaterViolated)
 
 2. **Boilerplate without macros.** The manual pattern requires writing `new()`, `get()`, `TryFrom`, `Display`, etc. for every refined type. `nutype` eliminates most of this.
 
-3. **Private field ≠ proof.** The guarantee rests on the module boundary — `pub(crate)` fields or `unsafe` can bypass the constructor. Keep the inner field strictly private.
+3. **Check every construction path.** Code in the defining module and its descendants can construct the tuple struct directly. Keep constructors, conversions, deserialization, and mutation consistent with the predicate.
 
-4. **Serialization round-trips.** When deserializing a refined type (e.g., from JSON), the deserializer must go through the validating constructor. Libraries like `nutype` provide `serde` integration that does this automatically.
+4. **Deserialization.** Use `#[serde(try_from = "u32")]` to route wire input through a validating `TryFrom`. [Validated Serde input](../usecases/UC19-serialization.md#validated-input)
 
 ## Beginner mental model
 

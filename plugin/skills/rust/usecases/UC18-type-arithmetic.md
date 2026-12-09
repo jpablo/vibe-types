@@ -6,8 +6,8 @@ Encode numeric/value invariants in types so invalid shapes are rejected before r
 
 ## Feature toolkit
 
-- `[-> T15](../catalog/T15-const-generics.md)`
-- `[-> T04](../catalog/T04-generics-bounds.md)`
+- [-> T15](../catalog/T15-const-generics.md)
+- [-> T04](../catalog/T04-generics-bounds.md)
 
 ## Patterns
 

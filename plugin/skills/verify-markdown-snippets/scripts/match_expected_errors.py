@@ -140,7 +140,7 @@ def _call_claude(prompt: str) -> dict | None:
 def match_expected_errors(report: dict) -> dict:
     """Process a report, matching expected errors for expected_fail snippets."""
     for snippet in report.get("snippets", []):
-        if snippet.get("status") != "expected_fail":
+        if snippet.get("status") != "expected_fail" or not snippet.get("expected_errors"):
             continue
 
         prompt = _build_prompt(snippet)

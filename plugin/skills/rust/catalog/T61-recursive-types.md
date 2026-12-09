@@ -4,7 +4,7 @@
 
 ## What it is
 
-A recursive type is a type whose definition refers to itself. In Rust, recursive types are defined using **enums with heap-allocated indirection**. Because Rust needs to know the size of every type at compile time, a directly recursive type like `enum List { Cons(i32, List), Nil }` is rejected -- it would have infinite size. The solution is to introduce a level of indirection via `Box<T>`, which is a fixed-size pointer to heap-allocated data.
+A recursive type refers to itself. Storing the entire type inline within itself would require infinite size. A reference, a `Box`, or a container backed by a pointer can break that cycle.
 
 `enum List<T> { Cons(T, Box<List<T>>), Nil }` defines a recursive linked list where each `Cons` variant contains a value and a boxed pointer to the rest of the list. The `Box` breaks the infinite-size cycle: the compiler knows `Box<List<T>>` is pointer-sized regardless of how deep the list goes.
 
@@ -12,7 +12,7 @@ This pattern is fundamental to trees, expression ASTs, linked lists, and any rec
 
 ## What constraint it enforces
 
-**The compiler requires all types to have a known size at compile time. Recursive types must use indirection (`Box`, `Rc`, `Arc`) to break the infinite-size cycle. The type system then ensures correct construction, pattern matching, and ownership through the recursive structure.**
+**A recursive layout needs indirection wherever the inline fields would otherwise form an infinite-size cycle.** Rust also supports dynamically sized types, including slices, `str`, and trait objects. [Rust dynamically sized types](https://doc.rust-lang.org/reference/dynamically-sized-types.html)
 
 - Direct recursion without indirection is rejected with `error[E0072]: recursive type has infinite size`.
 - `Box` provides unique ownership of the recursive child.
@@ -42,11 +42,20 @@ fn main() {
 }
 ```
 
+A borrowed chain can use nodes on the stack.
+
+```rust
+struct Link<'a> { next: Option<&'a Link<'a>> }
+let tail = Link { next: None };
+let head = Link { next: Some(&tail) };
+assert!(head.next.unwrap().next.is_none());
+```
+
 ## Interaction with other features
 
 | Feature | How it composes |
 |---------|-----------------|
-| **ADTs** [-> catalog/T01](T01-algebraic-data-types.md) | Recursive types are recursive enums -- the standard ADT mechanism in Rust. Each variant can hold different data, and pattern matching destructures them. |
+| **ADTs** [→ T01](T01-algebraic-data-types.md) | Structs and enum variants can each contain recursive links. |
 | **Smart pointers** [-> catalog/T24](T24-smart-pointers.md) | `Box` is the default choice for recursive indirection (unique ownership). `Rc` enables shared recursive structures (DAGs). `Arc` adds thread safety. |
 | **Ownership and moves** [-> catalog/T10](T10-ownership-moves.md) | Ownership flows through the recursive structure: dropping the root drops all children transitively. Moving a `Box<List<T>>` transfers the entire subtree. |
 | **Pattern matching** [-> catalog/T14](T14-type-narrowing.md) | The compiler requires exhaustive matching over all recursive variants. Nested patterns can destructure multiple levels at once. |
@@ -54,13 +63,13 @@ fn main() {
 
 ## Gotchas and limitations
 
-1. **Indirection is mandatory.** Every recursive position must use `Box`, `Rc`, `Arc`, or another pointer type. Forgetting `Box` produces `error[E0072]: recursive type has infinite size`. The compiler suggests adding indirection.
+1. **Choose ownership for the link.** `Box` owns a child, `Rc` shares ownership on one thread, and `&Node` borrows a child from an existing owner.
 
 2. **Stack overflow on deep structures.** Recursive functions over very deep structures (e.g., a list of 10 million elements) can overflow the stack. Use iterative algorithms or increase the stack size for deep recursion.
 
 3. **No tail-call optimization.** Rust does not guarantee TCO. Tail-recursive functions over recursive types may still overflow the stack. Convert to iteration for guaranteed stack safety.
 
-4. **Heap allocation cost.** Every `Box::new` allocates on the heap. For performance-critical code with many small nodes, consider arena allocation (`bumpalo`, `typed-arena`) to reduce allocator pressure.
+4. **Allocation cost.** Each boxed nonzero-sized node needs an allocation. Borrowed links or indices into an arena can reduce the allocation count.
 
 5. **Pattern matching ergonomics.** Matching through `Box` requires dereferencing: `Cons(x, box rest)` (nightly feature) or `Cons(x, rest)` where `rest` is a `&Box<List<T>>`. The extra `*` and `&` can be noisy.
 

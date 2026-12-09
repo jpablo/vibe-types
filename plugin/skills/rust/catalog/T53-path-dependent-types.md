@@ -4,17 +4,17 @@
 
 ## What it is
 
-Rust does not have path-dependent types as a named language feature, but its **associated types** serve the same structural role. In Scala, a path-dependent type `x.Inner` ties a type to a specific object instance. In Rust, `<T as Trait>::Assoc` ties a type to a specific impl — and since each concrete type has exactly one impl of a given trait, the associated type is **determined by the path through the type system**.
+An associated type belongs to a trait implementation. `<T as Trait<Arg>>::Assoc` selects the output for both the implementing type `T` and the trait argument `Arg`.
 
 The key insight is that `<Vec<u32> as IntoIterator>::Item` is `u32`, while `<HashMap<String, i32> as IntoIterator>::Item` is `(String, i32)`. The "path" here is the concrete type, not a runtime object, but the effect is the same: the type member is fixed by the context. Generic Associated Types (GATs) extend this to higher-kinded patterns where the associated type itself carries parameters, enabling lending iterators, async traits, and other advanced patterns.
 
-This file focuses on the **path-dependent aspect** of associated types — how the choice of concrete type determines the associated type, and how that determination propagates through generic code. For the full treatment of associated types, constants, and GATs, see [-> catalog/T49](T49-associated-types.md).
+For associated items and GAT syntax, see [Associated types](T49-associated-types.md).
 
 ## What constraint it enforces
 
-**The associated type is uniquely determined by the implementing type. Generic code can rely on this determination without knowing the concrete type, and the compiler threads the equality through all trait bounds.**
+**A fully specified trait implementation determines its associated types. A generic associated type also takes its own arguments.**
 
-- `T: Iterator` implies a unique `T::Item`. Two different `T`s yield two unrelated `Item` types.
+- `T: Iterator` implies a unique `T::Item`. Different iterator types can have the same item type.
 - Constraining `T: Iterator<Item = u32>` narrows the path — only types whose `Item` is `u32` are accepted.
 - GATs add a second level: `T::Item<'a>` depends on both `T` and the lifetime `'a`.
 
@@ -45,29 +45,41 @@ fn peek<C: Container>(c: &C) -> Option<&C::Item> {
 }
 ```
 
+For a generic trait, different arguments can select different outputs for the same receiver.
+
+```rust
+trait Pick<Key> { type Output; }
+struct Table;
+impl Pick<u8> for Table { type Output = bool; }
+impl Pick<u16> for Table { type Output = String; }
+
+let _: <Table as Pick<u8>>::Output = true;
+let _: <Table as Pick<u16>>::Output = String::from("row");
+```
+
 ## Interaction with other features
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Associated types** [-> catalog/T49](T49-associated-types.md) | T49 covers the full mechanics. This file focuses on the path-dependent interpretation: `T::Assoc` is determined by `T`, analogous to `x.Inner` in Scala. |
-| **Type classes (traits)** [-> catalog/T05](T05-type-classes.md) | Traits are the vehicle for path-dependent types in Rust. Each impl block pins the associated type, creating the "one answer per type" property. |
-| **Generics and bounds** [-> catalog/T04](T04-generics-bounds.md) | Generic bounds like `T: Trait<Assoc = u32>` constrain the path. Without bounds, `T::Assoc` is abstract; with bounds, it resolves to a concrete type. |
+| **Associated types** [→ T49](T49-associated-types.md) | The implementing type and all the trait arguments select the implementation. |
+| **Traits** [→ T05](T05-type-classes.md) | Each implementation specifies the associated type or type family. |
+| **Generics and bounds** [-> catalog/T04](T04-generics-bounds.md) | A bound such as `T: Trait` lets a function name `T::Assoc`. Use `T: Trait<Assoc = u32>` when the function needs that concrete type. |
 | **GATs** | `type Item<'a> where Self: 'a` makes the associated type depend on both the implementing type AND a lifetime — two-dimensional path dependence. |
 | **Trait objects** | `dyn Trait<Assoc = u32>` erases the outer path (the concrete type) but pins the associated type. This is analogous to Scala's type projection from a concrete class. |
 
 ## Gotchas and limitations
 
-1. **No runtime path dependence.** In Scala, `x.Inner` depends on the runtime identity of `x`. In Rust, `T::Assoc` depends on the compile-time type `T`. Rust has no mechanism for two values of the same type to carry different associated types — that would require dependent types.
+1. **Compile-time selection.** Two values of the same type use the same associated type for the same trait arguments.
 
 2. **Fully qualified syntax for ambiguity.** When a type implements multiple traits with methods of the same name, use `<T as Trait>::method(&value)` to disambiguate. This is Rust's explicit path syntax.
 
 3. **Trait objects must pin associated types.** You cannot write `dyn Iterator` — you must write `dyn Iterator<Item = u32>`. The erasure of the concrete type means the associated type must be specified externally.
 
-4. **GAT lifetime bounds.** GATs require `where Self: 'a` bounds that are easy to forget. The compiler's error messages for missing GAT bounds can be confusing.
+4. **GAT lifetime bounds.** A lending iterator needs `where Self: 'a` on its associated item type when `next(&'a mut self)` returns `Self::Item<'a>`. Other GATs can have different bounds.
 
 5. **No type member outside traits.** Unlike Scala, where any class can have `type` members, Rust only supports associated types inside `trait` and `impl` blocks. Structs cannot declare type members directly.
 
-6. **One impl per type per trait.** Rust's coherence rules enforce that a type has at most one impl of a given trait (excluding specialization, which is unstable). This is what makes associated types well-defined — without it, `T::Assoc` would be ambiguous.
+6. **Generic traits.** A type can implement `Pick<u8>` and `Pick<u16>` with different associated outputs.
 
 ## Beginner mental model
 
@@ -154,7 +166,7 @@ fn build_pair<F: CollectionFamily, T: Clone>(x: T) -> F::Collection<T> {
 |--------|---------|------|
 | Declaration | `type Inner` in any class/trait | `type Assoc;` only in traits |
 | Path | Runtime object: `x.Inner` | Compile-time type: `T::Assoc` |
-| Multiple answers per type | Yes (different instances, different types) | No (one impl per type per trait) |
+| Multiple answers per type | Different instances can have different types | Different trait arguments can select different outputs |
 | Projection | `T#Inner` (restricted in Scala 3) | `<T as Trait>::Assoc` (always available) |
 | Higher-kinded | Via type lambdas and match types | Via GATs (`type Assoc<'a, T>`) |
 

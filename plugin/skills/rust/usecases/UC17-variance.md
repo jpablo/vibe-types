@@ -6,9 +6,9 @@ Variance determines whether a subtype can stand in for a supertype through a typ
 
 ## Feature toolkit
 
-- `[-> T08](../catalog/T08-variance-subtyping.md)`
-- `[-> T27](../catalog/T27-erased-phantom.md)`
-- `[-> T48](../catalog/T48-lifetimes.md)`
+- [-> T08](../catalog/T08-variance-subtyping.md)
+- [-> T27](../catalog/T27-erased-phantom.md)
+- [-> T48](../catalog/T48-lifetimes.md)
 
 ## Patterns
 

@@ -5,6 +5,10 @@ edition = "2024"
 rust-version = "1.90"
 publish = false
 
+[features]
+default = ["async-examples"]
+async-examples = ["dep:tower", "dep:reqwest", "dep:tokio"]
+
 [dependencies]
 # Snippet-verification helpers from the rust-skill catalog. Kept as runtime
 # dependencies (not dev-dependencies) so they are visible to bin targets
@@ -20,10 +24,10 @@ either = "1"
 nutype = { version = "0.6", features = ["regex"] }
 regex = "1"  # nutype's regex validators expand to regex::Regex calls.
 typenum = "1"
-tower = { version = "0.5", features = ["full"] }
-reqwest = "0.12"
+tower = { version = "0.5", features = ["full"], optional = true }
+reqwest = { version = "0.12", optional = true }
 async-trait = "0.1"
-tokio = { version = "1", features = ["full"] }
+tokio = { version = "1", features = ["full"], optional = true }
 
 [dev-dependencies]
 

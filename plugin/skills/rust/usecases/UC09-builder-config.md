@@ -6,10 +6,10 @@ Complex objects should be constructed incrementally with validation, defaults, a
 
 ## Feature toolkit
 
-- `[-> T01](../catalog/T01-algebraic-data-types.md)` — structs for configuration data
-- `[-> T06](../catalog/T06-derivation.md)` — derive Builder, Default
-- `[-> T27](../catalog/T27-erased-phantom.md)` — PhantomData for typestate builders
-- `[-> T03](../catalog/T03-newtypes-opaque.md)` — newtypes for validated config values
+- [-> T01](../catalog/T01-algebraic-data-types.md) — structs for configuration data
+- [-> T06](../catalog/T06-derivation.md) — derive Builder, Default
+- [-> T27](../catalog/T27-erased-phantom.md) — PhantomData for typestate builders
+- [-> T03](../catalog/T03-newtypes-opaque.md) — newtypes for validated config values
 
 ## Patterns
 

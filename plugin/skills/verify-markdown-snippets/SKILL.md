@@ -12,7 +12,7 @@ Given a markdown file, for every fenced code block:
 1. Extract the snippet, its starting line number in the source file, and the language tag on the fence.
 2. Verify it with the language's checker, always pinned to the reference project under `projects/`:
    - **Python** (` ```python `): pure-syntax check with `ast.parse`, then `pyright` from the venv in `projects/python-project/`.
-   - **Rust** (` ```rust `): `cargo check` as a temporary bin target inside `projects/rust-project/` (pinned toolchain + Cargo.toml dependencies).
+   - **Rust** (` ```rust `): `cargo rustc --locked` compiles a temporary bin target inside `projects/rust-project/`.
    - **Scala** (` ```scala `): `scala-cli compile` pinned to the Scala version and `libraryDependencies` parsed from `projects/scala-project/build.sbt` (cats, cats-effect, zio, iron available to snippets).
    - **TypeScript** (` ```typescript `): `tsc --noEmit --strict` from the pinned compiler in `projects/typescript-project/`. Uses `lib: ES2022` with no DOM (plus a small `console` shim) so domain type names in the docs don't collide with browser globals.
    - **Lean 4** (` ```lean `): `lake env lean` against the pinned toolchain in `projects/lean-project/` (`lean-toolchain`). Each snippet is type-checked as an ordinary `.lean` compilation unit — top-level `def`/`inductive`/`example`/`#check` are valid as-is, so no wrapping is needed. `#eval`/`#check` info output is ignored; only `error:` diagnostics fail a snippet.
@@ -204,14 +204,17 @@ The skill classifies snippets like this:
 |---|---|---|---|
 | No | No | `ok` | Clean snippet |
 | No | Yes | `fail` | Real bug |
-| Yes | Yes | `expected_fail` | Intentional demo — needs LLM to confirm errors match |
-| Yes | No | `missing_expected_error` | Snippet claims it would fail, but the tool is happy (stale annotation, or describes a different tool) |
+| Yes | Yes | `expected_fail` | The compiler rejected the example and returned any specified Rust error codes |
+| Yes | Yes | `expected_fail_mismatched` | A required Rust error code is missing |
+| Yes | No | `missing_expected_error` | The compiler accepted an example that must fail |
 
 ### Two-phase verification
 
 **Phase 1 (always, deterministic):** The scripts extract expect-error signals, run the per-language verifier, and classify snippets into the statuses above. This runs without any LLM. `expected_fail` entries show both the expected comments and actual errors side-by-side.
 
-**Phase 2 (opt-in, via `--match-errors`):** For each `expected_fail` snippet, `match_expected_errors.py` calls `claude -p` to judge whether the expected comments and actual tool errors match semantically. This refines the status to:
+For Rust, `rust,compile_fail,E0382` requires an E0382 diagnostic. Codes in active `// error[E0382]` comments are also checked. A missing code or an unexpected successful compilation returns exit status 1. A Cargo failure without a snippet diagnostic returns exit status 2.
+
+With `--match-errors`, phase 2 calls `claude -p` for each `expected_fail` snippet that has an expected-error comment. The judge compares the comment with the actual diagnostic and assigns one of these statuses.
 
 - `expected_fail_matched` — all expected comments correspond to an actual error. The snippet is a healthy intentional demo. ✅
 - `expected_fail_mismatched` — actual errors exist but don't match what the comments describe. ❌ — exit code 1.
@@ -234,8 +237,8 @@ A comment on a line whose comment-prefix already contains code (e.g.,
 `# bad_call()  # error: …` or `// bad_call();  // error[E0382]: …`) is
 **not** treated as an expect-error signal. The checker never sees the
 commented-out code, so the trailing annotation is teaching prose, not a
-prediction about tool output. To mark a snippet as intentional fail when
-the broken code is commented out, add `# expect-error` to the body.
+prediction about tool output. To test a Rust diagnostic, put the active
+statement in a separate `rust,compile_fail` block with its setup.
 
 Comments in markdown prose (outside fenced blocks) are not detected — they live in the markdown text, not in the code snippet.
 
