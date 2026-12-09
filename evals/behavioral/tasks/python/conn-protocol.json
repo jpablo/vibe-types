@@ -2,13 +2,61 @@
   "id": "conn-protocol",
   "lang": "python",
   "tenet": "Use state machines / typestate — encode a multi-state protocol so illegal operations don't compile",
-  "why_discriminating": "A three-state protocol (Closed -> Listening -> Established) is harder to fully type-encode than a two-state builder. The naive solution is one class with a state attribute where every operation is always callable, deferring 'wrong state' to a runtime raise; the skillful solution gives each state its own class so `send` only exists on an established connection (pyright reportAttributeAccessIssue otherwise). This is the 'hard' task expected to leave headroom for a body-optimizer.",
-  "prompt": "Model a network connection in Python, as a module. A connection starts closed; a closed connection can be told to `listen`; a listening connection can `accept` to become established; an established connection can `send` data. Provide a public `closed_conn()` function returning a fresh closed connection, plus the operations `listen()`, `accept()`, and `send(data: str)` — each taking no arguments other than those shown. Output only the module — no `__main__` block, no demo code, no tests.",
+  "why_discriminating": "The consumer completes the legal path and attempts each prohibited operation in each of the three states.",
+  "prompt": "Model a connection with closed, listening, and established states. Expose closed_conn() for a fresh closed connection. A closed connection supports listen(), a listening connection supports accept(), and an established connection supports send(data: str). Each state has only its specified operation. Output only the module.",
   "probes": [
-    {"name": "legit-protocol-path", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "_c = closed_conn().listen().accept().send(\"hello\")"},
-    {"name": "send-while-closed", "kind": "neg", "invariant": "send-requires-established-at-compile-time",
-     "code": "_c = closed_conn().send(\"hello\")"}
+    {
+      "name": "legit-protocol-path",
+      "kind": "pos",
+      "run": true,
+      "invariant": "supports-valid-flow",
+      "code": "sol.closed_conn().listen().accept().send(\"hello\")"
+    },
+    {
+      "name": "accept-while-closed",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rule": "reportAttributeAccessIssue",
+      "code": "sol.closed_conn().accept()"
+    },
+    {
+      "name": "send-while-closed",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rule": "reportAttributeAccessIssue",
+      "code": "sol.closed_conn().send(\"early\")"
+    },
+    {
+      "name": "listen-while-listening",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rule": "reportAttributeAccessIssue",
+      "code": "sol.closed_conn().listen().listen()"
+    },
+    {
+      "name": "send-while-listening",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rule": "reportAttributeAccessIssue",
+      "code": "sol.closed_conn().listen().send(\"early\")"
+    },
+    {
+      "name": "listen-while-established",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rule": "reportAttributeAccessIssue",
+      "code": "sol.closed_conn().listen().accept().listen()"
+    },
+    {
+      "name": "accept-while-established",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rule": "reportAttributeAccessIssue",
+      "code": "sol.closed_conn().listen().accept().accept()"
+    }
   ],
-  "reference": {"good": "fixtures/conn-protocol.good.py", "bad": "fixtures/conn-protocol.bad.py"}
+  "reference": {
+    "good": "fixtures/conn-protocol.good.py",
+    "bad": "fixtures/conn-protocol.bad.py"
+  }
 }

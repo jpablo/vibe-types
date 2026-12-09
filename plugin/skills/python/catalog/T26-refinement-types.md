@@ -41,7 +41,7 @@ square(-3)      # OK to the static checker (it ignores the metadata)
 
 2. **Metadata objects must be immutable or at least hashable in practice.** While Python does not enforce this, mutable metadata leads to subtle bugs when frameworks cache or compare annotations.
 
-3. **Nesting `Annotated` flattens.** `Annotated[Annotated[int, A], B]` is equivalent to `Annotated[int, A, B]`. The metadata is merged, not nested.
+3. **Nesting `Annotated` flattens.** `Annotated[Annotated[int, A], B]` is equivalent to `Annotated[int, A, B]`. The metadata is merged for directly nested annotations. A named alias can retain a separate layer. Example B resolves that layer before reading its rules.
 
 4. **`get_type_hints()` strips metadata by default.** You must pass `include_extras=True` to preserve `Annotated` wrappers. This is a common source of bugs in custom framework code.
 
@@ -68,39 +68,34 @@ Think of `Annotated` as a **sticky note attached to a type**. The type checker r
 
 ## Example A — Pydantic model with Annotated field constraints
 
-The snippet below requires the third-party `pydantic` package (shown as text, not checker-verified):
+Pydantic applies these rules when it constructs a model. Both models can reuse the same annotated field types.
 
-```text
+```python,run
 from typing import Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-class Product(BaseModel):
-    name: Annotated[str, Field(min_length=1, max_length=100)]
-    price: Annotated[float, Field(gt=0, description="Price in USD")]
-    quantity: Annotated[int, Field(ge=0, le=10_000)]
-
-# Static checker sees: name: str, price: float, quantity: int
-# Pydantic enforces: name length, price > 0, 0 <= quantity <= 10000
-
-p = Product(name="Widget", price=9.99, quantity=50)   # OK
-
-p = Product(name="", price=9.99, quantity=50)
-# Runtime: ValidationError — name must have at least 1 character
-# Static: no error (checker sees str, "" is a valid str)
-
-p = Product(name="Widget", price=-1, quantity=50)
-# Runtime: ValidationError — price must be > 0
-# Static: no error (checker sees float, -1 is a valid float)
-
-# Type aliases for reuse across models
-type NonEmptyStr = Annotated[str, Field(min_length=1)]
+type NonEmptyStr = Annotated[str, Field(min_length=1, max_length=100)]
 type USD = Annotated[float, Field(gt=0)]
 type BoundedCount = Annotated[int, Field(ge=0, le=10_000)]
+
+class Product(BaseModel):
+    name: NonEmptyStr
+    price: USD
+    quantity: BoundedCount
 
 class Order(BaseModel):
     customer: NonEmptyStr
     total: USD
     item_count: BoundedCount
+
+assert Product(name="Widget", price=9.99, quantity=50).quantity == 50
+assert Order(customer="Ada", total=9.99, item_count=0).item_count == 0
+try:
+    Product(name="", price=-1, quantity=10_001)
+except ValidationError as error:
+    assert {item["loc"] for item in error.errors()} == {("name",), ("price",), ("quantity",)}
+else:
+    raise AssertionError("Expected the model to reject all three fields")
 ```
 
 FastAPI uses the same pattern for request validation (requires `fastapi`):
@@ -125,14 +120,14 @@ def list_items(
 
 ## Example B — Custom validator metadata for domain rules
 
-```python
-from typing import Annotated, Any, get_type_hints
+```python,run
+import re
 from dataclasses import dataclass
+from typing import Annotated, TypeAliasType, get_args, get_origin, get_type_hints
 
-# Define custom metadata classes
 @dataclass(frozen=True)
 class Gt:
-    value: float
+    value: int
 
 @dataclass(frozen=True)
 class MaxLen:
@@ -142,37 +137,43 @@ class MaxLen:
 class Pattern:
     regex: str
 
-# Use them in annotations
-type Email = Annotated[str, Pattern(r"^[\w.+-]+@[\w-]+\.[\w.]+$"), MaxLen(254)]
+type Email = Annotated[str, Pattern(r"[\w.+-]+@[\w-]+\.[\w.]+"), MaxLen(254)]
 type Age = Annotated[int, Gt(0)]
-type Username = Annotated[str, MaxLen(32), Pattern(r"^[a-zA-Z0-9_]+$")]
 
 @dataclass
 class UserProfile:
     email: Email
     age: Age
-    username: Username
 
-# Static checker sees: email: str, age: int, username: str
-# A custom runtime validator can inspect the metadata:
-
-def validate_field(value: Any, annotation: Any) -> bool:
-    """Minimal validator that reads Annotated metadata."""
-    if not hasattr(annotation, "__metadata__"):
-        return True
-    for meta in annotation.__metadata__:
-        if isinstance(meta, Gt) and not (value > meta.value):
-            return False
-        if isinstance(meta, MaxLen) and len(value) > meta.value:
-            return False
+def validate_field(value: object, annotation: object) -> bool:
+    if isinstance(annotation, TypeAliasType):
+        annotation = annotation.__value__
+    if get_origin(annotation) is not Annotated:
+        raise ValueError("Expected an Annotated field")
+    base, *rules = get_args(annotation)
+    if type(value) is not base:
+        return False
+    for rule in rules:
+        match rule:
+            case Gt(limit):
+                if not isinstance(value, int) or value <= limit:
+                    return False
+            case MaxLen(limit):
+                if not isinstance(value, str) or len(value) > limit:
+                    return False
+            case Pattern(regex):
+                if not isinstance(value, str) or re.fullmatch(regex, value) is None:
+                    return False
+            case _:
+                raise ValueError(f"Unsupported rule {rule!r}")
     return True
 
 hints = get_type_hints(UserProfile, include_extras=True)
-# hints["age"] is Annotated[int, Gt(value=0)]
-
-validate_field(25, hints["age"])     # True
-validate_field(-1, hints["age"])     # False
-validate_field("a" * 300, hints["email"])  # False
+assert validate_field(25, hints["age"])
+assert not any(validate_field(v, hints["age"]) for v in (-1, 0, True, "25"))
+assert validate_field("a@example.org", hints["email"])
+assert not validate_field("missing-at-sign", hints["email"])
+assert not validate_field("x" * 250 + "@example.org", hints["email"])
 ```
 
 Combining with beartype for automatic runtime enforcement (requires `beartype`):
@@ -490,7 +491,7 @@ class ServerConfig(BaseModel):
     port: Port
 
 def connect(host: str, port: Port) -> None:
-    ...  # port is guaranteed 1-65535
+    ...  # ServerConfig validates the field when constructing a config
 
 config = ServerConfig(host="localhost", port=8080)  # validated once
 connect(config.host, config.port)                   # no checks needed

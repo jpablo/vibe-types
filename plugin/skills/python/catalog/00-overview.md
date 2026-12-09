@@ -31,35 +31,14 @@ Every catalog document follows this template:
 
 ## Beginner Reading Guidance
 
-- **Start with basic annotations:** pick [catalog/01](T13-null-safety.md) and read sections 1--3 to see how types constrain code.
+- **Start with basic annotations:** pick [T13](T13-null-safety.md) and read sections 1--3 to see how types constrain code.
 - **Pair with a practical example:** run `mypy` or `pyright` on the minimal snippets to see real error messages.
-- **Use cross-references as study links:** when one feature links to another (`[-> catalog/06]`, `[-> UC-05]`), treat them as "learn next" targets rather than reading the whole catalog in order.
+- **Use cross-references as study links:** when one feature links to another (`[T06]`, `[-> UC-05]`), treat them as "learn next" targets rather than reading the whole catalog in order.
 - **Compare checker behavior:** when "Gotchas" mentions checker differences, try the snippet in both mypy and pyright to build intuition for where they diverge.
 
-## Numbering
+## Complete index
 
-Catalog documents are numbered `01` through `20` for stable cross-referencing:
-
-- `T13-null-safety.md`
-- `T02-union-intersection.md`
-- `T31-record-types.md`
-- `T03-newtypes-opaque.md`
-- `T01-algebraic-data-types.md`
-- `T06-derivation.md`
-- `T04-generics-bounds.md`
-- `T45-paramspec-variadic.md`
-- `T07-structural-typing.md`
-- `T05-type-classes.md`
-- `T22-callable-typing.md`
-- `T32-immutability-markers.md`
-- `T14-type-narrowing.md`
-- `T34-never-bottom.md`
-- `T26-refinement-types.md`
-- `T33-self-type.md`
-- `T23-type-aliases.md`
-- `T08-variance-subtyping.md`
-- `T46-kwargs-typing.md`
-- `T47-gradual-typing.md`
+The [Python guide index](../README.md#part-i-feature-catalog) lists all techniques by stable ID.
 
 ## Snippet Style
 

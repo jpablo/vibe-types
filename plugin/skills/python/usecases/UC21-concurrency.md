@@ -8,9 +8,9 @@ Asynchronous functions and coroutines must be annotated with the correct return 
 
 | Feature | Role | Link |
 |---|---|---|
-| Effect tracking | `async def` marks a function as a coroutine; checker enforces `await` usage | [-> catalog/12](../catalog/T12-effect-tracking.md) |
-| Generics / TypeVar | Parameterize async utilities over return types | [-> catalog/04](../catalog/T04-generics-bounds.md) |
-| Callable typing | Type async callbacks and higher-order async functions | [-> catalog/11](../catalog/T22-callable-typing.md) |
+| Effect tracking | `async def` marks a function as a coroutine; checker enforces `await` usage | [T12](../catalog/T12-effect-tracking.md) |
+| Generics / TypeVar | Parameterize async utilities over return types | [T04](../catalog/T04-generics-bounds.md) |
+| Callable typing | Type async callbacks and higher-order async functions | [T22](../catalog/T22-callable-typing.md) |
 
 ## Patterns
 
@@ -97,6 +97,49 @@ async def main() -> None:
         print(n)  # 0, 1, 2, 3, 4
 ```
 
+### E — Own concurrent tasks through failure
+
+`asyncio.TaskGroup` cancels its remaining tasks on a child failure and waits for their cleanup before it raises an exception group. With ordinary `gather`, the caller must manage a sibling that is still running after another task fails. The events make the order observable without a timer.
+
+```python,run
+import asyncio
+
+async def compare(grouped: bool) -> None:
+    started, cleaned = asyncio.Event(), asyncio.Event()
+
+    async def sibling() -> None:
+        try:
+            started.set()
+            await asyncio.Event().wait()
+        finally:
+            cleaned.set()
+
+    async def fail() -> None:
+        await started.wait()
+        raise ValueError("job failed")
+
+    if grouped:
+        try:
+            async with asyncio.TaskGroup() as group:
+                group.create_task(sibling())
+                group.create_task(fail())
+        except* ValueError:
+            assert cleaned.is_set()
+    else:
+        task = asyncio.create_task(sibling())
+        try:
+            await asyncio.gather(task, fail())
+        except ValueError:
+            assert not task.done() and not cleaned.is_set()
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+    assert cleaned.is_set()
+
+asyncio.run(compare(grouped=True))
+asyncio.run(compare(grouped=False))
+```
+
 ## Tradeoffs
 
 | Approach | Strength | Weakness |
@@ -142,7 +185,7 @@ async def process_order(order_id: str) -> None:
 
 # ✅ Fix: await or schedule
 async def process_order_fixed(order_id: str) -> None:
-    await notify("alice@example.com")  # or asyncio.create_task(notify(...))
+    await notify("alice@example.com")  # The caller waits for completion.
 ```
 
 ### B — Awaiting in loops instead of batching
@@ -196,8 +239,7 @@ async def load_file(path: str) -> bytes:
 
 ### D — Overusing Callable type erasure
 
-Loose `Callable` types lose async guarantees: a plain `Callable[[], str]`
-silently accepts an async function, whose real return type is a coroutine.
+A callback annotated as returning a string must return a string immediately. Pyright rejects an async function here because calling it returns a coroutine.
 
 ```python
 # expect-error
@@ -206,14 +248,14 @@ from typing import TypeVar
 
 T = TypeVar("T")
 
-# ❌ Antipattern: a sync Callable signature accepts an async function
+# A synchronous hook requires an immediate result.
 def run_hook(hook: Callable[[], str]) -> str:
     return hook()
 
 async def my_async_hook() -> str:
     return "done"
 
-result = run_hook(my_async_hook)  # error: async fn returns Coroutine[Any, Any, str], not str
+result = run_hook(my_async_hook)  # error[reportArgumentType]: the callback returns a coroutine
 
 # ✅ Fix: separate sync/async hooks
 def run_sync_hook(hook: Callable[[], T]) -> T:

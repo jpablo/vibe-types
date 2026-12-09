@@ -8,10 +8,10 @@ Only valid domain states are representable in the type system; invalid combinati
 
 | Feature | Role | Link |
 |---|---|---|
-| Basic annotations | Declare parameter and return types so mismatches are caught | [-> catalog/01](../catalog/T13-null-safety.md) |
-| Union / Literal | Restrict values to a closed set of alternatives | [-> catalog/02](../catalog/T02-union-intersection.md) |
-| NewType | Create distinct types over the same underlying representation | [-> catalog/04](../catalog/T03-newtypes-opaque.md) |
-| Enums | Define closed, named state sets with exhaustive matching | [-> catalog/05](../catalog/T01-algebraic-data-types.md) |
+| Basic annotations | Declare parameter and return types so mismatches are caught | [T13](../catalog/T13-null-safety.md) |
+| Union / Literal | Restrict values to a closed set of alternatives | [T02](../catalog/T02-union-intersection.md) |
+| NewType | Create distinct types over the same underlying representation | [T03](../catalog/T03-newtypes-opaque.md) |
+| Enums | Define closed, named state sets with exhaustive matching | [T01](../catalog/T01-algebraic-data-types.md) |
 
 ## Patterns
 
@@ -104,7 +104,7 @@ def describe(s: OrderStatus) -> str:
 
 Instead of checking a condition and discarding the proof, return a refined type that carries the guarantee. A parser is a function from less-structured input to more-structured output.
 
-```python
+```python,run
 from dataclasses import dataclass
 from typing import Self
 
@@ -117,24 +117,36 @@ def validate_non_empty(items: list[str]) -> None:
 @dataclass(frozen=True)
 class NonEmptyList[T]:
     head: T
-    tail: list[T]
+    tail: tuple[T, ...]
 
     @classmethod
     def parse(cls, items: list[T]) -> Self | None:
         if not items:
             return None
-        return cls(head=items[0], tail=items[1:])
+        return cls(head=items[0], tail=tuple(items[1:]))
+
+values = ["first", "second"]
+snapshot = NonEmptyList[str].parse(values)
+values.clear()
+assert snapshot is not None and snapshot.tail == ("second",)
 
 # Smart constructor for a domain primitive
 @dataclass(frozen=True)
 class PortNumber:
     _value: int
 
+    def __post_init__(self) -> None:
+        if type(self._value) is not int or not 1 <= self._value <= 65535:
+            raise ValueError("Expected an integer port from 1 to 65535")
+
     @classmethod
-    def parse(cls, n: int) -> Self | None:
-        if 0 < n < 65536:
+    def parse(cls, n: object) -> Self | None:
+        if not isinstance(n, int):
+            return None
+        try:
             return cls(n)
-        return None
+        except ValueError:
+            return None
 
     @property
     def value(self) -> int:
@@ -149,11 +161,77 @@ match PortNumber.parse(8080):
         connect(p)
     case None:
         print("invalid port")
+
+assert PortNumber.parse(True) is None and PortNumber.parse(-1) is None
+assert PortNumber.parse(65535) == PortNumber(65535)
+for invalid in (True, -1, 65536):
+    try:
+        PortNumber(invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(invalid)
 ```
 
 **Key insight:** functions returning `None` or raising after checks are validation — they discard the information. Functions returning a refined type (`T | None`, a wrapper class) are parsing — they preserve it. Prefer parsing.
 
 See: [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/)
+
+### Parse a job message
+
+A decoded JSON value can have any shape. Match the tag and each required field. Copy the validated scalar values into frozen records so later writes through the input dictionary cannot change the result. The caller handles both message variants and the parse error.
+
+```python,run
+import json
+from dataclasses import dataclass
+
+@dataclass(frozen=True, slots=True)
+class Queued:
+    job_id: str
+    attempts: int
+
+@dataclass(frozen=True, slots=True)
+class Done:
+    job_id: str
+    output: str
+
+@dataclass(frozen=True, slots=True)
+class Invalid:
+    reason: str
+
+type Message = Queued | Done | Invalid
+
+def parse_message(raw: object) -> Message:
+    match raw:
+        case {"kind": "queued", "id": str(job_id), "attempts": int(n)} if type(n) is int and n > 0:
+            return Queued(job_id, n)
+        case {"kind": "done", "id": str(job_id), "output": str(output)}:
+            return Done(job_id, output)
+        case _:
+            return Invalid("Invalid job fields")
+
+def decode(text: str) -> Message:
+    try:
+        raw: object = json.loads(text)
+    except (ValueError, RecursionError):
+        return Invalid("Invalid JSON")
+    return parse_message(raw)
+
+def describe(message: Message) -> str:
+    match message:
+        case Queued(job_id, attempts): return f"{job_id}: attempt {attempts}"
+        case Done(job_id, output): return f"{job_id}: {output}"
+        case Invalid(reason): return reason
+
+raw: dict[str, object] = {"kind": "queued", "id": "A", "attempts": 2, "extra": []}
+message = parse_message(raw)
+raw["id"] = 7
+assert message == Queued("A", 2) and describe(message) == "A: attempt 2"
+assert decode('{"kind":"done","id":"B","output":""}') == Done("B", "")
+for text in ("{", "null", "[]", '{}', '{"kind":"queued","id":"A","attempts":true}',
+             '{"kind":"queued","id":"A","attempts":0}', '{"kind":"done","id":"A","output":1}'):
+    assert isinstance(decode(text), Invalid)
+```
 
 ### Untyped Python comparison
 
@@ -339,10 +417,17 @@ from dataclasses import dataclass
 class Email:
     _value: str
 
+    def __post_init__(self) -> None:
+        import re
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", self._value):
+            raise ValueError("Invalid email address")
+
     @classmethod
     def parse(cls, raw: str) -> "Email | None":
-        import re
-        return cls(raw.strip().lower()) if re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", raw) else None
+        try:
+            return cls(raw.strip().lower())
+        except ValueError:
+            return None
 ```
 
 ### Antipattern 3 — Overusing enums for simple cases
@@ -434,15 +519,22 @@ def bind(host: str, port: int) -> None:
 class Port:
     _value: int
 
+    def __post_init__(self) -> None:
+        if type(self._value) is not int or not 1 <= self._value <= 65535:
+            raise ValueError("Expected an integer port from 1 to 65535")
+
     @property
     def value(self) -> int:
         return self._value
 
     @classmethod
-    def parse(cls, n: int) -> "Port | None":
-        if not (1 <= n <= 65535):
+    def parse(cls, n: object) -> "Port | None":
+        if not isinstance(n, int):
             return None
-        return cls(n)
+        try:
+            return cls(n)
+        except ValueError:
+            return None
 
 def connect_safe(host: str, port: Port) -> None:
     print(f"Connecting to {host}:{port.value}")  # always valid
@@ -470,14 +562,21 @@ ok = is_valid_email("test")  # ❌ bool carries no type info
 class EmailAddress:
     _value: str
 
+    def __post_init__(self) -> None:
+        import re
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", self._value):
+            raise ValueError("Invalid email address")
+
     @property
     def value(self) -> str:
         return self._value
 
     @classmethod
     def parse(cls, s: str) -> "EmailAddress | None":
-        import re
-        return cls(s.strip().lower()) if re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", s) else None
+        try:
+            return cls(s.strip().lower())
+        except ValueError:
+            return None
 
 
 def send(to: EmailAddress) -> None:

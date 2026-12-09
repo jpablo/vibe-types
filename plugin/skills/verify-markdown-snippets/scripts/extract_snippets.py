@@ -48,7 +48,7 @@ FENCE_OPEN = re.compile(r"^(?P<indent> {0,3})(?P<fence>`{3,}|~{3,})(?P<info>.*)$
 EXPECT_ERROR_KEYWORD = re.compile(r"(?:#|--)\s*expect-error\b", re.IGNORECASE)
 
 # Matches inline error-indicator comments. Captures an error description
-# composed of an optional rustc error code (E####) and an optional message.
+# composed of an optional rustc error code or Pyright rule and an optional message.
 # Covers patterns seen in the corpus across Python, Rust, and TS snippets:
 #   code  # error: description
 #   code  # type error: description
@@ -63,7 +63,7 @@ EXPECTED_ERROR = re.compile(
         \s*
         (?:type\s+)?
         (?:error|TypeError)
-        (?:\[(?P<code>[A-Za-z]\d+)\])?         # optional [E0515]
+        (?:\[(?P<code>[A-Za-z]\d+|report[A-Za-z]+)\])?         # optional [E0515]
         (?:\s*:\s*(?P<msg>.+))?                # optional : description
         \s*$
     """,
@@ -128,14 +128,16 @@ def _extract_expected_errors(body_lines: list[str]) -> list[dict]:
             continue
         code = m.group("code")
         msg = (m.group("msg") or "").strip()
-        # Require either a rustc code or a description — bare "// error" with
+        # Require either a diagnostic code or a description — bare "// error" with
         # nothing else is too ambiguous to act on.
         if not code and not msg:
             continue
+        if code and re.fullmatch(r"[A-Za-z]\d+", code):
+            code = code.upper()
         if code and msg:
-            comment = f"[{code.upper()}] {msg}"
+            comment = f"[{code}] {msg}"
         elif code:
-            comment = f"[{code.upper()}]"
+            comment = f"[{code}]"
         else:
             comment = msg
         errors.append({"line": i + 1, "comment": comment})

@@ -11,11 +11,11 @@ passed through other functions.
 
 | Feature | Role | Link |
 |---|---|---|
-| Generics (`TypeVar`) | Preserve a concrete type through a generic wrapper | [-> catalog/07](../catalog/T04-generics-bounds.md) |
-| `ParamSpec` | Capture and forward an entire parameter signature | [-> catalog/08](../catalog/T45-paramspec-variadic.md) |
-| Protocol `__call__` | Describe complex callable shapes structurally | [-> catalog/09](../catalog/T07-structural-typing.md) |
-| `Callable` / `@overload` | Annotate simple callbacks and multi-signature APIs | [-> catalog/11](../catalog/T22-callable-typing.md) |
-| `Self` | Return the same type from fluent/chained methods | [-> catalog/16](../catalog/T33-self-type.md) |
+| Generics (`TypeVar`) | Preserve a concrete type through a generic wrapper | [T04](../catalog/T04-generics-bounds.md) |
+| `ParamSpec` | Capture and forward an entire parameter signature | [T45](../catalog/T45-paramspec-variadic.md) |
+| Protocol `__call__` | Describe complex callable shapes structurally | [T07](../catalog/T07-structural-typing.md) |
+| `Callable` / `@overload` | Annotate simple callbacks and multi-signature APIs | [T22](../catalog/T22-callable-typing.md) |
+| `Self` | Return the same type from fluent/chained methods | [T33](../catalog/T33-self-type.md) |
 
 ## Patterns
 

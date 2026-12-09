@@ -48,8 +48,9 @@ def add(a: int, b: int) -> int:
 ### B — `reveal_type()` for debugging inferred types
 
 `reveal_type()` is a special form that the checker interprets at check time.
-It prints the inferred type without affecting runtime behavior (Python 3.11+
-has a built-in `reveal_type`; earlier versions need the checker's built-in).
+Import it from typing on Python 3.11 or later. At runtime it returns the same
+object and writes its runtime type to standard error. The checker reports its
+static type during analysis.
 
 ```python
 from typing import reveal_type
@@ -69,22 +70,15 @@ if result is not None:
     reveal_type(result) # "bytes" — narrowed
 ```
 
-### C — Targeted `type: ignore` for false positives
+### C — Suppress one diagnostic
 
-When the checker flags code you know is correct, suppress the specific error
-with `type: ignore[error-code]`. Always use the error code to document *why*.
+For mypy, use the mypy error code, such as `# type: ignore[operator]`. For Pyright, use `# pyright: ignore[reportOptionalOperand]`. Pyright treats a `# type: ignore[...]` comment as a line-wide suppression when type-ignore comments are enabled.
 
-**`type: ignore[code]` — suppress one specific error.** Dynamic libraries
-loaded via `ctypes` expose attributes the checker cannot see. Suppress the
-single error with its code; any *other* error on the line is still reported.
+The Pyright-specific comment below leaves the return-type error visible.
 
-```python
-import ctypes
-
-libc = ctypes.CDLL("libc.so.6")
-
-# Suppress only this error code; any *other* error on the line is still reported:
-n: int = libc.printf          # type: ignore[reportAttributeAccessIssue]
+```python,compile_fail
+def label(n: int | None) -> str:
+    return n + 1  # pyright: ignore[reportOptionalOperand]  # error[reportReturnType]: expected str
 ```
 
 **`cast` — the typed escape hatch.** When you know a value's real type but the
@@ -103,15 +97,13 @@ s: str = cast(str, raw)           # OK — cast is the typed escape hatch
 s2: str = raw                     # error: "object" is not assignable to "str"
 ```
 
-### D — `assert_never` for exhaustiveness at check time
+### D — Exhaustiveness at check time
 
-`assert_never` makes the checker verify that a `match` or `if/elif` chain
-handles all variants. Adding a new variant without updating the handler
-becomes a check-time error.
+Enable Pyright's `reportMatchNotExhaustive` to catch an omitted case. A
+complete match also passes the repository's `reportUnreachable` check.
 
 ```python
-# expect-error
-from typing import assert_never, Literal
+from typing import Literal
 
 type Direction = Literal["north", "south", "east", "west"]
 
@@ -121,8 +113,6 @@ def move(d: Direction) -> tuple[int, int]:
         case "south": return (0, -1)
         case "east":  return (1, 0)
         case "west":  return (-1, 0)
-        case _ as unreachable:
-            assert_never(unreachable)  # error if any case is missing
 ```
 
 ## Tradeoffs
@@ -130,7 +120,7 @@ def move(d: Direction) -> tuple[int, int]:
 | Tool | Strength | Weakness |
 |---|---|---|
 | **`--strict` mode** | Catches implicit `Any`, missing annotations, untyped defs | Noisy on legacy code; requires gradual migration |
-| **`reveal_type()`** | Zero-cost debugging of inferred types | Clutters code if left in; some linters warn |
+| **`reveal_type()`** | Shows the inferred static type | Clutters code if left in; some linters warn |
 | **`type: ignore`** | Unblocks genuine false positives | Suppresses real errors if overused; hides rot |
 | **`assert_never`** | Guarantees exhaustiveness at check time | Requires explicit unreachable branch; slight boilerplate |
 
@@ -138,8 +128,8 @@ def move(d: Direction) -> tuple[int, int]:
 
 - **Enable `--strict` mode** from day one on new projects. For legacy code, enable incrementally with per-module overrides.
 - **Use `reveal_type()`** during development to verify the checker sees what you expect. Remove before committing.
-- **Use `type: ignore[code]`** only for confirmed false positives. Always include the error code so reviewers understand the suppression.
-- **Use `assert_never`** in every `match` statement over unions and `Literal` types to make adding new variants a check-time task rather than a runtime bug hunt.
+- Use the checker's own rule name and suppression syntax for a confirmed false positive.
+- Use explicit cases for closed unions. See the [exhaustiveness examples](UC03-exhaustiveness.md).
 
 ## Source anchors
 

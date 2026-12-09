@@ -402,12 +402,12 @@ class Handler(ABC):
     def handle(self, event: dict[str, object]) -> None: ...
 
     @abstractmethod
-    def cleanup(self) -> None: ...  # required
+    def cleanup(self) -> None: ...  # error[reportRedeclaration]: replaced by the second declaration
 
-    def cleanup(self) -> None: ...  # ERROR: cannot redefine
+    def cleanup(self) -> None: ...
 
 # If you want optional behavior:
-class Handler(ABC):
+class OptionalCleanupHandler(ABC):
     @abstractmethod
     def handle(self, event: dict[str, object]) -> None: ...
 

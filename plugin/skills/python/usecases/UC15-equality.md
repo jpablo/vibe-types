@@ -8,9 +8,9 @@ Equality comparison is opt-in through `__eq__`. By default, objects compare by i
 
 | Feature | Role | Link |
 |---|---|---|
-| Derivation / dataclass | Auto-generate `__eq__` based on fields | [-> catalog/06](../catalog/T06-derivation.md) |
-| Equality safety | Checker rejects cross-type `==` unless `__eq__` accepts the operand | [-> catalog/20](../catalog/T20-equality-safety.md) |
-| Protocol | Define structural contracts for comparable types | [-> catalog/07](../catalog/T07-structural-typing.md) |
+| Derivation / dataclass | Auto-generate `__eq__` based on fields | [T06](../catalog/T06-derivation.md) |
+| Equality safety | Checker rejects cross-type `==` unless `__eq__` accepts the operand | [T20](../catalog/T20-equality-safety.md) |
+| Protocol | Define structural contracts for comparable types | [T07](../catalog/T07-structural-typing.md) |
 
 ## Patterns
 
@@ -118,21 +118,21 @@ User("alice") == "alice"         # False — no error, just wrong
 |---|---|---|
 | **dataclass(eq=True)** | Zero boilerplate; structural equality from fields | Compares all fields — cannot exclude computed or internal fields without `field(compare=False)` |
 | **Custom __eq__** | Full control over comparison semantics | Must maintain `__hash__` consistency manually; easy to forget `NotImplemented` return |
-| **Frozen dataclass** | Equality + hashability in one declaration | All fields immutable; no partial freezing |
+| **Frozen dataclass** | Value equality and a generated hash | Included hash fields must be hashable. Freezing protects field bindings |
 | **Protocol** | Structural requirement for comparability | Only checked statically; no runtime enforcement of comparison semantics |
 
 ## When to use which feature
 
 - **Use `dataclass(eq=True)`** (the default) for value types where all fields determine equality — coordinates, configuration records, DTOs.
 - **Use custom `__eq__`** when comparison logic differs from field-by-field equality — case-insensitive strings, approximate floats, semantic versioning.
-- **Use `frozen=True`** when instances must be hashable (dict keys, set members) and immutable.
+- **Use `frozen=True`** with hashable fields for value-based dictionary keys and set members.
 - **Use `field(compare=False)`** to exclude specific fields from the generated `__eq__` — timestamps, caches, internal counters.
 
 ## When to Use
 
 - **Value objects with full-field equality**: Use `dataclass(eq=True)` when all fields determine equality — coordinates, configuration records, DTOs
 - **Semantic equality**: Use custom `__eq__` when comparison logic differs from field-by-field equality — case-insensitive strings, approximate floats, semantic versioning
-- **Hashable value types**: Use `frozen=True` when instances must be hashable (dict keys, set members) and immutable
+- **Hashable value types**: Use `frozen=True` with hashable fields for value-based dictionary keys and set members
 - **Partial field comparison**: Use `field(compare=False)` to exclude specific fields from the generated `__eq__` — timestamps, caches, internal counters
 - **Structural typing**: Use `Protocol` when defining a contract for comparable types across different implementations
 ## When Not to Use

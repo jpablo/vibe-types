@@ -10,12 +10,12 @@ missing-key errors and type mismatches that surface only at runtime.
 
 | Feature | Role | Link |
 |---|---|---|
-| `TypedDict` (Required/NotRequired) | Dict-shaped config with per-key optionality | [-> catalog/03](../catalog/T31-record-types.md) |
-| Dataclasses with defaults | Struct-like config with default values and `KW_ONLY` | [-> catalog/06](../catalog/T06-derivation.md) |
-| `@overload` | Multiple constructor signatures for config factories | [-> catalog/11](../catalog/T22-callable-typing.md) |
-| `Annotated` | Carry validation metadata alongside types | [-> catalog/15](../catalog/T26-refinement-types.md) |
-| `Self` | Fluent builder methods that return the same type | [-> catalog/16](../catalog/T33-self-type.md) |
-| `Unpack` | Typed `**kwargs` for config-passing functions | [-> catalog/19](../catalog/T46-kwargs-typing.md) |
+| `TypedDict` (Required/NotRequired) | Dict-shaped config with per-key optionality | [T31](../catalog/T31-record-types.md) |
+| Dataclasses with defaults | Struct-like config with default values and `KW_ONLY` | [T06](../catalog/T06-derivation.md) |
+| `@overload` | Multiple constructor signatures for config factories | [T22](../catalog/T22-callable-typing.md) |
+| `Annotated` | Carry validation metadata alongside types | [T26](../catalog/T26-refinement-types.md) |
+| `Self` | Fluent builder methods that return the same type | [T33](../catalog/T33-self-type.md) |
+| `Unpack` | Typed `**kwargs` for config-passing functions | [T46](../catalog/T46-kwargs-typing.md) |
 
 ## Patterns
 
@@ -51,12 +51,12 @@ connect({                                     # error: dict not assignable to DB
     "username": "admin",
 })
 
-connect({                                     # error: dict not assignable to DBConfig — "timeout" not a valid key
+connect({
     "host": "localhost",
     "port": 5432,
     "username": "admin",
     "password": "secret",
-    "timeout": 30,
+    "timeout": 30,  # error[reportArgumentType]: DBConfig has no timeout key
 })
 ```
 

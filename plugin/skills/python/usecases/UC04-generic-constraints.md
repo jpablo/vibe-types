@@ -8,10 +8,10 @@ Generic functions and classes accept only types satisfying declared bounds. A `T
 
 | Feature | Role | Link |
 |---|---|---|
-| Generics / TypeVar | Parameterize functions and classes over types | [-> catalog/07](../catalog/T04-generics-bounds.md) |
-| Protocol | Define structural bounds that generics can require | [-> catalog/09](../catalog/T07-structural-typing.md) |
-| ABC | Define nominal bounds through abstract base classes | [-> catalog/10](../catalog/T05-type-classes.md) |
-| Variance | Control subtype relationships for generic containers | [-> catalog/18](../catalog/T08-variance-subtyping.md) |
+| Generics / TypeVar | Parameterize functions and classes over types | [T04](../catalog/T04-generics-bounds.md) |
+| Protocol | Define structural bounds that generics can require | [T07](../catalog/T07-structural-typing.md) |
+| ABC | Define nominal bounds through abstract base classes | [T05](../catalog/T05-type-classes.md) |
+| Variance | Control subtype relationships for generic containers | [T08](../catalog/T08-variance-subtyping.md) |
 
 ## Patterns
 

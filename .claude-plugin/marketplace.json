@@ -11,7 +11,7 @@
       "name": "vibe-types",
       "source": "./plugin",
       "description": "Core type-safety tenets for any language and skill indexes for Python, Rust, Scala 3, Lean 4, and TypeScript.",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "keywords": ["python", "rust", "scala3", "lean", "typescript", "types", "typing", "type-safety"]
     }
   ]

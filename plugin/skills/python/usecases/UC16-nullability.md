@@ -8,9 +8,9 @@
 
 | Feature | Role | Link |
 |---|---|---|
-| Null safety / Optional | `T \| None` distinguishes nullable from non-nullable types | [-> catalog/13](../catalog/T13-null-safety.md) |
-| Type narrowing | `isinstance`, `is not None`, and `assert` narrow `T \| None` to `T` | [-> catalog/14](../catalog/T14-type-narrowing.md) |
-| Union types | `T \| None` is sugar for `Union[T, None]` | [-> catalog/02](../catalog/T02-union-intersection.md) |
+| Null safety / Optional | `T \| None` distinguishes nullable from non-nullable types | [T13](../catalog/T13-null-safety.md) |
+| Type narrowing | `isinstance`, `is not None`, and `assert` narrow `T \| None` to `T` | [T14](../catalog/T14-type-narrowing.md) |
+| Union types | `T \| None` is sugar for `Union[T, None]` | [T02](../catalog/T02-union-intersection.md) |
 
 ## Patterns
 

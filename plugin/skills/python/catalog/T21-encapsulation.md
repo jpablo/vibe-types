@@ -6,11 +6,11 @@
 
 Python has no access modifiers (`private`, `protected`, `public`). Encapsulation is achieved through **conventions** and **tooling**, not language enforcement. A single leading underscore (`_name`) signals "internal — do not use from outside." Double leading underscores (`__name`) trigger **name mangling**, rewriting the attribute to `_ClassName__name` to avoid accidental collisions in subclasses. `__all__` controls what `from module import *` exports. `@property` provides controlled attribute access with getter/setter/deleter methods.
 
-None of these mechanisms are enforced by the Python runtime — you can always access `obj._private` or even `obj._ClassName__mangled`. However, **pyright** respects the leading underscore convention and reports access to `_`-prefixed members from outside the owning class or module as errors (with `reportPrivateUsage`). This makes the convention a soft type-system boundary.
+A single leading underscore marks a member as internal. Python permits direct access to that member. Pyright can report external use with `reportPrivateUsage`.
 
 ## What constraint it enforces
 
-**The single-underscore convention marks members as internal. pyright reports external access to `_`-prefixed names as errors. `__all__` controls star-import visibility. `@property` prevents direct attribute mutation. None of these are enforced at runtime — they are social contracts backed by optional tooling.**
+A getter-only property rejects assignment at runtime. The runtime uses `__all__` to select names for a star import. Explicit imports can still name an internal member. Double leading underscores trigger name mangling during class definition.
 
 ## Minimal snippet
 

@@ -21,6 +21,18 @@ needs `scala-cli`, Lean needs `elan`/`lake`):
 
 The Rust division task also runs a positive probe that checks returned values. It accepts `Option` or `Result`, checks signed overflow and division by zero, and retains the compile-fail probe for using an unhandled result. The evaluator builds the value probe for the pinned `wasm32-unknown-unknown` target. Node runs it with no host imports and a five-second timeout. `make verify-rust-evals` runs the reference and regression cases locally.
 
+Python value checks run in a disposable CPython 3.14 container with a read-only
+root, process and memory limits, and networking disabled. Start Docker or
+Podman before running `make verify-python-evals` or `make release-check`.
+The first run pulls the digest-pinned Python image. Set `VT_CONTAINER_ENGINE`
+to select a running engine. Installing or using the skills requires no container.
+
+The Python tasks exercise true division, list indexing including negative indices,
+request fields, connection states, parsing caller-owned input, and async task
+cleanup. The index and division value probes use Python’s `None` convention for a missing number. Their prompts leave failure handling open. Each good fixture must score 1.0 and each bad fixture must score 0.0.
+A tool failure stops the check. The same make target runs regressions for the
+audit counterexamples and executes the published examples marked `python,run`.
+
 The probe unit, per language:
 
 - **rust** — `mod sol { <solution> } use sol::*; fn main() { <probe> }`; module
@@ -34,11 +46,10 @@ The probe unit, per language:
   naive `items[index]` solution *fails to compile* (scored "broken") instead of
   compiling unsafely (scored "unenforced"), and compile-but-unsafe vs
   rejects-misuse is exactly the contrast L2 measures.
-- **python** — solution + probe concatenated into one file, checked by pyright
-  in **basic** mode, not the doc project's strict-plus-extras, for the same
-  reason as the TS flags: strict fails an unannotated but valid solution
-  outright ("broken"), while in basic mode it types as `Any` and scores
-  "unenforced" — the honest reading of untyped code.
+- **python** — Pyright checks `solution.py` and a separate consumer that imports
+  it as `sol`. Basic mode allows unannotated candidates to reach the probes.
+  Each negative probe names the Pyright rule and the consumer line that must
+  fail. The default is the last line of the probe.
 - **scala3** — `object sol { <solution> }` + the probe inside an `@main` stub
   after `import sol.*`; object privacy plays the role of `pub`.
 - **lean** — solution + probe commands (`#check …`) concatenated; Lean

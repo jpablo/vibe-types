@@ -6,7 +6,7 @@
 
 In Rust, a `dyn Trait` is a fat pointer that enables runtime dispatch against an interface. Python achieves the same role through two mechanisms: **Abstract Base Classes (ABCs)** for nominal interface dispatch, and **Protocols** for structural interface dispatch. Both allow you to write functions that accept "anything implementing this interface" and dispatch method calls at runtime through Python's standard virtual method table (the MRO).
 
-**ABCs** require explicit inheritance — a class must declare `class Impl(MyABC):` and implement all `@abstractmethod` members. The type checker and the runtime (`isinstance`) both recognize the subtyping relationship. **Protocols** require no inheritance — any class with the right methods satisfies the Protocol structurally. With `@runtime_checkable`, Protocols also support `isinstance` checks (with caveats: only method existence is checked, not signatures).
+For a user-defined **ABC**, inheritance gives the checker a nominal subtype. Python prevents instantiation of a subclass that still has abstract methods. Registering a virtual subclass changes runtime membership checks without supplying methods or establishing static conformance. **Protocols** require no inheritance — any class with the right methods satisfies the Protocol structurally. With `@runtime_checkable`, Protocols also support `isinstance` checks (with caveats: only method existence is checked, not signatures).
 
 Both ABCs and Protocols serve as "trait object" types: you can annotate a parameter as `Drawable` (ABC) or `Renderable` (Protocol), and the type checker ensures only compatible implementations are passed.
 
@@ -60,7 +60,7 @@ print_area(AdHocRect())       # OK — satisfies HasArea structurally (no inheri
 
 ## Gotchas and limitations
 
-1. **ABCs require inheritance; Protocols do not.** This is the fundamental trade-off. ABCs give clearer error messages when a subclass forgets to implement a method (error at class definition time). Protocols give errors only at call sites where the incomplete type is used.
+1. **Static and runtime membership can differ.** A type checker checks a declared ABC subclass. Python also accepts virtual subclasses in `isinstance` and `issubclass`. See the [ABC examples](T05-type-classes.md).
 
 2. **`@runtime_checkable` Protocol checks are shallow.** `isinstance(obj, MyProtocol)` only verifies that the required method *names* exist as attributes. It does not check parameter types, return types, or even that the attribute is callable. pyright even flags such checks as unsafe:
 
@@ -78,7 +78,7 @@ print_area(AdHocRect())       # OK — satisfies HasArea structurally (no inheri
    print(isinstance(Fake(), Processor))  # error: Class overlaps "Processor" unsafely and could produce a match at runtime
    ```
 
-3. **ABC + Protocol mix is possible but rarely needed.** A class can satisfy a Protocol *and* inherit from an ABC. These are checked independently — the ABC checks at class creation, the Protocol checks at usage sites. Combining them adds complexity without clear benefit in most cases.
+3. **ABC + Protocol mix is possible but rarely needed.** A class can satisfy a Protocol *and* inherit from an ABC. These are checked independently — the ABC prevents instantiation of an incomplete subclass, the Protocol checks at usage sites. Combining them adds complexity without clear benefit in most cases.
 
 4. **No multi-dispatch on trait objects.** Python's method resolution is single-dispatch by default. For multi-method dispatch on multiple trait parameters, use `functools.singledispatch` or a library like `multipledispatch`. Type-checker support for `singledispatch` varies (mypy ships a dedicated plugin; pyright relies on the typeshed stubs for `functools.singledispatch`).
 
@@ -95,9 +95,48 @@ print_area(AdHocRect())       # OK — satisfies HasArea structurally (no inheri
        def label(self) -> str: ...   # correct order: @property on top
    ```
 
+### Virtual subclass registration
+
+A runtime membership check succeeds after registration. The registered class keeps its own methods.
+
+```python,run
+from abc import ABC, abstractmethod
+
+class Renderer(ABC):
+    @abstractmethod
+    def render(self) -> str: ...
+
+class Widget:
+    pass
+
+Renderer.register(Widget)
+item = Widget()
+assert isinstance(item, Renderer)
+assert not hasattr(item, "render")
+```
+
+A direct call to a function with an ABC parameter still requires a statically compatible argument.
+
+```python,compile_fail
+from abc import ABC, abstractmethod
+
+class Renderer(ABC):
+    @abstractmethod
+    def render(self) -> str: ...
+
+class Widget:
+    pass
+
+Renderer.register(Widget)
+def draw(item: Renderer) -> str:
+    return item.render()
+
+draw(Widget())  # error[reportArgumentType]: no declared Renderer base
+```
+
 ## Beginner mental model
 
-Think of an **ABC** as a job description posted by a company — you must formally apply (inherit) and prove you have every listed qualification (implement abstract methods). A **Protocol** is like a freelance marketplace: anyone who can demonstrably do the work (has the right methods) gets the contract, no formal application needed. Both result in the same thing — someone doing the job at runtime — but the hiring process differs. `isinstance` is the background check: thorough for ABC hires (checks the entire inheritance chain), but only a quick resume scan for Protocol freelancers (checks method names exist).
+Use a nominal ABC for a family of declared implementations. Use a protocol when unrelated classes must support the same operations. A runtime membership check does not validate method signatures.
 
 ## Example A — Plugin system with ABC dispatch
 

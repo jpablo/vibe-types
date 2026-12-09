@@ -45,13 +45,13 @@ assert not (RawPoint(1.0, 2.0) == RawPoint(1.0, 2.0))    # False — identity co
 |---------|-----------------|
 | **Dataclasses / derivation** [-> T06](T06-derivation.md) | `@dataclass(eq=True)` is the default — it generates `__eq__` and `__hash__` (if `frozen=True`). `@dataclass(eq=False)` preserves identity semantics. |
 | **Protocol** [-> T07](T07-structural-typing.md) | Define `class SupportsEq(Protocol): def __eq__(self, other: object) -> bool: ...` to require equality support structurally. All objects satisfy this by default, so a more specific protocol may be needed. |
-| **Immutability / Final** [-> T32](T32-immutability-markers.md) | `@dataclass(frozen=True)` makes instances immutable *and* hashable (generates `__hash__`), enabling use in sets and dict keys. |
+| **Immutability / Final** [-> T32](T32-immutability-markers.md) | `@dataclass(frozen=True)` blocks field assignment. With default equality it generates a hash that uses the included fields. Those fields must be hashable. |
 | **Enum** [-> T01](T01-algebraic-data-types.md) | Enum members use identity for equality (`Color.RED == Color.RED`). Comparing an enum member with a non-member string/int is flagged by some checkers as a non-overlapping comparison. |
 | **NewType** [-> T03](T03-newtypes-opaque.md) | NewType values compare as their underlying type at runtime, but the checker can flag comparisons between different NewTypes if they are structurally distinct. |
 
 ## Gotchas and limitations
 
-1. **`__eq__` and `__hash__` must be consistent.** If two objects are equal (`a == b`), they must have the same hash. `@dataclass` with mutable fields sets `__hash__ = None` (unhashable) to prevent inconsistency. Use `frozen=True` or `unsafe_hash=True` to get hashability.
+1. **`__eq__` and `__hash__` must be consistent.** If two objects are equal (`a == b`), they must have the same hash. With default equality, an unfrozen dataclass is unhashable. A generated hash uses the values of its included fields.
 
 ```python
 from dataclasses import dataclass
@@ -69,7 +69,7 @@ class Immutable:
 ok = {Immutable(1)}  # OK — frozen dataclass is hashable
 ```
 
-2. **Cross-type `==` always succeeds at runtime.** `Point(1, 2) == "hello"` returns `False` (not an error). The type checker does not flag this in standard mode. pyright's `reportUnnecessaryComparison` can catch some cases.
+2. **Cross-type comparisons can return False.** `Point(1, 2) == "hello"` returns `False` (not an error). The type checker does not flag this in standard mode. pyright's `reportUnnecessaryComparison` can catch some cases.
 
 3. **`__eq__` should accept `object`, not a specific type.** The correct signature is `def __eq__(self, other: object) -> bool`. Narrowing to a specific type breaks Liskov substitution and causes checker warnings.
 
@@ -114,6 +114,28 @@ assert Point(1, 2) == Size(1, 2)    # True! — both are (1, 2) tuples
 ```
 
 5. **`@dataclass(order=True)` generates `__lt__`, `__le__`, etc.** but raises `TypeError` at runtime if you compare instances of different dataclass types (even with the same fields). The type checker does not prevent this.
+
+### Hashing a frozen record
+
+With the default equality settings, a frozen dataclass gets a generated hash. Each field used in the hash must itself be hashable. Freezing a field binding still permits changes to a contained list.
+
+```python,run
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Batch:
+    jobs: list[str]
+
+batch = Batch(["first"])
+batch.jobs.append("second")
+assert batch.jobs == ["first", "second"]
+try:
+    hash(batch)
+except TypeError:
+    pass
+else:
+    raise AssertionError("The list field cannot be hashed")
+```
 
 ## Beginner mental model
 
@@ -291,7 +313,7 @@ class Point:
     x: float
     y: float
 
-assert Point(1, 2) == [1, 2]  # Don't test this — it's False by accident
+assert Point(1, 2) != [1, 2]  # Different record and list types
 ```
 
 ## Antipatterns with other techniques

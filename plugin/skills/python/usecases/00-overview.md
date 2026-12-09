@@ -23,19 +23,9 @@ Every use-case document follows this template:
 - By feature: jump from catalog docs via use-case links.
 - By matrix: use the shared [techniques matrix](https://github.com/jpablo/vibe-types/blob/main/taxonomy/techniques.md).
 
-## Numbering
+## Complete index
 
-Use-case documents are numbered `01` through `12`:
-
-- `UC01-invalid-states.md`
-- `UC02-domain-modeling.md`
-- `UC03-exhaustiveness.md`
-- `UC04-generic-constraints.md`
-- `UC05-structural-contracts.md`
-- `UC06-immutability.md`
-- `UC07-callable-contracts.md`
-- `UC08-error-handling.md`
-- `UC09-builder-config.md`
+The [Python guide index](../README.md#part-ii-use-case-index) lists all use cases by stable ID.
 
 ## Snippet Style
 

@@ -40,6 +40,45 @@ p["x"] = "hello"                        # error: Value of "x" has incompatible t
 | **Union** [-> T02](T02-union-intersection.md) | TypedDicts are commonly used as members of a Union for structured variant types (e.g., different API response shapes). |
 | **Protocol** [-> T07](T07-structural-typing.md) | TypedDict is itself a form of structural typing for dicts — it shares the "shape over name" philosophy with Protocols. |
 
+### A read-only field and its mutable value
+
+`ReadOnly` applies to the key in this view. Another reference can replace the field, and both references can change the list. Use an owned tuple if its contents must stay fixed.
+
+```python,run
+from typing import ReadOnly, TypedDict
+
+class View(TypedDict):
+    tags: ReadOnly[list[str]]
+
+class Editable(TypedDict):
+    tags: list[str]
+
+def add_tag(view: View) -> None:
+    view["tags"].append("checked")
+
+def observe(view: View, owner: Editable) -> None:
+    add_tag(view)
+    assert owner["tags"] == ["checked"]
+    owner["tags"] = ["new"]
+    assert view["tags"] == ["new"]
+
+owner: Editable = {"tags": []}
+observe(owner, owner)
+```
+
+Pyright rejects both field operations on the read-only view.
+
+```python,compile_fail
+from typing import ReadOnly, TypedDict
+
+class View(TypedDict):
+    tags: ReadOnly[list[str]]
+
+def replace(view: View) -> None:
+    view["tags"] = []  # error[reportTypedDictNotRequiredAccess]: read-only key
+    del view["tags"]  # error[reportGeneralTypeIssues]: read-only key
+```
+
 ## Gotchas and limitations
 
 1. **TypedDicts are not classes at runtime.** They are regular `dict` instances. You cannot add methods, use `isinstance` checks (`isinstance(x, Point)` raises `TypeError`), or use inheritance for logic. `typing.is_typeddict` (3.10+) only inspects *type objects* — it tells you whether a class was declared as a TypedDict, not whether a runtime dict matches the shape.

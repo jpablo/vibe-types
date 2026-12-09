@@ -8,13 +8,13 @@ Domain primitives carry semantic meaning that prevents mix-ups. A `UserId` is no
 
 | Feature | Role | Link |
 |---|---|---|
-| Basic annotations | Attach types to parameters, returns, and variables | [-> catalog/01](../catalog/T13-null-safety.md) |
-| Union / Literal | Express "one of" constraints and fixed value sets | [-> catalog/02](../catalog/T02-union-intersection.md) |
-| TypedDict | Give structure to dictionaries with known keys | [-> catalog/03](../catalog/T31-record-types.md) |
-| NewType | Create distinct types over the same underlying representation | [-> catalog/04](../catalog/T03-newtypes-opaque.md) |
-| Enums | Named, closed sets of domain values | [-> catalog/05](../catalog/T01-algebraic-data-types.md) |
-| Dataclasses | Structured domain entities with typed fields | [-> catalog/06](../catalog/T06-derivation.md) |
-| Annotated | Attach validation metadata consumed by runtime libraries | [-> catalog/15](../catalog/T26-refinement-types.md) |
+| Basic annotations | Attach types to parameters, returns, and variables | [T13](../catalog/T13-null-safety.md) |
+| Union / Literal | Express "one of" constraints and fixed value sets | [T02](../catalog/T02-union-intersection.md) |
+| TypedDict | Give structure to dictionaries with known keys | [T31](../catalog/T31-record-types.md) |
+| NewType | Create distinct types over the same underlying representation | [T03](../catalog/T03-newtypes-opaque.md) |
+| Enums | Named, closed sets of domain values | [T01](../catalog/T01-algebraic-data-types.md) |
+| Dataclasses | Structured domain entities with typed fields | [T06](../catalog/T06-derivation.md) |
+| Annotated | Attach validation metadata consumed by runtime libraries | [T26](../catalog/T26-refinement-types.md) |
 
 ## Patterns
 
@@ -88,18 +88,23 @@ bad: APIResponse = {"status": 200}           # error: missing keys "message" and
 
 Combine static types with runtime validation metadata.
 
-```python
-# expect-error
+```python,run
 from typing import Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 class Product(BaseModel):
     name: Annotated[str, Field(min_length=1)]
     price: Annotated[float, Field(gt=0)]
     sku: Annotated[str, Field(pattern=r"^[A-Z]{3}-\d{4}$")]
 
-p = Product(name="Widget", price=9.99, sku="WDG-0001")  # OK at runtime
-# Product(name="", price=-1, sku="bad")                  # ValidationError at runtime
+product = Product(name="Widget", price=9.99, sku="WDG-0001")
+assert product.price == 9.99
+try:
+    Product(name="", price=-1, sku="bad")
+except ValidationError as error:
+    assert {item["loc"] for item in error.errors()} == {("name",), ("price",), ("sku",)}
+else:
+    raise AssertionError("Expected three validation errors")
 ```
 
 ### Untyped Python comparison

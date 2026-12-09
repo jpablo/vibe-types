@@ -109,8 +109,8 @@ def classify(snippet: dict) -> str:
     return "other"
 
 
-def _status_for(expect_error: bool, has_errors: bool, ran: bool, syntax_ok: bool) -> str:
-    if not ran and syntax_ok:
+def _status_for(expect_error: bool, has_errors: bool, ran: bool) -> str:
+    if not ran:
         return "tool_error"
     if expect_error and has_errors:
         return "expected_fail"
@@ -119,6 +119,31 @@ def _status_for(expect_error: bool, has_errors: bool, ran: bool, syntax_ok: bool
     if has_errors:
         return "fail"
     return "ok"
+
+
+def python_diagnostic_mismatches(snippet: dict, result: dict) -> list[str]:
+    errors = result["pyright"]["errors"]
+    syntax_error = result["syntax"]["error"]
+    source = snippet["source"].splitlines()
+    expected_imports = set()
+    missing = []
+    for item in snippet.get("expected_errors", []):
+        line = item["line"]
+        match = re.match(r"\[(report[A-Za-z]+)\]", item["comment"], re.IGNORECASE)
+        rule = match[1] if match else None
+        if rule is None and source[line - 1].lstrip().startswith("#"):
+            continue  # A standalone description applies to the block.
+        if rule == "reportMissingImports":
+            expected_imports.add(line)
+        if rule is None and syntax_error and syntax_error["line"] == line:
+            continue
+        if not any(e["line"] <= line <= e["end_line"] and (rule is None or e["rule"] == rule)
+                   for e in errors):
+            missing.append(f"{rule or 'diagnostic'} on line {line}")
+    for error in errors:
+        if error["rule"] == "reportMissingImports" and error["line"] not in expected_imports:
+            missing.append(f"unexpected missing import on line {error['line']}")
+    return missing
 
 
 def verify_all(snippets: list[dict]) -> list[dict]:
@@ -164,9 +189,13 @@ def verify_all(snippets: list[dict]) -> list[dict]:
             entry["status"] = _status_for(
                 expect_error,
                 has_errors=not res["syntax"]["ok"] or not res["pyright"]["ok"],
-                ran=res["pyright"]["ran"],
-                syntax_ok=res["syntax"]["ok"],
+                ran=res["syntax"]["ran"] and (not res["syntax"]["ok"] or res["pyright"]["ran"]),
             )
+            if entry["status"] == "expected_fail":
+                missing = python_diagnostic_mismatches(snip, res)
+                if missing:
+                    entry["missing_error_codes"] = missing
+                    entry["status"] = "expected_fail_mismatched"
         elif kind == "rust":
             res = verify_rust_snippet(snip["source"])
             entry["tool"] = "rustc"
@@ -177,7 +206,6 @@ def verify_all(snippets: list[dict]) -> list[dict]:
                 expect_error,
                 has_errors=not res["rustc"]["ok"],
                 ran=res["rustc"]["ran"],
-                syntax_ok=True,
             )
             if entry["status"] == "expected_fail":
                 codes = {a.upper() for a in attributes if re.fullmatch(r"e\d{4}", a)}
@@ -198,7 +226,6 @@ def verify_all(snippets: list[dict]) -> list[dict]:
                 expect_error,
                 has_errors=not res["scalac"]["ok"],
                 ran=res["scalac"]["ran"],
-                syntax_ok=True,
             )
         elif kind == "typescript":
             res = verify_typescript_snippet(snip["source"])
@@ -210,7 +237,6 @@ def verify_all(snippets: list[dict]) -> list[dict]:
                 expect_error,
                 has_errors=not res["tsc"]["ok"],
                 ran=res["tsc"]["ran"],
-                syntax_ok=True,
             )
         elif kind == "lean":
             res = verify_lean_snippet(snip["source"])
@@ -222,7 +248,6 @@ def verify_all(snippets: list[dict]) -> list[dict]:
                 expect_error,
                 has_errors=not res["lean"]["ok"],
                 ran=res["lean"]["ran"],
-                syntax_ok=True,
             )
         elif kind == "unlabeled":
             entry["status"] = "skipped_no_lang"
@@ -489,7 +514,8 @@ def render_markdown_report(input_path: Path, results: list[dict], counts: dict) 
             lines.append(blurb)
             lines.append("")
             if r.get("missing_error_codes"):
-                lines.append("Missing Rust diagnostic codes: " + ", ".join(r["missing_error_codes"]))
+                label = "Missing Rust diagnostic codes" if tool_name == "rustc" else "Diagnostic mismatch"
+                lines.append(label + ": " + ", ".join(r["missing_error_codes"]))
                 lines.append("")
             _render_expected_comments(lines, r)
             _render_actual_errors(lines, r)

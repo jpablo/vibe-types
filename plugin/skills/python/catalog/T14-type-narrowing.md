@@ -57,7 +57,7 @@ def check(data: list[object]) -> None:
 
 4. **`isinstance` with generics is limited.** You cannot write `isinstance(x, list[str])` at runtime — generic aliases are not valid for `isinstance`. Use a `TypeGuard` function instead.
 
-5. **Narrowing does not persist across function calls.** If you call a function between the `isinstance` check and the use of the variable, the checker may widen the type back because the function could mutate the variable.
+5. **A second reference can change mutable data after a guard returns.** The checker can keep a narrowed type across a call or an `await`. Copy validated fields into an immutable record if other code can change the input.
 
 6. **pyright is more aggressive with narrowing than mypy.** pyright narrows in more contexts (e.g., after `assert isinstance(...)` inside comprehensions). Code that type-checks with pyright may produce errors under mypy.
 
@@ -67,33 +67,28 @@ Narrowing is the checker's ability to **zoom in on a type** inside an `if` branc
 
 ## Example A — Custom TypeGuard for validating JSON shapes
 
-```python
-from typing import Any, TypeGuard
+```python,run
+from typing import TypedDict, TypeGuard
 
-# Raw JSON data comes in as dict[str, Any]
-type JsonDict = dict[str, Any]
+class UserRecord(TypedDict):
+    name: str
+    age: int
 
-class UserRecord:
-    def __init__(self, name: str, age: int) -> None:
-        self.name = name
-        self.age = age
+def is_user_json(data: object) -> TypeGuard[UserRecord]:
+    match data:
+        case {"name": str(), "age": int(age)} if isinstance(data, dict):
+            return type(age) is int
+        case _:
+            return False
 
-def is_user_json(data: JsonDict) -> TypeGuard[dict[str, str | int]]:
-    """Validate that the dict has the shape expected for a UserRecord."""
-    return (
-        isinstance(data.get("name"), str)
-        and isinstance(data.get("age"), int)
-    )
-
-def process(raw: JsonDict) -> str:
+def process(raw: object) -> str:
     if is_user_json(raw):
-        # Narrowed — checker knows "name" is str, "age" is int
-        return f"User: {raw['name']}, age {raw['age']}"
-    raise ValueError("Invalid user JSON")
+        return f"{raw['name']} is {raw['age']}"
+    raise ValueError("Invalid user record")
 
-# In practice, pair with Pydantic or similar for runtime validation.
-# TypeGuard bridges the gap between "I validated this at runtime"
-# and "the checker should trust me."
+assert process({"name": "Ada", "age": 32, "extra": []}) == "Ada is 32"
+assert not is_user_json({"name": "Ada", "age": True})
+assert not is_user_json([])
 ```
 
 ## Example B — TypeIs for discriminated union narrowing with exhaustiveness
@@ -213,17 +208,10 @@ A branch after exhaustive narrowing is flagged as dead code. This is usually cor
 
 - **Validating untyped data at the boundary**: Use `TypeGuard` to turn a runtime check into static knowledge.
 
-  ```python
-  from typing import Any, TypeGuard
-
-  def is_user(data: dict[str, Any]) -> TypeGuard[dict[str, str]]:
-      return isinstance(data.get("id"), str)
-
-  def load(raw: dict[str, Any]) -> str:
-      if is_user(raw):
-          return raw["id"]
-      raise ValueError("Not a user")
-  ```
+  Check the required keys and their values. A `TypedDict` can describe those keys even if
+  other keys contain different types. Use the checked fields immediately. For a value
+  that survives later changes to the input, construct a new record.
+  [Validated messages](../usecases/UC01-invalid-states.md#parse-a-job-message)
 
 - **Ensuring exhaustiveness**: Combine `TypeIs` with `Literal` unions — the declared return type makes the checker flag any missing branch.
 
@@ -361,40 +349,39 @@ def is_str_list_valid(data: list[object]) -> TypeGuard[list[str]]:
 
 ### 5. Guards that claim more than they check
 
-```python
-from typing import Any, TypeGuard
+```python,run
+from typing import TypeGuard
 
-# OK: the guard checks exactly what it claims
-def guard_user(data: dict[str, Any]) -> TypeGuard[dict[str, str | int]]:
-    return isinstance(data.get("name"), str) and isinstance(data.get("age"), int)
+def all_text(data: dict[str, object]) -> TypeGuard[dict[str, str]]:
+    return all(isinstance(value, str) for value in data.values())
 
-# The real antipattern: trusting without actual checking
-def dangerous(data: dict[str, Any]) -> TypeGuard[dict[str, str]]:
-    return True  # the checker trusts you; the runtime doesn't
+assert not all_text({"id": "A", "extra": 3})
+assert all_text({"id": "A", "name": "Ada"})
 ```
 
 ## Antipatterns Fixed by Type Narrowing
 
 ### 1. Type casting with `cast()` instead of guards
 
-```python
+```python,run
 import json
-from typing import Any, TypeGuard, cast
 
-# Bad: unsafe cast, no runtime check
-def parse_user(json_str: str) -> str:
-    raw = cast(dict[str, str], json.loads(json_str))  # checker trusts this blindly
-    return raw["id"]
+def parse_user_fixed(text: str) -> str:
+    raw: object = json.loads(text)
+    match raw:
+        case {"id": str(user_id)}:
+            return user_id
+        case _:
+            raise ValueError("Expected a JSON object with a string id")
 
-# Good: guard with runtime validation
-def is_user(d: dict[str, Any]) -> TypeGuard[dict[str, str]]:
-    return isinstance(d.get("id"), str)
-
-def parse_user_fixed(json_str: str) -> str:
-    raw: dict[str, Any] = json.loads(json_str)
-    if is_user(raw):
-        return raw["id"]
-    raise ValueError("Invalid user JSON")
+assert parse_user_fixed('{"id": "A", "extra": 3}') == "A"
+for invalid in ("[]", "null", "{}", '{"id": 7}'):
+    try:
+        parse_user_fixed(invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(invalid)
 ```
 
 ### 2. Passing `Any` around instead of a typed shape

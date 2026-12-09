@@ -44,11 +44,36 @@ z: float = distance             # error: "Meters" is not assignable to "float"
 
 | Feature | How it composes |
 |---------|-----------------|
-| **NewType** [-> T03](T03-newtypes-opaque.md) | `NewType` creates a distinct type at check time. There is no auto-conversion between the newtype and its base — you must explicitly wrap and unwrap. |
+| **NewType** [-> T03](T03-newtypes-opaque.md) | `NewType` creates a distinct type at check time. A value of the new type can go directly to a parameter of the base type. Use the new type constructor to pass a base value where the distinct type is required. |
 | **ABC / Protocols** [-> T05](T05-type-classes.md) | `typing.SupportsInt`, `SupportsFloat`, `SupportsIndex` are Protocols that match classes with the corresponding dunder. Use these to accept "anything convertible to int" without requiring `int` itself. |
 | **Protocol** [-> T07](T07-structural-typing.md) | Custom conversion protocols (`class SupportsSerialize(Protocol): def to_json(self) -> str: ...`) formalize domain-specific conversions. |
 | **Union types** [-> T02](T02-union-intersection.md) | Rather than converting, you can accept `int | float` to allow multiple numeric types directly. |
 | **Generics** [-> T04](T04-generics-bounds.md) | A generic function bounded by `SupportsFloat` can accept any type with `__float__`, then convert inside the body. |
+
+### Passing a distinct value to its base type
+
+```python,run
+from typing import NewType
+
+UserId = NewType("UserId", int)
+
+def show(number: int) -> str:
+    return str(number)
+
+assert show(UserId(7)) == "7"
+```
+
+In the other direction the caller must construct the distinct value.
+
+```python,compile_fail
+from typing import NewType
+
+UserId = NewType("UserId", int)
+
+def load(user: UserId) -> None: ...
+
+load(7)  # error[reportArgumentType]: this call requires a UserId
+```
 
 ## Gotchas and limitations
 

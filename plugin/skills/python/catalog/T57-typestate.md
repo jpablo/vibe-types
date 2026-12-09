@@ -62,47 +62,56 @@ enter(d2)            # OK
 
 4. **Limited checker support.** Not all type checkers handle `Literal`-parameterized `Generic` classes equally well. pyright has the best support; mypy may require `# type: ignore` in some edge cases.
 
-5. **No exhaustive state checking.** Unlike Rust's `match` or Scala's sealed traits, Python's type checkers do not enforce exhaustive handling of all states. You must manually ensure all state transitions are covered.
+5. **Public constructors can create a chosen state tag.** A new generic instance can take its state from the type expected by its caller. Validate a real resource in its constructor or factory. A closed union with explicit cases can also use Pyright's `reportMatchNotExhaustive` check.
 
-6. **Cannot express "any state" easily.** A function that works on a `Door` in any state requires `Door[Any]` or a plain `Door` (unparameterized), which loses the state tracking. There is no built-in "existential state" type.
+6. **Operations shared by all states can be generic.** A function can accept `Door[S]` and preserve the caller's state parameter.
 
 ## Beginner mental model
 
 Think of the `Literal` state parameter as a **color-coded label** on the object. A `Door[Literal["closed"]]` has a red label; `Door[Literal["open"]]` has a green label. The `enter` function has a sign saying "green labels only." The `open_door` function takes a red-labeled door and hands back a green-labeled one. The type checker is the security guard checking labels. At runtime, the labels are invisible — they exist only in the checker's analysis.
 
-## Example A -- HTTP connection with state tracking
+## Example A -- Connection state and authentication
 
-```python
-from __future__ import annotations
-from typing import Generic, Literal, TypeVar
+Each public handle exposes the operations for its state. The in-memory server checks the token when it issues the read function. Both direct construction and the normal transition use that check. In a network client, the server must also enforce expiry and revocation. A static state tag alone cannot establish that a session is live.
 
-S = TypeVar("S")
+```python,run
+from collections.abc import Callable
+from dataclasses import dataclass
 
-class HttpConn(Generic[S]):
-    def __init__(self, host: str) -> None:
-        self._host = host
+@dataclass(frozen=True)
+class Server:
+    expected_token: str
 
-    @property
-    def host(self) -> str:
-        return self._host
+    def open_session(self, token: str) -> Callable[[str], str]:
+        if token != self.expected_token:
+            raise PermissionError("Invalid token")
+        return lambda path: f"Response for {path}"
 
-    @staticmethod
-    def create(host: str) -> HttpConn[Literal["idle"]]:
-        return HttpConn(host)
+class Authenticated:
+    def __init__(self, server: Server, token: str) -> None:
+        self._read = server.open_session(token)
 
-def connect(c: HttpConn[Literal["idle"]]) -> HttpConn[Literal["connected"]]:
-    return HttpConn(c.host)
+    def fetch(self, path: str) -> str:
+        return self._read(path)
 
-def authenticate(c: HttpConn[Literal["connected"]], token: str) -> HttpConn[Literal["auth"]]:
-    return HttpConn(c.host)
+@dataclass(frozen=True)
+class Connected:
+    server: Server
 
-def fetch(c: HttpConn[Literal["auth"]], path: str) -> str:
-    return f"Response from {c.host}{path}"
+    def authenticate(self, token: str) -> Authenticated:
+        return Authenticated(self.server, token)
 
-# Valid:
-c = HttpConn.create("api.example.com")
-c2 = connect(c); c3 = authenticate(c2, "tok"); data = fetch(c3, "/users")
-# fetch(HttpConn.create("x"), "/")  # error: expected auth, got idle
+def connect(server: Server) -> Connected:
+    return Connected(server)
+
+server = Server("sample-token")
+assert connect(server).authenticate("sample-token").fetch("/users") == "Response for /users"
+try:
+    Authenticated(server, "wrong")
+except PermissionError:
+    pass
+else:
+    raise AssertionError("A direct construction skipped authentication")
 ```
 
 ## Example B -- File handle with read/write modes
@@ -491,7 +500,8 @@ def ship(order: Order[Literal["confirmed"]]) -> Order[Literal["shipped"]]:
     return Order()
 
 # Type error:
-# ship(Order())  # error: expected confirmed, got pending
+# pending: Order[Literal["pending"]] = Order()
+# ship(pending)  # the pending handle cannot ship
 # Correct sequence:
 ship(confirm(Order()))  # OK
 ```
@@ -532,7 +542,8 @@ def submit(form: Form[Literal["validated"]]) -> None:
     print("Submitting validated form")
 
 # Type error:
-# submit(Form())  # error: expected validated, got draft
+# draft: Form[Literal["draft"]] = Form()
+# submit(draft)  # the draft handle cannot submit
 
 # Correct:
 submit(validate(Form()))  # OK

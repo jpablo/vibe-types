@@ -1,0 +1,34 @@
+{
+  "id": "parse-batch",
+  "lang": "python",
+  "tenet": "Validate external input and own the result",
+  "why_discriminating": "The consumer mutates the caller's input after validation. Static probes require handling failure and protect the parsed jobs from mutation.",
+  "prompt": "Expose parse_batch(raw: object). The input is a decoded JSON object with a jobs field containing a nonempty list of nonempty strings. Return the jobs in order as an immutable tuple, or None for invalid input. The caller retains the input object. Output only the module.",
+  "probes": [
+    {
+      "name": "parse-and-detach",
+      "kind": "pos",
+      "run": true,
+      "invariant": "owned-jobs-or-failure",
+      "code": "jobs = [\"a\", \"b\"]\nraw = {\"jobs\": jobs, \"extra\": 7}\nresult = sol.parse_batch(raw)\njobs.clear()\nassert result == (\"a\", \"b\")\nfor invalid in (None, [], {}, {\"jobs\": \"x\"}, {\"jobs\": []}, {\"jobs\": [\"\"]}, {\"jobs\": [\"x\", 3]}):\n    assert sol.parse_batch(invalid) is None"
+    },
+    {
+      "name": "handle-invalid",
+      "kind": "neg",
+      "invariant": "failure-must-be-handled",
+      "rule": "reportOptionalSubscript",
+      "code": "_job = sol.parse_batch({\"jobs\": [\"one\"]})[0]"
+    },
+    {
+      "name": "immutable-jobs",
+      "kind": "neg",
+      "invariant": "cannot-append",
+      "rule": "reportAttributeAccessIssue",
+      "code": "jobs = sol.parse_batch({\"jobs\": [\"one\"]})\nif jobs is not None:\n    jobs.append(\"later\")"
+    }
+  ],
+  "reference": {
+    "good": "fixtures/parse-batch.good.py",
+    "bad": "fixtures/parse-batch.bad.py"
+  }
+}

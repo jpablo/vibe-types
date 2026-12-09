@@ -2,12 +2,14 @@
 name: python
 description: Python type-checking constraint techniques — annotations, Union, Literal, TypedDict, Protocol, generics, TypeGuard, Final, dataclasses. Use this skill whenever the user writes Python with type hints, mentions mypy or pyright, asks about typing module features, discusses Protocol, TypedDict, NewType, dataclasses, Literal, overload, ParamSpec, or any type annotation. Also use when adding types to untyped code or debugging type checker errors.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Python — Type-Checking Constraint Techniques
 
 Read paths under `catalog/` and `usecases/` relative to the folder that contains this `SKILL.md`.
+
+The [Python guide index](README.md) lists every technique and use case, including [message validation](usecases/UC01-invalid-states.md#parse-a-job-message) and [task cleanup](usecases/UC21-concurrency.md#e--own-concurrent-tasks-through-failure).
 
 ## Core tenets
 

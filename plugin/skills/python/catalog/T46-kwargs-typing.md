@@ -41,6 +41,41 @@ fetch("https://example.com", unknown=42)              # error: No parameter name
 | **Annotated** [-> T26](T26-refinement-types.md) | Individual TypedDict values can carry `Annotated` metadata, which flows through to the kwargs. |
 | **Callable** [-> T22](T22-callable-typing.md) | `Callable` signatures involving `Unpack` kwargs can be represented using `ParamSpec` [-> T45](T45-paramspec-variadic.md) for forwarding. |
 
+### Forwarding to a function with fewer parameters
+
+A subtype of an open `TypedDict` can carry extra keys. Pyright 1.1.408 accepts the unpacked call below. CPython raises `TypeError` when `retries` reaches `target`. Pass the fields that the destination accepts.
+
+```python,run
+from typing import TypedDict, Unpack
+
+class Options(TypedDict):
+    name: str
+
+class Extended(Options):
+    retries: int
+
+def target(*, name: str) -> str:
+    return name
+
+def unchecked(**options: Unpack[Options]) -> str:
+    return target(**options)
+
+def forward(options: Options) -> str:
+    return target(name=options["name"])
+
+def compare(options: Options) -> None:
+    assert forward(options) == "worker"
+    try:
+        unchecked(**options)
+    except TypeError as exc:
+        assert "retries" in str(exc)
+    else:
+        raise AssertionError("The destination received an unexpected keyword")
+
+wide: Extended = {"name": "worker", "retries": 3}
+compare(wide)
+```
+
 ## Gotchas and limitations
 
 1. **Only one `Unpack` per function.** You cannot have `**kwargs: Unpack[A]` and `**kwargs2: Unpack[B]` — Python only allows a single `**kwargs` parameter.

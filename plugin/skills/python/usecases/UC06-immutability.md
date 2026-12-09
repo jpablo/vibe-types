@@ -8,8 +8,8 @@ Values, attributes, and hierarchies cannot be modified after declaration. The ty
 
 | Feature | Role | Link |
 |---|---|---|
-| Dataclasses (frozen) | Immutable record types where field assignment is a type error | [-> catalog/06](../catalog/T06-derivation.md) |
-| Final / ClassVar | Mark variables, methods, or classes as non-overridable / non-reassignable | [-> catalog/12](../catalog/T32-immutability-markers.md) |
+| Dataclasses (frozen) | Immutable record types where field assignment is a type error | [T06](../catalog/T06-derivation.md) |
+| Final / ClassVar | Mark variables, methods, or classes as non-overridable / non-reassignable | [T32](../catalog/T32-immutability-markers.md) |
 
 ## Patterns
 

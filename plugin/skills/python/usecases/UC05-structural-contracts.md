@@ -8,9 +8,9 @@ Duck typing gets static verification through `Protocol`. Code that expects "anyt
 
 | Feature | Role | Link |
 |---|---|---|
-| Generics / TypeVar | Parameterize over structural types to preserve specificity | [-> catalog/07](../catalog/T04-generics-bounds.md) |
-| Protocol | Define structural interfaces checked at type-check time | [-> catalog/09](../catalog/T07-structural-typing.md) |
-| ABC | Nominal alternative when explicit opt-in is desired | [-> catalog/10](../catalog/T05-type-classes.md) |
+| Generics / TypeVar | Parameterize over structural types to preserve specificity | [T04](../catalog/T04-generics-bounds.md) |
+| Protocol | Define structural interfaces checked at type-check time | [T07](../catalog/T07-structural-typing.md) |
+| ABC | Nominal alternative when explicit opt-in is desired | [T05](../catalog/T05-type-classes.md) |
 
 ## Patterns
 

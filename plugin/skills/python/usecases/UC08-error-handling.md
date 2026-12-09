@@ -10,11 +10,11 @@ conventions that are invisible to static analysis.
 
 | Feature | Role | Link |
 |---|---|---|
-| `Optional` / `None` | Signal that a function may return "nothing" | [-> catalog/01](../catalog/T13-null-safety.md) |
-| `Union` result types | Encode success-or-error as `Union[Ok, Error]` | [-> catalog/02](../catalog/T02-union-intersection.md) |
-| Enum error variants | Closed set of error codes with exhaustive matching | [-> catalog/05](../catalog/T01-algebraic-data-types.md) |
-| `TypeGuard` / `TypeIs` | Narrow union results in conditional branches | [-> catalog/13](../catalog/T14-type-narrowing.md) |
-| `NoReturn` / `Never` | Mark functions that always raise — checker prunes dead branches | [-> catalog/14](../catalog/T34-never-bottom.md) |
+| `Optional` / `None` | Signal that a function may return "nothing" | [T13](../catalog/T13-null-safety.md) |
+| `Union` result types | Encode success-or-error as `Union[Ok, Error]` | [T02](../catalog/T02-union-intersection.md) |
+| Enum error variants | Closed set of error codes with exhaustive matching | [T01](../catalog/T01-algebraic-data-types.md) |
+| `TypeGuard` / `TypeIs` | Narrow union results in conditional branches | [T14](../catalog/T14-type-narrowing.md) |
+| `NoReturn` / `Never` | Mark functions that always raise — checker prunes dead branches | [T34](../catalog/T34-never-bottom.md) |
 
 ## Patterns
 
@@ -113,9 +113,7 @@ Use an `Enum` for a fixed set of error codes. Combined with a `match`
 statement, the checker warns if any variant is unhandled.
 
 ```python
-# expect-error
 from enum import Enum
-from typing import assert_never
 
 class ErrorCode(Enum):
     NOT_FOUND = "not_found"
@@ -130,10 +128,6 @@ def handle_error(err: ErrorCode) -> str:
             return "Access denied"
         case ErrorCode.RATE_LIMITED:
             return "Try again later"
-        # If a new variant is added to ErrorCode without updating this match,
-        # adding the following exhaustiveness guard makes it a type error:
-        case _ as unreachable:
-            assert_never(unreachable)     # error: code is unreachable — proof all variants are handled
 ```
 
 ## Tradeoffs

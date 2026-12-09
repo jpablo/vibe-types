@@ -20,17 +20,15 @@ Probe units per language (`task["lang"]`):
   * typescript — the solution becomes its own module file and the probe a second
     file starting `import * as sol from "./<solution>"`; the export boundary
     plays the role of `pub`, and probes reference the API as `sol.<name>`.
-  * python — solution + probe concatenated into one file, checked by pyright in
-    **basic** mode (the doc project's strict mode would fail an unannotated but
-    valid solution outright — scored "broken" instead of "unenforced", the
-    contrast L2 exists to measure). Probes use unqualified names.
+  * python — a separate consumer imports the solution and Pyright checks both
+    modules in basic mode. Negative probes specify the rule at the misuse.
   * scala3 — `object sol { <solution> }` + the probe inside an `@main` stub
     with `import sol.*`; object privacy plays the role of `pub`.
   * lean — solution + probe commands (`#check …`) concatenated; Lean elaborates
     every command, so an ill-typed probe term is a compile error.
 
-An opt-in positive Rust probe also runs assertions in WebAssembly. A trap, a
-failed assertion, or a timeout fails that probe.
+Positive runtime probes check Rust values in WebAssembly and Python values in a
+disposable container. An exception, failed assertion, or timeout fails that probe.
 
 Usage:
     python3 score.py tasks/rust/typestate-builder.json --solution sol.rs
@@ -43,7 +41,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
+import tempfile
 import subprocess
 import sys
 import textwrap
@@ -54,6 +52,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "plugin" / "skills" / "verify-markdown-snippets" / "scripts"))
 import verify_lean  # noqa: E402  — reuse the lean-project pinned toolchain
+from python_runtime import run_python_probe  # noqa: E402
 import verify_python  # noqa: E402  — reuse the python-project venv's pyright
 import verify_rust  # noqa: E402  — reuse the rust-project type-checker
 import verify_scala  # noqa: E402  — reuse the scala-project pinned scala-cli
@@ -184,35 +183,37 @@ def compile_unit_ts(solution: str, probe: str) -> tuple[bool, list]:
 # the negative probes compile and it scores "unenforced" — which is the honest
 # reading of untyped code. The rollout model never sees the harness config, so
 # vanilla pyright is what it can reasonably assume.
-PYRIGHT_L2_CONFIG = json.dumps({"typeCheckingMode": "basic"})
+PYRIGHT_L2_CONFIG = json.dumps({"typeCheckingMode": "basic", "pythonVersion": "3.14"})
+
+
+def python_consumer(probe: str) -> str:
+    return f"import solution as sol\n{probe}\n"
 
 
 def compile_unit_python(solution: str, probe: str) -> tuple[bool, list]:
-    """Type-check `solution` + `probe` (appended, unqualified names) with the
-    python-project venv's pyright in basic mode. True iff no errors."""
-    src = f"{solution.rstrip()}\n\n{probe}\n" if probe.strip() else solution
-    tmp_dir = verify_python.PYTHON_PROJECT / "snippet_tmp" / f"_l2_{uuid.uuid4().hex[:12]}"
-    tmp_dir.mkdir(parents=True, exist_ok=True)
-    (tmp_dir / "pyrightconfig.json").write_text(PYRIGHT_L2_CONFIG, encoding="utf-8")
-    unit = tmp_dir / "unit.py"
-    unit.write_text(src, encoding="utf-8")
-    try:
-        proc = subprocess.run(
-            ["uv", "run", "pyright", "--outputjson",
-             "--project", str(tmp_dir / "pyrightconfig.json"), str(unit)],
-            cwd=verify_python.PYTHON_PROJECT, capture_output=True, text=True, timeout=120)
-        payload = json.loads(proc.stdout) if proc.stdout.strip() else {}
-    except json.JSONDecodeError:
-        payload = {}
-    finally:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-    if "generalDiagnostics" not in payload:
-        raise RuntimeError("pyright failed to run: "
-                           + ((proc.stderr or "") + (proc.stdout or "")).strip()[:1000])
-    errors = [{"line": d.get("range", {}).get("start", {}).get("line", 0) + 1,
-               "message": d.get("message", ""), "rule": d.get("rule")}
-              for d in payload["generalDiagnostics"] if d.get("severity") == "error"]
-    return (not errors), errors
+    """Analyze the implementation and its consumer with the same pinned checker as the guide."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        config = folder / "pyrightconfig.json"
+        config.write_text(PYRIGHT_L2_CONFIG, encoding="utf-8")
+        module = folder / "solution.py"
+        module.write_text(solution, encoding="utf-8")
+        files = [module]
+        if probe:
+            consumer = folder / "probe.py"
+            consumer.write_text(python_consumer(probe), encoding="utf-8")
+            files.append(consumer)
+        result = verify_python.check_files(files, project=config)
+    if not result["ran"]:
+        raise RuntimeError(f"Python verifier failed: {result['raw_stderr']}")
+    return result["ok"], result["errors"]
+
+
+def python_rejects_misuse(probe: dict, errors: list) -> bool:
+    # Probe lines are 1-based and exclude the import added by python_consumer.
+    line = probe.get("line", len(probe["code"].splitlines())) + 1
+    return any(Path(e["file"]).name == "probe.py" and e["rule"] == probe["rule"]
+               and e["line"] <= line <= e["end_line"] for e in errors)
 
 
 def compile_unit_scala(solution: str, probe: str) -> tuple[bool, list]:
@@ -262,14 +263,23 @@ def score_solution(task: dict, solution: str) -> dict:
     for p in task["probes"]:
         result = {"name": p["name"], "kind": p["kind"], "invariant": p.get("invariant", "")}
         if p.get("run"):
-            if task["lang"] != "rust" or p["kind"] != "pos":
-                raise ValueError("Runtime probes require a positive Rust probe")
-            compiled, passed = run_rust_probe(solution, p["code"])
+            if p["kind"] != "pos":
+                raise ValueError("Runtime probes must be positive")
+            if task["lang"] == "rust":
+                compiled, passed = run_rust_probe(solution, p["code"])
+            elif task["lang"] == "python":
+                compiled, _ = compile_unit_python(solution, p["code"])
+                passed = run_python_probe(solution, python_consumer(p["code"])) if compiled else None
+            else:
+                raise ValueError(f"Runtime probes are unsupported for {task['lang']}")
             result["runtime_passed"] = passed
             correct = compiled and passed is True
         else:
-            compiled, _ = compile_unit(task, solution, p["code"])
-            correct = compiled if p["kind"] == "pos" else not compiled
+            compiled, errors = compile_unit(task, solution, p["code"])
+            if p["kind"] == "neg" and task["lang"] == "python":
+                correct = impl_compiles and python_rejects_misuse(p, errors)
+            else:
+                correct = compiled if p["kind"] == "pos" else not compiled
         probes.append({**result, "compiled": compiled, "correct": correct})
     pos = [r for r in probes if r["kind"] == "pos"]
     neg = [r for r in probes if r["kind"] == "neg"]
@@ -305,7 +315,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("task", help="path to a task JSON")
     g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--solution", help="path to a Rust solution file to score")
+    g.add_argument("--solution", help="path to the solution file to score")
     g.add_argument("--validate", action="store_true",
                    help="score the task's reference good/bad solutions and check the gap")
     args = ap.parse_args()
@@ -334,6 +344,8 @@ def main() -> int:
             runtime = f" runtime_passed={p['runtime_passed']}" if "runtime_passed" in p else ""
             print(f"      {mark}{p['kind']:3} {p['name']:28} compiled={p['compiled']}{runtime} ({p['invariant']})")
     ok = (gr["usable"] and gr["score"] > br["score"])
+    if task["lang"] == "python":
+        ok = gr["score"] == 1.0 and br["score"] == 0.0
     print(f"  => discriminates: {'YES' if ok else 'NO'} "
           f"(good {gr['score']:.2f} vs bad {br['score']:.2f})")
     return 0 if ok else 1

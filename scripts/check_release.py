@@ -80,21 +80,24 @@ def check_install(project: Path, env: dict[str, str]) -> Path:
             raise ValueError(f"{name}: the portable entry depends on a Claude plugin path")
         if name in LANGUAGES:
             check_guide_resources(folder, source, body)
-        if name == "rust":
-            check_rust_navigation(folder, source)
+        if name in {"rust", "python"}:
+            check_navigation(folder, source)
         print(f"  ok    {name}")
     return installed
 
 
-def check_rust_navigation(folder: Path, source: Path) -> None:
-    """Check the links and displayed IDs in the installed Rust guide."""
+def check_navigation(folder: Path, source: Path) -> None:
+    """Check the links and displayed IDs in the installed guide."""
     pages = [Path("SKILL.md"), Path("README.md")]
     for section in ("catalog", "usecases"):
         pages.extend(path.relative_to(source) for path in (source / section).glob("*.md"))
     links: dict[Path, set[Path]] = {}
     for page in pages:
         links[page] = set()
-        contents = (folder / page).read_text()
+        installed = (folder / page).read_bytes()
+        if installed != (source / page).read_bytes():
+            raise ValueError(f"{folder.name}: installed page differs from source: {page}")
+        contents = installed.decode("utf-8")
         for match in re.finditer(r"(`?)\[([^\]\n]+)\]\(([^)\s]+)\)(`?)", contents):
             quoted, label, target, end_quote = match.groups()
             path = target.partition("#")[0]
@@ -106,13 +109,28 @@ def check_rust_navigation(folder: Path, source: Path) -> None:
             links[page].add(dest.relative_to(folder))
             if page.name.startswith("UC") and quoted and end_quote:
                 raise ValueError(f"{page}: link inside a code span: {target}")
+            if folder.name == "python" and re.search(r"(catalog|usecases)/\d+", label):
+                raise ValueError(f"{page}: obsolete page number in {label!r}")
             label_id = re.search(r"\b(UC|T)-?(\d+)\b", label)
             file_id = re.match(r"(UC|T)(\d+)-", dest.name)
+            if folder.name == "python" and page == Path("README.md") and file_id:
+                start = contents.rfind("\n", 0, match.start()) + 1
+                row_id = re.match(r"\| (UC|T)(\d+) \| ", contents[start:match.start()])
+                if row_id is None or row_id.groups() != file_id.groups():
+                    raise ValueError(f"{page}: table ID disagrees with {target}")
             if label_id and file_id and label_id.groups() != file_id.groups():
                 raise ValueError(f"{page}: label {label!r} points to {target}")
 
-    cases = {page for page in pages if page.name.startswith("UC")}
-    for start in (Path("SKILL.md"), Path("usecases/00-overview.md")):
+    techniques = {p for p in pages if re.match(r"T\d+-", p.name)}
+    cases = {p for p in pages if re.match(r"UC\d+-", p.name)}
+    if folder.name == "python":
+        if missing := (techniques | cases) - links[Path("README.md")]:
+            raise ValueError(f"Python index omits {sorted(missing)}")
+    roots = {Path("SKILL.md"): cases, Path("usecases/00-overview.md"): cases}
+    if folder.name == "python":
+        roots[Path("SKILL.md")] = cases | techniques
+        roots[Path("catalog/00-overview.md")] = techniques
+    for start, required in roots.items():
         seen = set()
         pending = [start]
         while pending:
@@ -120,8 +138,8 @@ def check_rust_navigation(folder: Path, source: Path) -> None:
             if page not in seen:
                 seen.add(page)
                 pending.extend(links.get(page, set()) - seen)
-        if missing := cases - seen:
-            raise ValueError(f"{start}: unreachable Rust use cases: {sorted(missing)}")
+        if missing := required - seen:
+            raise ValueError(f"{start}: unreachable {folder.name} pages: {sorted(missing)}")
 
 
 def check_guide_resources(folder: Path, source: Path, body: str) -> None:

@@ -11,7 +11,7 @@ PROBE_FLAGS := plugin/skills/verify-markdown-snippets/scripts/probe_flags.py
 VERIFY      := plugin/skills/verify-markdown-snippets/scripts/verify_markdown.py
 VERIFY_DOCS := bash plugin/skills/verify-markdown-snippets/scripts/verify_docs.sh
 
-.PHONY: help setup verify scala-probe verify-python verify-rust verify-rust-evals verify-scala verify-typescript verify-lean tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
+.PHONY: help setup verify scala-probe verify-python verify-python-evals verify-rust verify-rust-evals verify-scala verify-typescript verify-lean tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) \
@@ -27,6 +27,10 @@ verify: ## Verify code snippets in one markdown file: make verify FILE=path/to.m
 
 verify-python: ## Verify every Python doc snippet (catalog + usecases): make verify-python [MATCH=1]
 	@$(VERIFY_DOCS) python python-project $(if $(MATCH),--match-errors,)
+
+verify-python-evals: ## Check Python task fixtures, scorer regressions, and published runtime examples
+	@for task in evals/behavioral/tasks/python/*.json; do python3 evals/behavioral/score.py "$$task" --validate || exit $$?; done
+	uv run --project $(PY_PROJECT) --locked pytest -q evals/behavioral/test_python_probes.py $(PY_PROJECT)/test_skill_examples.py
 
 verify-rust: ## Verify every Rust doc snippet (slow; first run builds deps): make verify-rust [MATCH=1]
 	@$(VERIFY_DOCS) rust rust-project $(if $(MATCH),--match-errors,)
@@ -101,7 +105,7 @@ test: ## Run the snippet extractor and verifier tests
 
 check: tenets-check test ## Run the fast, dependency-light checks (tenets sync + extractor tests)
 
-release-check: check verify-rust verify-rust-evals ## Verify Rust content, portable skill installs, and Claude commands
+release-check: check verify-python verify-python-evals verify-rust verify-rust-evals ## Verify Python and Rust, portable skill installs, and Claude commands
 	uv run --script scripts/check_release.py
 
 clean: ## Remove caches and generated snippet reports

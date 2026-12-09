@@ -8,8 +8,8 @@ Variance determines whether `Container[Sub]` can be used where `Container[Super]
 
 | Feature | Role | Link |
 |---|---|---|
-| Variance / subtyping | Covariant, contravariant, and invariant type parameters | [-> catalog/08](../catalog/T08-variance-subtyping.md) |
-| Generics / TypeVar | Parameterize classes and functions over types with variance control | [-> catalog/04](../catalog/T04-generics-bounds.md) |
+| Variance / subtyping | Covariant, contravariant, and invariant type parameters | [T08](../catalog/T08-variance-subtyping.md) |
+| Generics / TypeVar | Parameterize classes and functions over types with variance control | [T04](../catalog/T04-generics-bounds.md) |
 
 ## Patterns
 

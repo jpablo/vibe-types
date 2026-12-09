@@ -6,6 +6,15 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-09 — Python skill and verifier (1.6.0)
+
+- Updated the portable Python skill to `0.3.0`. Corrected the guide's claims about type narrowing, validation, immutability, and exhaustive matching. The index covers all 32 techniques and 18 use cases. [Python audit](python-catalog-review.md)
+- Added executable examples for parsing JSON, checking field constraints, using read-only fields, forwarding keyword arguments, and cleaning up async tasks.
+- Fixed the verifier to distinguish tool failures from source errors. It now checks inline diagnostics at the marked line and verifies each named Pyright rule.
+- Updated the four Python evaluations and added two for input validation and async task cleanup. The release check now runs the Python guide, evaluation fixtures, and regression tests.
+
+---
+
 ## 2026-12-09 — Rust skill and verifier (1.5.0)
 
 - Updated the portable Rust skill to `0.3.0`. Corrected the guide's claims about ownership, effects, traits, and validation. Fixed the links to all 21 use cases. [Rust audit](rust-catalog-review.md)

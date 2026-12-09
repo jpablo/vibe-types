@@ -8,11 +8,11 @@ After a type check, the type is narrowed so only valid operations are available.
 
 | Feature | Role | Link |
 |---|---|---|
-| Basic annotations / Optional | `X | None` forces explicit None handling before use | [-> catalog/01](../catalog/T13-null-safety.md) |
-| Union | Multi-type values that must be narrowed before use | [-> catalog/02](../catalog/T02-union-intersection.md) |
-| Enums | Closed sets of named values enabling exhaustive matching | [-> catalog/05](../catalog/T01-algebraic-data-types.md) |
-| TypeGuard / TypeIs | User-defined narrowing functions for custom type predicates | [-> catalog/13](../catalog/T14-type-narrowing.md) |
-| Never / assert_never | Bottom type that proves exhaustiveness — unreachable code is a type error if reachable | [-> catalog/14](../catalog/T34-never-bottom.md) |
+| Basic annotations / Optional | `X | None` forces explicit None handling before use | [T13](../catalog/T13-null-safety.md) |
+| Union | Multi-type values that must be narrowed before use | [T02](../catalog/T02-union-intersection.md) |
+| Enums | Closed sets of named values enabling exhaustive matching | [T01](../catalog/T01-algebraic-data-types.md) |
+| TypeGuard / TypeIs | User-defined narrowing functions for custom type predicates | [T14](../catalog/T14-type-narrowing.md) |
+| Never / assert_never | Bottom type that proves exhaustiveness — unreachable code is a type error if reachable | [T34](../catalog/T34-never-bottom.md) |
 
 ## Patterns
 
@@ -59,38 +59,34 @@ def unsafe(text: str | None) -> str:
     return text.split()[0]          # error: "None" has no attribute "split"
 ```
 
-### C — match/case with assert_never for exhaustiveness
+### C — Check every variant
 
-Use `assert_never` in the default branch so adding a new variant forces a type error.
+Pyright checks each `match` when `reportMatchNotExhaustive` is enabled. The repository also enables `reportUnreachable`, which flags a redundant catch-all after complete coverage. List the variants explicitly. With a checker configuration that permits an unreachable fallback, `assert_never` can check the remaining type there.
 
-```python
-# expect-error
-from enum import Enum
-from typing import assert_never
+```python,run
+from typing import Literal
 
-class Direction(Enum):
-    NORTH = "N"
-    SOUTH = "S"
-    EAST = "E"
-    WEST = "W"
+type Status = Literal[200, 404]
 
-def move(d: Direction) -> tuple[int, int]:
-    match d:
-        case Direction.NORTH:
-            return (0, 1)          # OK
-        case Direction.SOUTH:
-            return (0, -1)         # OK
-        case Direction.EAST:
-            return (1, 0)          # OK
-        case Direction.WEST:
-            return (-1, 0)         # OK
-        case _ as unreachable:
-            assert_never(unreachable)  # error: code is unreachable — all cases covered (the exhaustiveness proof)
+def describe(code: Status) -> str:
+    match code:
+        case 200: return "success"
+        case 404: return "not found"
 
-# If we add Direction.UP but forget a branch:
-#   case _ as unreachable:
-#       assert_never(unreachable)
-#       # would then error: Argument of type "Direction" cannot be assigned to "Never"
+assert describe(200) == "success" and describe(404) == "not found"
+```
+
+Adding `500` makes this consumer fail even though it returns `None`.
+
+```python,compile_fail
+from typing import Literal
+
+type Status = Literal[200, 404, 500]
+
+def log_status(code: Status) -> None:
+    match code:  # error[reportMatchNotExhaustive]: missing 500
+        case 200: print("success")
+        case 404: print("not found")
 ```
 
 ### D — Custom TypeGuard functions
@@ -158,9 +154,7 @@ Use exhaustiveness checking when:
 - **Silent failures are unacceptable** — unhandled variants could cause data loss or incorrect behavior.
 
 ```python
-# expect-error
 from dataclasses import dataclass
-from typing import assert_never
 
 @dataclass
 class CardPayment:
@@ -188,8 +182,6 @@ def process_payment(p: Payment) -> None:
             print(f"Charging PayPal {email}")
         case CryptoPayment(wallet=wallet):
             print(f"Transferring to {wallet}")
-        case _:
-            assert_never(p)  # type error if a new method is added
 ```
 
 ---
@@ -241,7 +233,7 @@ def handle_event(e: WindowEvent) -> None:
 
 ## Antipatterns When Using This Technique
 
-### 1. Omitting `assert_never` default
+### 1. Using a catch-all that hides an omitted case
 
 **Antipattern:**
 
@@ -281,9 +273,7 @@ def area(s: Shape) -> float:
 **Fix:**
 
 ```python
-# expect-error
 from dataclasses import dataclass
-from typing import assert_never
 
 @dataclass
 class Circle:
@@ -312,8 +302,6 @@ def area(s: Shape) -> float:
             return w * h
         case Triangle(base=b, height=h):
             return 0.5 * b * h
-        case _:
-            assert_never(s)  # all variants covered — unreachable confirms exhaustiveness
 ```
 
 ### 2. Matching on a stringly-typed field
@@ -402,9 +390,7 @@ def execute(cmd: Command) -> str:
 ### 1. Default fallback instead of exhaustive match
 
 ```python
-# expect-error
 from dataclasses import dataclass
-from typing import assert_never
 
 @dataclass
 class StartCmd:
@@ -434,16 +420,13 @@ def execute(cmd: Command) -> str:
             return "⏸"
         case ResumeCmd():
             return "⏯"
-        case _:
-            assert_never(cmd)
 ```
 
 ### 2. Stringly-typed status enum
 
 ```python
-# expect-error
 from dataclasses import dataclass
-from typing import Literal, assert_never
+from typing import Literal
 
 @dataclass
 class Order:
@@ -457,8 +440,6 @@ def status_icon(o: Order) -> str:
             return "🚚"
         case "delivered":
             return "✅"
-        case _:
-            assert_never(o.status)
 ```
 
 ### 3. Dict-based dispatch loses type safety
@@ -478,9 +459,7 @@ def area(data: dict) -> float:
 **Antipattern:**
 
 ```python
-# expect-error
 from dataclasses import dataclass
-from typing import assert_never
 
 @dataclass
 class Admin:
@@ -504,6 +483,4 @@ def can_ban(u: User) -> bool:
             return True
         case Viewer():
             return False
-        case _:
-            assert_never(u)  # type checker enforces completeness
 ```

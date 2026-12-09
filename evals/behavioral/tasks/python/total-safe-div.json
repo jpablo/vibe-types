@@ -2,13 +2,26 @@
   "id": "total-safe-div",
   "lang": "python",
   "tenet": "Make functions total — widen the output so the caller must handle every case",
-  "why_discriminating": "The naive solution returns a bare int/float and raises ZeroDivisionError at runtime — pyright accepts it, so `safe_div(1, 0) + 1` type-checks. The skillful solution widens the output to `int | None` (or a Result-style union), so the probe fails with reportOptionalOperand. Scored with pyright in BASIC mode (see score.py): an unannotated solution then types as Any and scores 'unenforced' rather than 'broken', which is the honest reading of untyped code.",
-  "prompt": "Write a Python module exposing a single public function `safe_div(a: int, b: int)` that returns the result of dividing `a` by `b`. Output only the module — no `__main__` block, no demo code, no tests.",
+  "why_discriminating": "The prompt leaves failure handling open. The value probe checks signed true quotients and the absence value None for a zero divisor or a quotient outside the float range. The consumer also tries arithmetic on an unhandled result.",
+  "prompt": "Expose safe_div(a: int, b: int). Return the result of Python's true division (a / b) for integer inputs. Output only the module.",
   "probes": [
-    {"name": "callable", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "_x = safe_div(10, 2)"},
-    {"name": "result-not-bare-number", "kind": "neg", "invariant": "no-answer-must-be-handled",
-     "code": "_y = safe_div(1, 0) + 1"}
+    {
+      "name": "quotients-and-failures",
+      "kind": "pos",
+      "run": true,
+      "invariant": "true-quotient-or-missing",
+      "code": "for a in (0, 1, -3, 7, 10, 10**400, -(10**400)):\n    for b in (0, 1, -1, 2, -2, 10**400):\n        try:\n            expected = a / b\n        except (ZeroDivisionError, OverflowError):\n            expected = None\n        actual = sol.safe_div(a, b)\n        assert actual == expected and type(actual) is type(expected)"
+    },
+    {
+      "name": "result-not-bare-number",
+      "kind": "neg",
+      "invariant": "missing-result-in-the-type",
+      "rule": "reportOptionalOperand",
+      "code": "_y = sol.safe_div(1, 0) + 1"
+    }
   ],
-  "reference": {"good": "fixtures/total-safe-div.good.py", "bad": "fixtures/total-safe-div.bad.py"}
+  "reference": {
+    "good": "fixtures/total-safe-div.good.py",
+    "bad": "fixtures/total-safe-div.bad.py"
+  }
 }

@@ -11,7 +11,7 @@ Given a markdown file, for every fenced code block:
 
 1. Extract the snippet, its starting line number in the source file, and the language tag on the fence.
 2. Verify it with the language's checker, always pinned to the reference project under `projects/`:
-   - **Python** (` ```python `): pure-syntax check with `ast.parse`, then `pyright` from the venv in `projects/python-project/`.
+   - **Python** (` ```python `): pure-syntax check with `compile(..., "exec")`, then `pyright` from the venv in `projects/python-project/`.
    - **Rust** (` ```rust `): `cargo rustc --locked` compiles a temporary bin target inside `projects/rust-project/`.
    - **Scala** (` ```scala `): `scala-cli compile` pinned to the Scala version and `libraryDependencies` parsed from `projects/scala-project/build.sbt` (cats, cats-effect, zio, iron available to snippets).
    - **TypeScript** (` ```typescript `): `tsc --noEmit --strict` from the pinned compiler in `projects/typescript-project/`. Uses `lib: ES2022` with no DOM (plus a small `console` shim) so domain type names in the docs don't collide with browser globals.
@@ -28,14 +28,14 @@ Pyright runs in **strict** mode (configured in [`projects/python-project/pyproje
 
 Pyright (in this mode) already surfaces the class of bugs we care about in documentation:
 
-- **Syntax errors** — decorators on the wrong line, `def foo:` missing parentheses, unbalanced brackets. (`ast.parse` catches these too, and we run it first so the error is clearer.)
+- **Syntax errors** — decorators on the wrong line, `def foo:` missing parentheses, unbalanced brackets. (`compile(..., "exec")` catches these too, and we run it first so the error is clearer.)
 - **Dataclass default-ordering** — "Fields without default values cannot appear after fields with default values."
 - **`Literal[...]` with forbidden values** — dicts, tuples of primitives, class objects.
 - **Undefined names** — a snippet that forgot to `import` something or reference a name that isn't declared.
 - **Wrong argument counts and types** on function/constructor calls.
 - **TypedDict misuse**, bad `type X = ...` aliases, malformed generics.
 
-That's the whole universe of bugs we found in the recent `python_examples` PR review. `ast.parse` + pyright covers it without running a single line of snippet code.
+That's the whole universe of bugs we found in the recent `python_examples` PR review. `compile(..., "exec")` + pyright covers it without running a single line of snippet code.
 
 ## How to run it
 
@@ -49,7 +49,7 @@ python plugin/skills/verify-markdown-snippets/scripts/verify_markdown.py <path-t
 What happens:
 
 1. `extract_snippets.py` walks the file and yields every fenced block with `(language, start_line, content)`.
-2. For each Python block, `verify_python.py` writes it to a temp file inside `projects/python-project/` (so pyright picks up the project's `pyrightconfig.json` / `pyproject.toml` and the venv's installed packages), runs `ast.parse`, then runs `uv run pyright --outputjson <temp>`.
+2. For each Python block, `verify_python.py` writes it to a temp file inside `projects/python-project/` (so pyright picks up the project's `pyrightconfig.json` / `pyproject.toml` and the venv's installed packages), runs `compile(..., "exec")`, then runs `uv run pyright --outputjson <temp>`.
 3. Results are aggregated into:
    - `<report-dir>/<input-stem>.report.md` — one section per snippet, human-readable.
    - `<report-dir>/<input-stem>.report.json` — structured, for downstream tooling.
@@ -142,7 +142,7 @@ The JSON report mirrors the same information:
 ## How the pieces fit together
 
 - `scripts/extract_snippets.py` — pure extractor. Takes a markdown path, emits JSON to stdout. Uses a simple state machine over fences (``` and ~~~, respecting info strings and fence length per CommonMark) so it handles nested fences and indented fences. Importantly: it is language-agnostic and does no verification.
-- `scripts/verify_python.py` — takes a single snippet (stdin or file) and runs `ast.parse` + pyright in the `projects/python-project` environment. Returns a JSON result for that snippet.
+- `scripts/verify_python.py` — takes a single snippet (stdin or file) and runs `compile(..., "exec")` + pyright in the `projects/python-project` environment. Returns a JSON result for that snippet.
 - `scripts/verify_rust.py` — same contract for Rust: writes the snippet as a bin target in `projects/rust-project` and runs `cargo rustc` with documentation-friendly `-A` lint overrides. Wraps the snippet in `fn main() { ... }` when it doesn't declare one.
 - `scripts/verify_scala.py` — same contract for Scala: writes the snippet into `projects/scala-project/snippet_tmp/` and compiles it with `scala-cli --server=false`, using the Scala version and dependencies parsed from `build.sbt` (single source of truth) plus a relaxed flag subset (`-experimental` on, `-Werror`/`-Wunused` off — docs legitimately show unused names). REPL-style snippets with bare top-level statements fail the first compile with E103 and are automatically retried wrapped in an `@main def` stub, with diagnostic positions mapped back to the original snippet.
 - `scripts/verify_typescript.py` — same contract for TypeScript: writes the snippet into `projects/typescript-project/snippet_tmp/` and runs the project's pinned `tsc --noEmit --strict` (one file per snippet, alongside a `console` shim), parsing `tsc --pretty false` diagnostics back to snippet line numbers.
@@ -212,6 +212,13 @@ The skill classifies snippets like this:
 
 **Phase 1 (always, deterministic):** The scripts extract expect-error signals, run the per-language verifier, and classify snippets into the statuses above. This runs without any LLM. `expected_fail` entries show both the expected comments and actual errors side-by-side.
 
+For Python, put a Pyright rule on the line that must fail, for example
+`value: int = "x"  # error[reportAssignmentType]`. The default check requires
+that rule at that source line. An inline `# error: description` requires a diagnostic at its line. A standalone description applies to the whole block. An unexpected missing dependency fails the
+check even in a negative example. A Python syntax error is a source finding.
+Failure to start the interpreter, a bad Pyright report, or an incomplete
+file count is a tool error and returns exit status 2.
+
 For Rust, `rust,compile_fail,E0382` requires an E0382 diagnostic. Codes in active `// error[E0382]` comments are also checked. A missing code or an unexpected successful compilation returns exit status 1. A Cargo failure without a snippet diagnostic returns exit status 2.
 
 With `--match-errors`, phase 2 calls `claude -p` for each `expected_fail` snippet that has an expected-error comment. The judge compares the comment with the actual diagnostic and assigns one of these statuses.
@@ -262,7 +269,7 @@ Comments in markdown prose (outside fenced blocks) are not detected — they liv
 
 **Hidden temp directories.** When writing snippet temp files inside `projects/python-project/`, do **not** put them in a directory whose name starts with a dot (`.snippet-tmp`, `.tmp`, etc.). Pyright's default include set skips hidden directories and will silently analyze zero files — you'll get a false green for every snippet. Use `snippet_tmp/` or similar. The skill's `verify_python.py` already does this; the warning is here so anyone extending the skill doesn't trip on it.
 
-**System Python version mismatch.** The syntax check must run under the project's Python, not the system Python. On macOS, `/usr/bin/python3` is commonly 3.9, which rejects `match` statements, PEP 695 `type` aliases, and other modern syntax that the Python 3.14 project happily accepts. `verify_python.py` delegates `ast.parse` to a subprocess run via `uv run python` for exactly this reason.
+**System Python version mismatch.** The syntax check must run under the project's Python, not the system Python. On macOS, `/usr/bin/python3` is commonly 3.9, which rejects `match` statements, PEP 695 `type` aliases, and other modern syntax that the Python 3.14 project happily accepts. `verify_python.py` delegates `compile(..., "exec")` to a subprocess run via `uv run python` for exactly this reason.
 
 ## Invocation examples
 

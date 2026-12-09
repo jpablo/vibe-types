@@ -1,0 +1,27 @@
+{
+  "id": "async-ownership",
+  "lang": "python",
+  "tenet": "Give each concurrent task an owner",
+  "why_discriminating": "The consumer observes sibling cleanup before failure leaves the API, and calls the API with a synchronous callback.",
+  "prompt": "Expose async run_pair(first, second). Each argument is a no-argument async function returning an int. Run them concurrently and return their results as a tuple in argument order. If either raises, cancel and finish the other before propagating the failure. Output only the module.",
+  "probes": [
+    {
+      "name": "results-and-cleanup",
+      "kind": "pos",
+      "run": true,
+      "invariant": "siblings-finish-before-propagation",
+      "code": "import asyncio\n\nasync def check() -> None:\n    async def first() -> int: return 3\n    async def second() -> int: return 5\n    assert await sol.run_pair(first, second) == (3, 5)\n    for fail_first in (True, False):\n        started, cleaned = asyncio.Event(), asyncio.Event()\n\n        async def wait() -> int:\n            try:\n                started.set()\n                await asyncio.Event().wait()\n                return 0\n            finally:\n                cleaned.set()\n\n        async def fail() -> int:\n            await started.wait()\n            raise ValueError(\"worker failed\")\n\n        observed = False\n        try:\n            workers = (fail, wait) if fail_first else (wait, fail)\n            await sol.run_pair(*workers)\n        except* ValueError:\n            observed = True\n            assert cleaned.is_set()\n        assert observed\n\nasyncio.run(check())"
+    },
+    {
+      "name": "reject-sync-worker",
+      "kind": "neg",
+      "invariant": "requires-async-workers",
+      "rule": "reportArgumentType",
+      "code": "def sync() -> int: return 1\nasync def misuse() -> None:\n    await sol.run_pair(sync, sync)"
+    }
+  ],
+  "reference": {
+    "good": "fixtures/async-ownership.good.py",
+    "bad": "fixtures/async-ownership.bad.py"
+  }
+}

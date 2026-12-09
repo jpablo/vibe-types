@@ -236,18 +236,19 @@ This usually appears in generic contexts where the checker inferred `Never` (or 
 
 ## When to Use
 
-- **Exhaustiveness checking over a closed set** — when handling every member of a `Literal` or union, a declared return type already forces coverage; `assert_never` adds an explicit, named proof where no return type anchors the check.
+- **Exhaustiveness checking over a closed set**. Give each status its own case. Pyright reports a missing case when `reportMatchNotExhaustive` is active. A final `else` can silently handle a new status as a 404. [Check a new variant](../usecases/UC03-exhaustiveness.md#c--check-every-variant)
 
-  ```python
+  ```python,run
   from typing import Literal
 
   type Status = Literal[200, 404]
 
   def describe(code: Status) -> str:
-      if code == 200:
-          return "success"
-      else:
-          return "not found"   # code is Literal[404] here — adding 500 to Status breaks this function visibly
+      match code:
+          case 200: return "success"
+          case 404: return "not found"
+
+  assert describe(200) == "success" and describe(404) == "not found"
   ```
 
 - **Functions that always raise or exit** — signal that normal return is impossible.
