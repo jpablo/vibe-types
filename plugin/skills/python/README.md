@@ -57,6 +57,6 @@ One document per constraint category. Each answers: *I want my type checker to e
 
 ## Cross-references
 
-- [Techniques](../../../taxonomy/techniques.md) — cross-language technique coverage matrix
+- [Techniques](https://github.com/jpablo/vibe-types/blob/main/taxonomy/techniques.md) — cross-language technique coverage matrix
 
-See the [main README](../../../README.md) for the full project overview.
+See the [main README](https://github.com/jpablo/vibe-types/blob/main/README.md) for the full project overview.

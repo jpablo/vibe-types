@@ -1,12 +1,13 @@
 ---
-name: vibe-types:lean
+name: lean
 description: Lean 4 compile-time safety techniques — dependent types, inductive types, type classes, termination checking, propositions as types, proof automation. Use this skill whenever the user writes Lean 4 code, mentions dependent types, asks about theorem proving, discusses inductive types, type classes, tactics (simp, omega, decide), subtypes, termination proofs, or any Lean type system feature. Also use when formalizing invariants, writing proof-carrying code, or porting type patterns from Scala, Rust, or Haskell to Lean.
-version: 0.2.0
+metadata:
+  version: "0.2.0"
 ---
 
 # Lean 4 — Compile-Time Safety Techniques
 
-> **Base path:** `${CLAUDE_PLUGIN_ROOT}/skills/lean`
+Read paths under `catalog/` and `usecases/` relative to the folder that contains this `SKILL.md`.
 
 ## Core tenets
 

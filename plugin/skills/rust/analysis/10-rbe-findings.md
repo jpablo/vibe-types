@@ -2,7 +2,7 @@
 
 ## Scope
 
-- Source: `/Users/jpablo/GitHub/rust-by-example`
+- Source: [rust-lang/rust-by-example](https://github.com/rust-lang/rust-by-example/tree/5383db524711)
 - Snapshot: `5383db524711` (2026-02-16)
 
 ## Priority Files

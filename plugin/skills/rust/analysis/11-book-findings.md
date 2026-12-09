@@ -2,7 +2,7 @@
 
 ## Scope
 
-- Source: `/Users/jpablo/GitHub/book`
+- Source: [rust-lang/book](https://github.com/rust-lang/book/tree/05d114287b7d)
 - Snapshot: `05d114287b7d` (2026-02-03)
 
 ## Priority Files

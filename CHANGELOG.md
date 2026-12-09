@@ -6,6 +6,13 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-09 — Portable Agent Skills (1.4.0)
+
+- Made the five language guides installable as Agent Skills alongside `core-tenets`. Each guide reads its catalog and use cases from its installed folder.
+- Added direct install instructions and a release check for Codex, OpenCode, and Claude Code. The original Scala command opens the portable `scala3` guide.
+
+---
+
 ## 2026-12-09 — Standalone core-tenets skill (1.3.0)
 
 - Added `/vibe-types:core-tenets` for designs and reviews across languages. It contains the cost rule and a short form of all 14 tenets.

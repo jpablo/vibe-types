@@ -11,7 +11,7 @@ PROBE_FLAGS := plugin/skills/verify-markdown-snippets/scripts/probe_flags.py
 VERIFY      := plugin/skills/verify-markdown-snippets/scripts/verify_markdown.py
 VERIFY_DOCS := bash plugin/skills/verify-markdown-snippets/scripts/verify_docs.sh
 
-.PHONY: help setup verify scala-probe verify-python verify-rust verify-scala verify-typescript verify-lean tenets-check test check clean eval-triggering eval-behavioral eval-all optimize optimize-all
+.PHONY: help setup verify scala-probe verify-python verify-rust verify-scala verify-typescript verify-lean tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) \
@@ -95,6 +95,9 @@ test: ## Run the snippet-extractor unit tests
 	cd plugin/skills/verify-markdown-snippets/scripts && uv run --with pytest pytest -q
 
 check: tenets-check test ## Run the fast, dependency-light checks (tenets sync + extractor tests)
+
+release-check: check ## Test portable skill installs and the Claude marketplace commands
+	uv run --script scripts/check_release.py
 
 clean: ## Remove caches and generated snippet reports
 	find . -type d -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true

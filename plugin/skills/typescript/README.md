@@ -16,7 +16,7 @@ This guide is organized into two parts. Part I (Feature Catalog) answers: *given
 |------|-----------|
 | Learn about a specific feature | [Part I: Feature Catalog](#part-i-feature-catalog) |
 | Find features for a specific problem | [Part II: Use-Case Index](#part-ii-use-case-index) |
-| See cross-language coverage | [Techniques matrix](../../../taxonomy/techniques.md) |
+| See cross-language coverage | [Techniques matrix](https://github.com/jpablo/vibe-types/blob/main/taxonomy/techniques.md) |
 
 ### Cross-Reference Notation
 

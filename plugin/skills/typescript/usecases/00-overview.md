@@ -20,7 +20,7 @@ Every use-case document follows this template:
 
 - **By constraint:** scan the [Use-Case Index table in the TypeScript README](../README.md#part-ii-use-case-index) for the property you care about.
 - **By feature:** each catalog document ends with `[-> UC-##]` links pointing here.
-- **By matrix:** the [Techniques matrix](../../../../taxonomy/techniques.md) gives the full cross-language mapping.
+- **By matrix:** the [Techniques matrix](https://github.com/jpablo/vibe-types/blob/main/taxonomy/techniques.md) gives the full cross-language mapping.
 
 ## Numbering
 

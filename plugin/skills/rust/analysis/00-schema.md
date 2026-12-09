@@ -10,9 +10,9 @@ Normalize findings from Rust sources into a single format so we can generate:
 
 ## Source Snapshots
 
-- `rust-by-example`: `/Users/jpablo/GitHub/rust-by-example` @ `5383db524711` (2026-02-16)
-- `book`: `/Users/jpablo/GitHub/book` @ `05d114287b7d` (2026-02-03)
-- `rust`: `/Users/jpablo/GitHub/rust` @ `59fd4ef94daa` (2026-02-20)
+- `rust-by-example`: [rust-lang/rust-by-example](https://github.com/rust-lang/rust-by-example/tree/5383db524711) @ `5383db524711` (2026-02-16)
+- `book`: [rust-lang/book](https://github.com/rust-lang/book/tree/05d114287b7d) @ `05d114287b7d` (2026-02-03)
+- `rust`: [rust-lang/rust](https://github.com/rust-lang/rust/tree/59fd4ef94daa) @ `59fd4ef94daa` (2026-02-20)
 
 ## Record Schema
 

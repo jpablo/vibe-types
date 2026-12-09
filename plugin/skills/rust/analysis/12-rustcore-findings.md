@@ -2,7 +2,7 @@
 
 ## Scope
 
-- Source: `/Users/jpablo/GitHub/rust`
+- Source: [rust-lang/rust](https://github.com/rust-lang/rust/tree/59fd4ef94daa)
 - Snapshot: `59fd4ef94daa` (2026-02-20)
 
 ## Priority Files (Available)

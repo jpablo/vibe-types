@@ -12,7 +12,7 @@ Lean 4 is both a programming language and a theorem prover built on dependent ty
 |------|-----------|
 | Learn what a specific feature enforces | [Part I: Feature Catalog](#part-i-feature-catalog) |
 | Find which features solve a specific problem | [Part II: Use-Case Index](#part-ii-use-case-index) |
-| See which features cover which problems | [Techniques](../../../taxonomy/techniques.md) |
+| See which features cover which problems | [Techniques](https://github.com/jpablo/vibe-types/blob/main/taxonomy/techniques.md) |
 
 ### Cross-Reference Notation
 
@@ -69,5 +69,5 @@ Lean 4 is both a programming language and a theorem prover built on dependent ty
 
 ## Cross-References
 
-- [Techniques](../../../taxonomy/techniques.md)
-- [Source Material](../../../taxonomy/sources.md#lean-4)
+- [Techniques](https://github.com/jpablo/vibe-types/blob/main/taxonomy/techniques.md)
+- [Source Material](https://github.com/jpablo/vibe-types/blob/main/taxonomy/sources.md#lean-4)

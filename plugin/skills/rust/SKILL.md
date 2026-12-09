@@ -1,12 +1,13 @@
 ---
-name: vibe-types:rust
+name: rust
 description: Rust compile-time safety techniques — ownership, borrowing, lifetimes, traits, generics, Send/Sync, const generics. Use this skill whenever the user writes Rust code, mentions ownership or borrowing, asks about lifetime errors, discusses trait bounds, Send/Sync, derive macros, PhantomData, newtype patterns, or any Rust type system feature. Also use when debugging borrow checker errors or porting type patterns from Scala, Python, or Haskell to Rust.
-version: 0.2.0
+metadata:
+  version: "0.2.0"
 ---
 
 # Rust — Compile-Time Safety Techniques
 
-> **Base path:** `${CLAUDE_PLUGIN_ROOT}/skills/rust`
+Read paths under `catalog/` and `usecases/` relative to the folder that contains this `SKILL.md`.
 
 ## Core tenets
 

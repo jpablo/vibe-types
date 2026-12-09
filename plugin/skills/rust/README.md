@@ -103,4 +103,4 @@ Core catalog entries include:
 
 ---
 
-See the [main README](../../../README.md) for the full project overview and shared [docs](../../../docs/).
+See the [main README](https://github.com/jpablo/vibe-types/blob/main/README.md) for the full project overview and shared [docs](https://github.com/jpablo/vibe-types/tree/main/docs).

@@ -6,6 +6,32 @@ A multi-language guide to type system features — mapping each language's type 
 
 ---
 
+## Install the skills
+
+### Codex, OpenCode, GitHub Copilot, and Cursor
+
+Run this command in the project that will use the skills. It installs the six portable skills for Codex. The installer requires Node.js 22.20 or later.
+
+```sh
+npx skills add jpablo/vibe-types --agent codex --copy \
+  --skill core-tenets scala3 rust lean typescript python
+```
+
+For another client, replace `codex` with `opencode`, `github-copilot`, or `cursor`. To install one guide, pass only its name after `--skill`. To try a local checkout, use its path in place of `jpablo/vibe-types`. [Installer reference](https://github.com/vercel-labs/skills)
+
+For a manual install, copy each complete skill folder from `plugin/skills/` into the client's project skill directory. Codex reads `.agents/skills/`. OpenCode also reads `.opencode/skills/`. If you have a personal skill with the same name, check the path that the client selected. In OpenCode, `opencode debug skill` shows that path. [Codex skill locations](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) · [OpenCode skill locations](https://opencode.ai/docs/skills/#discovery)
+
+### Claude Code marketplace
+
+```
+/plugin marketplace add jpablo/vibe-types
+/plugin install vibe-types@vibe-types-marketplace
+```
+
+Use `/vibe-types:core-tenets` for a design or review across languages. The language commands are `/vibe-types:scala`, `/vibe-types:rust`, `/vibe-types:lean`, `/vibe-types:typescript`, and `/vibe-types:python`. Both `/vibe-types:scala` and `/vibe-types:scala3` open the Scala 3 guide.
+
+---
+
 ## Core tenets
 
 Let the type checker prove as much of the correctness of the code as it can. A value of a type then proves that its invariants hold. These tenets are defaults. Each language skill includes the full tenets. The standalone skill contains the short version below. [Standalone skill](plugin/skills/core-tenets/SKILL.md) · [Full tenets](docs/core-tenets.md)
@@ -87,13 +113,8 @@ Technique files use stable IDs (`T01-algebraic-data-types.md`) shared across lan
 
 ---
 
-## Claude Code Integration
+## Release checks
 
-### Plugin install
+Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or later, and the Codex, OpenCode, and Claude Code CLIs on your path.
 
-```
-/plugin marketplace add jpablo/vibe-types
-/plugin install vibe-types@vibe-types-marketplace
-```
-
-Claude selects a language skill when the task calls for its type system features. Use `/vibe-types:core-tenets` to review a design before you choose a language, across languages, or in a language without a guide.
+The check runs the repository tests and installs the six skills from the current checkout into a temporary project. It validates the installed skills, reads their catalog and use-case files, and checks which files Codex and OpenCode select. It also installs the Claude plugin from the local marketplace and checks its command list. [Agent Skills specification](https://agentskills.io/specification)

@@ -15,7 +15,7 @@
 
 ## Reference Status
 
-- `rust/src/doc/reference` is initialized in `/Users/jpablo/GitHub/rust`.
+- The analysis used the `src/doc/reference` submodule in the [Rust source snapshot](https://github.com/rust-lang/rust/tree/59fd4ef94daa/src/doc).
 - Canonical reference files are now available for citation in advanced Rust entries.
 
 ## Risk Register (Current)
