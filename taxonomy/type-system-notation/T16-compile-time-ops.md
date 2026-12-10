@@ -75,4 +75,12 @@ const fromValue: Three = 1 + 2; // error[TS2322]
 
 </details>
 
+## Origins and further reading
+
+Todd Veldhuizen showed how to use C++ template instantiation for compile-time computation in 1995. He credits Erwin Unruh with early examples circulated to the C++ standards committee. [Using C++ Template Metaprograms](https://cs.rpi.edu/~musser/design/blitz/meta-art.html)
+
+Gabriel Dos Reis, Bjarne Stroustrup, and Jens Maurer proposed generalizing C++ constant expressions in 2007. Their proposal allowed selected function calls inside constant expressions. C++11 introduced `constexpr` for this purpose. [Generalized Constant Expressions, N2235](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2007/n2235.pdf) · [Microsoft C++ reference for constexpr](https://learn.microsoft.com/en-us/cpp/cpp/constexpr-cpp)
+
+Rust's 2015 RFC 911 proposed `const fn`. Rust 1.31 stabilized an initial subset in 2018, so calls to such functions could appear in constant contexts such as array lengths, subject to the rules for constant evaluation. [Rust RFC 911: Const fn](https://rust-lang.github.io/rfcs/0911-const-fn.html) · [Rust 1.31 release announcement](https://blog.rust-lang.org/2018/12/06/Rust-1.31-and-rust-2018/)
+
 [Type System Notation](README.md)

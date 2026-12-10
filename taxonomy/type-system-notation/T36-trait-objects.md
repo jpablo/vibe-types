@@ -103,4 +103,10 @@ const labels = values.map(x => x.text());
 
 </details>
 
+## Origins and further reading
+
+Ole-Johan Dahl, Bjørn Myhrhaug, and Kristen Nygaard documented virtual procedures in the 1968 report for Simula 67. A subclass could supply the procedure that a call on an object would use. This is an early use of dynamic dispatch through a statically known interface. [Simula publication history](https://www.mn.uio.no/ifi/english/about/ole-johan-dahl/bibliography/) · [Simula Common Base Language](https://softwarepreservation.computerhistory.org/ALGOL/manual/Simula-CommonBaseLanguage.pdf)
+
+Rust already had trait objects when RFC 2113 proposed `dyn Trait` in 2017. Rust 1.27 stabilized that syntax in 2018. A trait object pointer carries the information needed to dispatch through a table of methods for the concrete type. [Rust RFC 2113: Dyn trait syntax](https://rust-lang.github.io/rfcs/2113-dyn-trait-syntax.html) · [Rust 1.27 release announcement](https://blog.rust-lang.org/2018/06/21/Rust-1.27/) · [Rust reference on trait objects](https://doc.rust-lang.org/reference/types/trait-object.html)
+
 [Type System Notation](README.md)

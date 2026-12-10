@@ -103,4 +103,10 @@ use(3); // error[TS2345]
 
 </details>
 
+## Origins and further reading
+
+John Reynolds studied how implicit conversions interact with overloaded operators in 1980. A conversion can let an operator accept a value whose type differs from that of the operand it expects. Zhaohui Luo gave a formal account of coercive subtyping in dependent type theory in 1999. In that account a designated coercion lets a term of one type be used where another type is expected. [Using Category Theory to Design Implicit Conversions and Generic Operators](https://link.springer.com/chapter/10.1007/3-540-10250-7_24) · [Coercive Subtyping](https://www.cs.rhul.ac.uk/~zhaohui/JLC98.pdf)
+
+Rust RFC 401 specified coercion sites in 2014, including function arguments with an expected type. Scala 3 lets a programmer supply conversion evidence through `Conversion`, as in the example. [Rust RFC 401: Coercions](https://rust-lang.github.io/rfcs/0401-coercions.html) · [Scala implicit conversions](https://docs.scala-lang.org/tutorials/tour/implicit-conversions.html)
+
 [Type System Notation](README.md)

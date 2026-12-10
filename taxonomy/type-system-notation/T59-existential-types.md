@@ -98,4 +98,10 @@ const labels = items.map(p => p.render());
 
 </details>
 
+## Origins and further reading
+
+John Mitchell and Gordon Plotkin presented abstract data types as existential types in 1985 and published an expanded paper in 1988. A package chooses a representation type and provides operations for it. When the client opens the package, the type is abstract and the operations remain usable. This is the relation between a value and its renderer on this page. [Abstract Types Have Existential Type](https://theory.stanford.edu/~jcm/papers/mitch-plotkin-88.pdf)
+
+Konstantin Läufer's 1992 thesis and his 1994 paper with Martin Odersky describe extensions of ML in which a datatype constructor can hide a type. Pattern matching can unpack the fields while keeping their type abstract outside the match. [Läufer's thesis](https://laufer.cs.luc.edu/assets/pdf/Laufer_Thesis_1992.pdf) · [Polymorphic Type Inference and Abstract Data Types](https://laufer.cs.luc.edu/publications/#DBLP:journals/toplas/LauferO94)
+
 [Type System Notation](README.md)

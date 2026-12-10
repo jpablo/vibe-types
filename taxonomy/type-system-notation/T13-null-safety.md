@@ -87,4 +87,10 @@ function unchecked(x: string | null): string {
 
 </details>
 
+## Origins and further reading
+
+In a 2009 talk, Tony Hoare recalled introducing null references in ALGOL W in 1965. An optional type makes absence part of the type. Haskell 1.3 in 1996 documented `Maybe` with constructors for both cases, so a function could inspect a value and handle absence explicitly. [Hoare's talk on null references](https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/) · [Changes from Haskell 1.2 to Haskell 1.3](https://www.haskell.org/definition/from12to13.html)
+
+TypeScript 2.0 added `strictNullChecks` in 2016. Under that setting, `null` and `undefined` have their own types and can be included in unions. The checker can remove an absence case from the type of a value on a path where a test has ruled it out. [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html)
+
 [Type System Notation](README.md)

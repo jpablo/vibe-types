@@ -100,4 +100,10 @@ function write(c: { value: number }): void {
 
 </details>
 
+## Origins and further reading
+
+Cyclone supported temporary aliases to unique pointers. The 2006 account by Nikhil Swamy, Michael Hicks, Greg Morrisett, Dan Grossman, and Trevor Jim explains how the checker limits when such an alias can be used. This let a program pass a pointer to a function for temporary use while keeping the resource under unique ownership. [Safe Manual Memory Management in Cyclone](https://www.cs.umd.edu/~mwh/papers/cyc-mm-scp.pdf)
+
+Rust uses shared and mutable references with different permissions. In 2019, Aaron Weiss and colleagues gave rules for borrowing in an analysis of core Rust. The rules use information about where references came from to check whether a borrow conflicts with an access. [Oxide: The Essence of Rust](https://arxiv.org/abs/1903.00982)
+
 [Type System Notation](README.md)

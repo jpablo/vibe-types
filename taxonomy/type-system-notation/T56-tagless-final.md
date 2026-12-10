@@ -106,4 +106,10 @@ const incomplete = program<number>({ lit: x => x }); // error[TS2345]
 
 </details>
 
+## Origins and further reading
+
+Jacques Carette, Oleg Kiselyov, and Chung-chieh Shan presented the tagless-final encoding in 2007 and published an expanded account in 2009. They used typed host languages, including Haskell and ML, to represent programs in a typed object language. An expression uses abstract operations, and each interpreter supplies implementations of those operations. The host checker enforces the object typing discipline through their signatures. [Finally Tagless, Partially Evaluated, 2007 paper](https://okmij.org/ftp/tagless-final/APLAS.pdf) · [Expanded 2009 journal paper](https://www.cambridge.org/core/journals/journal-of-functional-programming/article/finally-tagless-partially-evaluated-tagless-staged-interpreters-for-simpler-typed-languages/7B2DC44A2127EBBA71ADE63809D9425F)
+
+In Scala, a generic interface can use the same structure as the example's arithmetic operations. The Cats Tagless project documents this style of encoding and provides operations for composing such interfaces. [Cats Tagless documentation](https://typelevel.org/cats-tagless/)
+
 [Type System Notation](README.md)

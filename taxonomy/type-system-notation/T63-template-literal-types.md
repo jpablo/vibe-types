@@ -92,4 +92,10 @@ function checked(value: string): EventName | undefined {
 
 </details>
 
+## Origins and further reading
+
+ECMAScript 2015 introduced template literals that build strings from interpolated values. Anders Hejlsberg implemented template literal types for TypeScript in 2020. TypeScript 4.1 shipped them, using similar syntax in type positions to compute string literal types. A union in an interpolated position contributes its possible alternatives to the result. [ECMAScript 2015 template literals](https://262.ecma-international.org/6.0/#sec-template-literals) · [Template literal types implementation](https://github.com/microsoft/TypeScript/pull/40336) · [TypeScript 4.1 release announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-4-1/)
+
+Scala 3 supports type-level operations on string singleton types, including concatenation. The event-name example uses those operations to compute individual names before forming their union. [Scala 3 compile-time operations](https://docs.scala-lang.org/scala3/reference/metaprogramming/compiletime-ops.html)
+
 [Type System Notation](README.md)

@@ -105,4 +105,10 @@ const b = render(3, n => n.toString(16));
 
 </details>
 
+## Origins and further reading
+
+In 1993, Mark P. Jones studied coherence for qualified types, including Haskell-style type classes. His report asks when different valid typing derivations have the same meaning. For example, a change in how a checker infers evidence should preserve the behavior of a call. [Coherence for Qualified Types](https://web.cecs.pdx.edu/~mpj/pubs/coherence.html)
+
+Rust RFC 1023 revised Rust's coherence rules in 2015. Its orphan rules restrict where a crate can declare a trait implementation. This lets independent crates add implementations while limiting conflicts when a library adds new ones. [Rust RFC 1023: Rebalancing coherence](https://rust-lang.github.io/rfcs/1023-rebalancing-coherence.html)
+
 [Type System Notation](README.md)

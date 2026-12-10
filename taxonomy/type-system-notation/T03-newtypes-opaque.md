@@ -106,4 +106,10 @@ takeUser(order); // error[TS2345]
 
 </details>
 
+## Origins and further reading
+
+The Haskell committee added `newtype` in Haskell 1.3 in 1996. The constructor distinguishes the declared type from its field type during type checking. The two types can use the same run-time representation. [Haskell report archive](https://www.haskell.org/definition/) · [Changes from Haskell 1.2 to Haskell 1.3](https://www.haskell.org/definition/from12to13.html)
+
+Erik Osheim and Jorge Vicente Cantero proposed opaque type aliases for Scala in 2017. Scala 3.0 adopted a revised design in 2021. Inside the defining scope, the checker can use the alias as its underlying type. Outside that scope the checker preserves the distinction, as with the two identifiers on this page. [SIP-35: Opaque types](https://docs.scala-lang.org/sips/opaque-types.html)
+
 [Type System Notation](README.md)

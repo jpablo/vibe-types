@@ -149,4 +149,10 @@ function reopen(d: Door<"open">): Door<"open"> {
 
 </details>
 
+## Origins and further reading
+
+Robert Strom and Shaula Yemini described compile-time typestate checking in NIL in 1983 and developed the technique in a 1986 paper. A variable's type describes the operations that may be applicable. Its typestate identifies the operations that the program can perform at a particular point. NIL used the check for properties such as correct finalization of data. [NIL: An Integrated Language and System for Distributed Programming](https://research.ibm.com/publications/nil-an-integrated-language-and-system-for-distributed-programming) · [Typestate: A Programming Language Concept for Enhancing Software Reliability](https://research.ibm.com/publications/typestate-a-programming-language-concept-for-enhancing-software-reliability)
+
+Rust can encode states in distinct types and transitions in methods that consume the old value. The Embedded Rust Book demonstrates that approach for interfaces to hardware. The example here likewise uses the state parameter to control the operation and ownership to prevent another transition through the old binding. [Typestate Programming in the Embedded Rust Book](https://docs.rust-embedded.org/book/static-guarantees/typestate-programming.html)
+
 [Type System Notation](README.md)

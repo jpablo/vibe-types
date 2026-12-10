@@ -86,4 +86,10 @@ readOnly(widened); // error[TS2345]
 
 </details>
 
+## Origins and further reading
+
+TypeScript 1.8 added string literal types in 2016. A function's parameter type could then name the exact strings that the function accepts. Scala 2.13 added literal types through SIP-23 in 2019, extending Scala's singleton type syntax to literal values. [TypeScript 1.8 release announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-1-8-2/) · [SIP-23: Literal-based singleton types](https://docs.scala-lang.org/sips/42.type.html) · [Scala 2.13 release announcement](https://www.scala-lang.org/news/2.13.0/)
+
+In 2019, Python 3.8 added `Literal` through a proposal by Michael Lee, Ivan Levkivskyi, and Jukka Lehtosalo. The checker can use a value in a type annotation, such as the one that restricts the mode on this page. [PEP 586: Literal Types](https://peps.python.org/pep-0586/)
+
 [Type System Notation](README.md)

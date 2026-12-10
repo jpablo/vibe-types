@@ -94,4 +94,12 @@ function emit(out: Sink, message: string): void { out.write(message); }
 
 </details>
 
+## Origins and further reading
+
+In a 1965 MIT report, Jack Dennis and Earl Van Horn described capabilities for a multiprogramming system. A capability gives a computation permission to operate on an object. [Programming Semantics for Multiprogrammed Computations](https://publications.csail.mit.edu/lcs/pubs/pdf/MIT-LCS-TR-023.pdf)
+
+John Lucassen and David Gifford described a polymorphic effect system for FX in 1988. Its judgments separately track result types, possible effects, and regions of memory. An effect can describe operations such as reading or writing a region. [Polymorphic Effect Systems](https://research.ibm.com/publications/polymorphic-effect-systems)
+
+In 2023, Aleksander Boruch-Gruszecki, Martin Odersky, Edward Lee, Ondřej Lhoták, and Jonathan Immanuel Brachthäuser described capture types and their use for effects in Scala. A program can require an explicit capability to perform an operation, and a capture type can record that a value retains access to a capability. This adds information to the parameter-based approach in the example. [Capturing Types](https://cormack.uwaterloo.ca/~olhotak/pubs/toplas23.pdf)
+
 [Type System Notation](README.md)

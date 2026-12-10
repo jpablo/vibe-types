@@ -84,4 +84,10 @@ const group = Object.groupBy; // error[TS2550]
 
 </details>
 
+## Origins and further reading
+
+In 2014, Aaron Turon and Niko Matsakis described Rust's plan to use separate nightly, beta, and stable releases. RFC 507 set out how release channels and feature gates restrict the use of unstable language features. A programmer can try an unstable feature on nightly, while stable code depends on features that have passed stabilization. [Stability as a Deliverable](https://blog.rust-lang.org/2014/10/30/Stability/) · [Rust RFC 507: Release channels](https://rust-lang.github.io/rfcs/0507-release-channels.html)
+
+A language release, a compiler setting, and a library selection can each change what the checker can see. Python 3.12 in 2023 added the type parameter syntax proposed by Eric Traut. Scala 3 documents named type arguments as experimental. TypeScript's `lib` option selects declarations for the intended run-time environment. [PEP 695: Type Parameter Syntax](https://peps.python.org/pep-0695/) · [Scala 3 experimental named type arguments](https://docs.scala-lang.org/scala3/reference/experimental/named-typeargs.html) · [TypeScript lib option](https://www.typescriptlang.org/tsconfig/lib.html)
+
 [Type System Notation](README.md)

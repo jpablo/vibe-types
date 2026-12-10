@@ -97,4 +97,10 @@ function fromSize(x: FileSize): number {
 
 </details>
 
+## Origins and further reading
+
+Robin Milner, Mads Tofte, and Robert Harper's 1990 definition of Standard ML gives type bindings that map an identifier to a type function, which may have no parameters. The name can abbreviate a type expression. The same language uses `datatype` to introduce a fresh type name with data constructors. [The Definition of Standard ML](https://smlfamily.github.io/sml90-defn.pdf)
+
+Eric Traut proposed Python's dedicated `type` statement in 2022. Python 3.12 adopted it in 2023, with syntax for declaring the parameters of a generic alias alongside the name. For type checking, an alias and its expansion denote the same type. [PEP 695: Type Parameter Syntax](https://peps.python.org/pep-0695/) · [What's New in Python 3.12](https://docs.python.org/3/whatsnew/3.12.html#pep-695-type-parameter-syntax)
+
 [Type System Notation](README.md)

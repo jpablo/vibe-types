@@ -95,4 +95,10 @@ function publish(port: Port): void {
 
 </details>
 
+## Origins and further reading
+
+In 2012, Colin Gordon, Matthew Parkinson, Jared Parsons, Aleks Bromfield, and Joe Duffy described a prototype C# extension for safe parallelism. Unique access lets a computation transfer an object to another thread, while immutability lets threads safely share references. [Uniqueness and Reference Immutability for Safe Parallelism](https://www.microsoft.com/en-us/research/publication/uniqueness-and-reference-immutability-for-safe-parallelism/)
+
+In 2014, Rust RFCs 19 and 458 gave rules for inferring safety traits and for the relation between `Send` and `Sync`. A shared reference `&T` can cross a thread boundary when `T` is `Sync`. Ownership transfer checks `Send` on the owned type, which explains why the cell on this page can pass one check and fail the other. [Rust RFC 19: Opt-in built-in traits](https://rust-lang.github.io/rfcs/0019-opt-in-builtin-traits.html) · [Rust RFC 458: Send improvements](https://rust-lang.github.io/rfcs/0458-send-improvements.html)
+
 [Type System Notation](README.md)

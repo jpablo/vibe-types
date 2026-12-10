@@ -96,4 +96,10 @@ forward(cut, "abc", "two"); // error[TS2345]
 
 </details>
 
+## Origins and further reading
+
+Douglas Gregor and Jaakko Järvi proposed wording for variadic templates in C++ in 2007. A parameter pack can stand for a sequence of template arguments. TypeScript 4.0 added variadic tuple types in 2020, which let a generic function describe parts of a tuple of call arguments. [C++ variadic template proposal, N2242](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2007/n2242.pdf) · [TypeScript 4.0 release announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-4-0/)
+
+Mark Mendoza proposed `ParamSpec`, adopted in Python 3.10 in 2021, to preserve a callable's parameters across a wrapper. Mendoza, Matthew Rahtz, Pradeep Kumar Srinivasan, and Vincent Siles proposed `TypeVarTuple`, adopted in Python 3.11 in 2022, to express a sequence of individual types. The former preserves the callable's argument rules. The latter describes the ordered types of tuple elements. [PEP 612: Parameter Specification Variables](https://peps.python.org/pep-0612/) · [PEP 646: Variadic Generics](https://peps.python.org/pep-0646/)
+
 [Type System Notation](README.md)

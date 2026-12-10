@@ -86,4 +86,10 @@ function same(left: "user", right: "order"): boolean {
 
 </details>
 
+## Origins and further reading
+
+Standard ML restricts polymorphic equality to types that admit equality. Robin Milner, Mads Tofte, and Robert Harper specified equality type variables in the 1990 definition. Philip Wadler and Stephen Blott's 1989 type class paper cites this design and generalizes it to other overloaded operations. Haskell's `Eq` is a class of types with equality operations. [The Definition of Standard ML](https://smlfamily.github.io/sml90-defn.pdf) · [How to Make Ad-Hoc Polymorphism Less Ad Hoc](https://homepages.inf.ed.ac.uk/wadler/topics/type-classes.html)
+
+Scala 3, released in 2021, checks comparisons using `CanEqual`. Its evidence refers to the pair of operand types. With strict equality enabled, that lets the checker require evidence for the specific comparison. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) · [Scala 3 multiversal equality](https://docs.scala-lang.org/scala3/reference/contextual/multiversal-equality.html)
+
 [Type System Notation](README.md)

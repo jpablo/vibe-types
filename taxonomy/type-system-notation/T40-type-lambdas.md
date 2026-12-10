@@ -85,4 +85,10 @@ const good: Result<number> = { ok: true, value: 3 };
 
 </details>
 
+## Origins and further reading
+
+Jean-Yves Girard's 1972 System Fω includes abstraction and application at the type level. In 1993, Mark P. Jones showed how type constructor classes support higher-order polymorphism in Gofer, a Haskell dialect. An instance of `Functor`, for example, can take a constructor that still needs a type argument. [Girard's 1972 thesis](https://www.cs.cmu.edu/~kw/scans/girard72thesis.pdf) · [A System of Constructor Classes](https://web.cecs.pdx.edu/~mpj/pubs/fpca93.html)
+
+Scala 3 introduced direct syntax for type lambdas in 2021. A programmer can explicitly supply a function from types to types, such as the constructor on this page that fixes the error type and leaves the result type open. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) · [Scala 3 type lambdas](https://docs.scala-lang.org/scala3/reference/new-types/type-lambdas.html)
+
 [Type System Notation](README.md)

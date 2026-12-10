@@ -94,4 +94,10 @@ function size(x: Hit): number { return x.found ? x.value.length : 0; }
 
 </details>
 
+## Origins and further reading
+
+Per Martin-Löf's 1975 type theory includes dependent sums. A pair can contain a witness and a second component whose type refers to that witness. Bengt Nordström, Kent Petersson, and Jan Smith developed this explanation for programming in their 1990 book. When the second component is a proof, it certifies a property of the first. [An Intuitionistic Theory of Types: Predicative Part](https://archive-pml.github.io/martin-lof/pdfs/An-Intuitionistic-Theory-of-Types-Predicative-Part-1975.pdf) · [Programming in Martin-Löf's Type Theory](https://ncatlab.org/nlab/files/NordstromPeterssonSmith-TypeTheory.pdf)
+
+Lean's `Fin n` uses this idea for bounded indices. Its fields supply a natural number and a proof that the number is less than `n`. A function that requires such an index can reuse that proof for the specified bound. [Lean reference on finite natural numbers](https://lean-lang.org/doc/reference/latest/Basic-Types/Finite-Natural-Numbers/)
+
 [Type System Notation](README.md)

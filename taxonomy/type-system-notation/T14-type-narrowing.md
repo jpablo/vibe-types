@@ -104,4 +104,10 @@ function changed(r: Reply): number {
 
 </details>
 
+## Origins and further reading
+
+Sam Tobin-Hochstadt and Matthias Felleisen described occurrence typing in Typed Scheme in 2008. An expression such as a predicate application supplies information about the type of a variable in each branch. This lets the checker use the result of a test to type later occurrences of that variable. [The Design and Implementation of Typed Scheme](https://www2.ccs.neu.edu/racket/pubs/popl08-thf.pdf)
+
+TypeScript 2.0 added control-flow analysis for local variables and parameters in 2016. Its release notes show how a test, assignment, or return affects the inferred type at each point in a function. [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html)
+
 [Type System Notation](README.md)

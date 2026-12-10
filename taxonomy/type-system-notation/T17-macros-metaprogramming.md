@@ -94,4 +94,10 @@ const wrong: [string, string] = size("ready"); // error[TS2322]
 
 </details>
 
+## Origins and further reading
+
+Timothy Hart documented Lisp macros in an MIT memo in 1963. In 1986, Eugene Kohlbecker, Daniel Friedman, Matthias Felleisen, and Bruce Duba presented hygienic macro expansion for Scheme. Hygiene keeps a name introduced by expansion from accidentally capturing a name at the use site. [Macro Definitions for Lisp](https://dspace.mit.edu/bitstream/handle/1721.1/6111/AIM-057.pdf) · [Hygienic Macro Expansion](https://prl.khoury.northeastern.edu/img/kffd-tr-1986.pdf)
+
+In 2020, Sebastian Ullrich and Leonardo de Moura described a hygienic macro system for Lean 4. It applies to notation and tactics as well as term syntax. The expansion yields syntax that Lean can then elaborate and check. [Beyond Notations](https://arxiv.org/abs/2001.10490)
+
 [Type System Notation](README.md)

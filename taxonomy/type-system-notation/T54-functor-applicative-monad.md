@@ -104,4 +104,10 @@ const result = bind(2, n => n > 0 ? n : undefined);
 
 </details>
 
+## Origins and further reading
+
+Samuel Eilenberg and Saunders Mac Lane defined functors in category theory in 1945. Eugenio Moggi used monads to model typed computations in 1989 and developed that account in 1991. Philip Wadler showed how to use monads to structure working Haskell programs in 1992. One of those operations sequences computations by passing an intermediate result to the next step. [General Theory of Natural Equivalences](https://zenodo.org/records/3928610) · [Computational Lambda-Calculus and Monads](https://www.cs.cmu.edu/~crary/819-f09/Moggi89.pdf) · [Notions of Computation and Monads](https://www.cs.cmu.edu/~crary/819-f09/Moggi91.pdf) · [The Essence of Functional Programming](https://homepages.inf.ed.ac.uk/wadler/topics/monads.html)
+
+Conor McBride and Ross Paterson's 2008 paper describes the applicative interface in Haskell. It combines a function and its arguments inside an effect. This covers computations whose structure is fixed before the intermediate results become available. [Applicative Programming with Effects](https://www.staff.city.ac.uk/~ross/papers/Applicative.html)
+
 [Type System Notation](README.md)

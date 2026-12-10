@@ -91,4 +91,10 @@ function headOr(xs: string[], fallback: string): string {
 
 </details>
 
+## Origins and further reading
+
+Python 2.4 adopted decorators in 2004. The design lets a programmer apply a function to a declaration using the `@` syntax. PEP 591 later used decorator syntax for `@final`, which asks a type checker to enforce a restriction on inheritance or overriding. Rust RFC 1758 proposed `repr(transparent)` in 2016 to control how a wrapper is represented. [PEP 318: Decorators for Functions and Methods](https://peps.python.org/pep-0318/) · [PEP 591: Adding a Final Qualifier to Typing](https://peps.python.org/pep-0591/) · [Rust RFC 1758: Transparent representation](https://rust-lang.github.io/rfcs/1758-repr-transparent.html)
+
+Sebastian Ullrich and Leonardo de Moura described Lean 4's hygienic syntax expansion in 2020. A notation can expand into an ordinary term that the checker then analyzes. TypeScript 4.1, also in 2020, added `noUncheckedIndexedAccess` as a compiler setting for stricter checks on lookups. [Beyond Notations](https://arxiv.org/abs/2001.10490) · [TypeScript 4.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-1.html#checked-indexed-accesses---nouncheckedindexedaccess)
+
 [Type System Notation](README.md)

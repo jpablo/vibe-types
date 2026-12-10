@@ -122,4 +122,10 @@ function check(unchecked: any, x: unknown): void {
 
 </details>
 
+## Origins and further reading
+
+In 1991, Robert Cartwright and Mike Fagan presented soft typing, which uses static inference to analyze code written for a dynamically typed language. Jeremy Siek and Walid Taha presented gradual typing for a functional calculus in 2006. Their calculus lets annotations vary in precision and uses run-time checks where statically typed code receives dynamic values. [Soft Typing and its retrospective](https://www.cs.rice.edu/CS/PLT/Publications/Java/sigplan39-4.pdf) · [Gradual Typing for Functional Languages](https://jsiek.github.io/home/siek06gradual.pdf)
+
+Python's 2015 type hint proposal defined `Any` to support gradual adoption of static checks. TypeScript 3.0 added `unknown` in 2018. It admits any input value and requires a check before a type-specific operation, as in the text example. [PEP 484: Type Hints](https://peps.python.org/pep-0484/) · [TypeScript 3.0 release announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-3-0/)
+
 [Type System Notation](README.md)

@@ -84,4 +84,10 @@ takePair([1, 2, 3]); // error[TS2345]
 
 </details>
 
+## Origins and further reading
+
+The C++ standards committee discussed non-type template parameters for array bounds in 1996. An array bound can supply the value of a template parameter and participate in checking the type. Hongwei Xi and Frank Pfenning's 1999 DML paper gives a separate approach to value indices in ML, including array lengths. [C++ template issues, N0841](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/1996/N0841.pdf) · [Dependent Types in Practical Programming](https://www.cs.cmu.edu/~fp/papers/popl99.pdf)
+
+Rust RFC 2000 proposed const parameters in 2017. Rust 1.51 stabilized an initial set of const generics in 2021. This made it possible to write one generic function for arrays while preserving their lengths in their types. [Rust RFC 2000: Const generics](https://rust-lang.github.io/rfcs/2000-const-generics.html) · [Rust 1.51 release announcement](https://blog.rust-lang.org/2021/03/25/Rust-1.51.0/)
+
 [Type System Notation](README.md)

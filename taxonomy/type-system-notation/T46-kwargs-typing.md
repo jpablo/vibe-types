@@ -87,4 +87,10 @@ connect({ host: "local", port: undefined }); // error[TS2379]
 
 </details>
 
+## Origins and further reading
+
+Guy L. Steele Jr.'s 1984 Common Lisp reference describes `&key` parameters. A caller supplies their arguments by name, and a parameter can have a default. This is an early example of the calling convention. [Common Lisp: The Language](https://bitsavers.trailing-edge.com/pdf/dec/_Books/_Digital_Press/Steele_Common_Lisp_Reference_Manual_1984.pdf#page=73)
+
+Franek Magiera's 2022 proposal used `Unpack` with `TypedDict` to specify which names and value types Python can accept through `**kwargs`. Python 3.12 adopted the proposal in 2023. The checker can use the same record of required and optional keys for a call and for an unpacked dictionary. [PEP 692: Using TypedDict for More Precise kwargs Typing](https://peps.python.org/pep-0692/)
+
 [Type System Notation](README.md)

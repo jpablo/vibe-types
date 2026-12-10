@@ -79,4 +79,12 @@ const notArray: Elem<number> = "ready"; // error[TS2322]
 
 </details>
 
+## Origins and further reading
+
+In 2014, Richard Eisenberg, Dimitrios Vytiniotis, Simon Peyton Jones, and Stephanie Weirich presented closed type families for Haskell. Their equations test type patterns in order, so an equation can supply a default when the earlier patterns do not apply. [Closed Type Families with Overlapping Equations](https://simon.peytonjones.org/assets/pdfs/closed-type-families.pdf)
+
+TypeScript 2.8 added conditional types in 2018. A conditional can select a result type using an assignability test, and `infer` can bind a type from the tested shape. This is how the TypeScript example extracts an element type. [TypeScript 2.8 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-8.html)
+
+In 2022, Olivier Blanvillain, Jonathan Immanuel Brachthäuser, Maxime Kjaer, and Martin Odersky presented the formal design of Scala 3 match types. A match type selects among type-level patterns, with rules that account for subtyping when deciding if a case applies or can be skipped. [Type-Level Programming with Match Types](https://popl22.sigplan.org/details/POPL-2022-popl-research-papers/37/Type-Level-Programming-with-Match-Types)
+
 [Type System Notation](README.md)

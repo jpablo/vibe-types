@@ -92,4 +92,10 @@ const excess: Address = { host: "local", port: 80, label: "server" }; // error[T
 
 </details>
 
+## Origins and further reading
+
+Tony Hoare described a proposal for record handling in ALGOL 60 in 1965. Records group named fields in a data structure. Niklaus Wirth's 1971 Pascal report specified record types with declared field names and types. These declarations let a checker assign a type to each field selection. [Record Handling](https://archive.computerhistory.org/resources/text/algol/ACM_Algol_bulletin/1061032/p39-hoare.pdf) · [The Programming Language Pascal](https://doi.org/10.1007/BF00264291)
+
+Jukka Lehtosalo's `TypedDict` proposal became part of Python 3.8 in 2019. It lets a type checker associate different value types with specified dictionary keys. This gives a dictionary a record-like shape for static checking. [PEP 589: TypedDict](https://peps.python.org/pep-0589/)
+
 [Type System Notation](README.md)

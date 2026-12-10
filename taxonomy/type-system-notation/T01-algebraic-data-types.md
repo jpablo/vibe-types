@@ -181,4 +181,10 @@ function visit(r: Reply): void {
 
 </details>
 
+## Origins and further reading
+
+In 1980, Rod Burstall, David MacQueen, and Donald Sannella described user-defined data types in Hope. A declaration gave the constructors for a type, and equations could match on those constructors to take apart a value. The paper names NPL as a precursor and credits John Darlington with helping to develop it. [Hope: An Experimental Applicative Language](https://homepages.inf.ed.ac.uk/dts/pub/hope.pdf)
+
+Scala 3 uses `enum` for the same data shapes. Each case can carry fields, as in Hope, and a match uses the case to select a branch. [Scala 3 algebraic data types](https://docs.scala-lang.org/scala3/reference/enums/adts.html)
+
 [Type System Notation](README.md)

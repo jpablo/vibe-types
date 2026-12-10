@@ -107,4 +107,10 @@ const mixesUnits: Untagged<"seconds"> = new Untagged<"bytes">(3);
 
 </details>
 
+## Origins and further reading
+
+In 1999, Daan Leijen and Erik Meijer used phantom types in Haskell/DB to check the structure of database queries from Haskell. A type parameter can carry information about a query without adding data to its representation. In 2006, Matthew Fluet and Riccardo Pucella showed how phantom parameters can encode a subtyping hierarchy in Standard ML. [Domain-Specific Embedded Compilers](https://www.usenix.org/legacy/events/dsl99/full_papers/leijen/leijen_html/) · [Phantom Types and Subtyping](https://www.cambridge.org/core/journals/journal-of-functional-programming/article/phantom-types-and-subtyping/08E1C18BA8C61F0EDF70EFD4051604E5)
+
+Rust RFC 738 proposed `PhantomData` in 2014. It lets the checker account for a type or lifetime that has no stored field value. A phantom marker can also affect variance and other static checks. [Rust RFC 738: Variance](https://rust-lang.github.io/rfcs/0738-variance.html)
+
 [Type System Notation](README.md)

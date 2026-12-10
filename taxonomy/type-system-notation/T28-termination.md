@@ -80,4 +80,10 @@ function repeat(n: number): number { return repeat(n); }
 
 </details>
 
+## Origins and further reading
+
+Robert Floyd described a way to prove termination in 1967. Repeated steps decrease a quantity in a well-founded order, which rules out an infinite sequence of those steps. The same argument applies to recursive calls when the measures of the calls decrease. [Assigning Meanings to Programs](https://userweb.cs.txstate.edu/~rp31/papers/Floyd.pdf)
+
+Eduardo Giménez studied guarded recursive definitions for the Calculus of Inductive Constructions in a paper published in 1995. The rules justify definitions that recurse on parts of inductive values. Lean 4 supports both structural recursion and explicit well-founded termination arguments, so the checker can use a measure when recursion proceeds on a computed value. [Codifying Guarded Definitions with Recursive Schemes](https://link.springer.com/chapter/10.1007/3-540-60579-7_3) · [Lean reference on recursive definitions](https://lean-lang.org/doc/reference/latest/Definitions/Recursive-Definitions/)
+
 [Type System Notation](README.md)

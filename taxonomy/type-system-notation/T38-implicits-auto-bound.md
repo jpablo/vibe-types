@@ -89,4 +89,10 @@ const result: string = keep("ready");
 
 </details>
 
+## Origins and further reading
+
+Luis Damas and Robin Milner proved in 1982 that the ML type discipline they studied admits inference of principal type schemes. In a separate line of work, Randy Pollack described implicit syntax in 1990 for the LEGO proof system. The checker reconstructs omitted arguments from the available typing information. [Principal Type-Schemes for Functional Programs](https://steshaw.org/hm/milner-damas.pdf) · [LEGO bibliography entry for Implicit Syntax](https://www.dcs.ed.ac.uk/home/lego/html/papers.html)
+
+Scala's implicit evidence search, described by Bruno C. d. S. Oliveira, Adriaan Moors, and Martin Odersky in 2010, supplies an argument that is a value. Lean 4 also has automatic implicit parameters. That feature introduces a binder in the declaration itself before a call can infer an argument for it. [Type Classes as Objects and Implicits](https://i.cs.hku.hk/~bruno/papers/TypeClasses.pdf) · [Lean reference on declaration signatures](https://lean-lang.org/doc/reference/latest/Definitions/Headers-and-Signatures/)
+
 [Type System Notation](README.md)

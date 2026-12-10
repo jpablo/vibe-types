@@ -102,4 +102,10 @@ const size = reader()();
 
 </details>
 
+## Origins and further reading
+
+Mads Tofte and Jean-Pierre Talpin described region inference for an ML-style lambda calculus in 1994. The analysis determines when groups of allocations can be reclaimed. In 2002, Dan Grossman and colleagues described regions in Cyclone, a safe language based on C. Its pointer types carry information about the region that must remain live for a pointer use. [Implementation of the Typed Call-by-Value Lambda-Calculus Using a Stack of Regions](https://www.cs.cmu.edu/afs/cs/academic/class/15745-s06/web/handouts/tofte-popl94.pdf) · [Region-Based Memory Management in Cyclone](https://www.cs.tufts.edu/comp/150BUGS/cyclone-2002.pdf#page=1)
+
+Rust RFC 141 proposed rules for eliding lifetime parameters in function signatures in 2014. A signature still establishes the relation between input and output borrows after elision. An explicit parameter such as the one on `first` can state which input the result depends on. [Rust RFC 141: Lifetime elision](https://rust-lang.github.io/rfcs/0141-lifetime-elision.html)
+
 [Type System Notation](README.md)

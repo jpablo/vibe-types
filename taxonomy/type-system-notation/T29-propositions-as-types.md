@@ -92,4 +92,10 @@ function isReady(x: "ready" | "busy"): boolean {
 
 </details>
 
+## Origins and further reading
+
+Haskell Curry's 1934 work on combinatory logic gave an early correspondence between types and formulas. William Howard connected derivations in intuitionistic logic with typed terms in notes circulated in 1969 and published in 1980. Under the correspondence, an implication is a function type and a proof is a term of the corresponding type. [Functionality in Combinatory Logic](https://pmc.ncbi.nlm.nih.gov/articles/PMC1076489/) · [The Formulae-as-Types Notion of Construction](https://www.cs.cmu.edu/~crary/819-f09/Howard80.pdf)
+
+Nicolaas de Bruijn described Automath in 1970 as a language for checking formal mathematics. Modern systems such as Lean also check proofs as terms. In the equality example, the checked term certifies the equation and gives the caller permission to rewrite with it. [The Mathematical Language Automath](https://pure.tue.nl/ws/portalfiles/portal/1988576/597597.pdf) · [The Lean 4 Theorem Prover and Programming Language](https://lean-lang.org/papers/lean4.pdf)
+
 [Type System Notation](README.md)

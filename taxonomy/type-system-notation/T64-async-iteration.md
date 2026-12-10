@@ -110,4 +110,10 @@ async function* invalid(): AsyncGenerator<number> {
 
 </details>
 
+## Origins and further reading
+
+Barbara Liskov, Alan Snyder, Russell Atkinson, and Craig Schaffert described iterators in CLU in 1977. A loop could request successive values while the iterator controlled how to obtain them. Asynchronous iteration keeps that separation and allows the next value to become available after a wait. [Abstraction Mechanisms in CLU](https://web.eecs.umich.edu/~weimerw/2011-6610/reading/liskov-clu-abstraction.pdf)
+
+Yury Selivanov specified `async for` in Python 3.5 in 2015 and asynchronous generators in Python 3.6 in 2016. ECMAScript 2018 added its own asynchronous iterator protocol, `for await…of`, and asynchronous generators. These protocols specify how the caller waits for a yielded value or learns that iteration has finished. [PEP 492: Coroutines](https://peps.python.org/pep-0492/) · [PEP 525: Asynchronous Generators](https://peps.python.org/pep-0525/) · [ECMAScript 2018 specification](https://262.ecma-international.org/9.0/)
+
 [Type System Notation](README.md)

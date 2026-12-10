@@ -103,4 +103,10 @@ const n: number = first({ value: 3 });
 
 </details>
 
+## Origins and further reading
+
+Ronald Garcia and colleagues identified associated types as a feature for generic programming in a 2003 comparison of several languages, including C++. A generic description of an iterator, for example, can refer to its element type. In 2005, Manuel Chakravarty, Gabriele Keller, and Simon Peyton Jones proposed associated type synonyms in Haskell class instances. [A Comparative Study of Language Support for Generic Programming](https://www.cs.tufts.edu/~nr/cs257/archive/ronald-garcia/comparing_generic_programming03.pdf) · [Associated Type Synonyms](https://www.microsoft.com/en-us/research/wp-content/uploads/2005/01/at-syns.pdf)
+
+Rust RFC 195 proposed associated items on traits in 2014. An implementation can fix an associated type and the trait can refer to it in method signatures. This is how the example ties the type of an item to the source that produces it. [Rust RFC 195: Associated items](https://rust-lang.github.io/rfcs/0195-associated-items.html)
+
 [Type System Notation](README.md)

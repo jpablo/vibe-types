@@ -92,4 +92,10 @@ readAndKeep({ id: 2 }); // error[TS2353]
 
 </details>
 
+## Origins and further reading
+
+In 1985, Luca Cardelli and Peter Wegner used bounded quantification in the Fun calculus. An upper bound supplies the properties that a generic implementation can use for every admissible type argument. This is the role of the bound on the generic function on this page. [On Understanding Types, Data Abstraction, and Polymorphism](https://lucacardelli.name/Papers/OnUnderstanding.A4.pdf)
+
+In 1989, Peter Canning, William Cook, Walter Hill, Walter Olthoff, and John Mitchell presented F-bounded quantification for object-oriented typing. An F-bound can refer to its own type parameter. This lets a requirement such as comparability depend on the concrete type being compared. [F-Bounded Polymorphism for Object-Oriented Programming](https://www.cs.utexas.edu/~wcook/papers/FBound89/CookFBound89.pdf)
+
 [Type System Notation](README.md)

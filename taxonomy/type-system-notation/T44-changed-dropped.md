@@ -91,4 +91,10 @@ function unchecked(): string {
 
 </details>
 
+## Origins and further reading
+
+Several of the migrations in this example took effect in 2021. Scala 3.0 dropped `forSome` syntax and kept wildcard forms for suitable cases. Python 3.10 removed aliases in `collections` for abstract base classes, after deprecation, leaving their definitions in `collections.abc`. Rust's 2021 edition made omission of `dyn` from a trait object type an error. [Scala 3 on existential types](https://docs.scala-lang.org/scala3/reference/dropped-features/existential-types.html) · [Python 3.10 removals](https://docs.python.org/3/whatsnew/3.10.html#removed) · [Rust 2021 warnings promoted to errors](https://doc.rust-lang.org/edition-guide/rust-2021/warnings-promoted-to-error.html)
+
+The 2017 paper on Lean 3 tactics documents `begin … end` blocks. Lean 4 uses `by` followed by an indented sequence for the same kind of tactic proof. In TypeScript 4.4 in 2021, `useUnknownInCatchVariables` changed the default type of a caught value to `unknown` when the option is active. A caller can regain the needed type by testing the value. [A Metaprogramming Framework for Formal Verification](https://lean-lang.org/papers/tactic.pdf) · [Lean 4 reference on running tactics](https://lean-lang.org/doc/reference/latest/Tactic-Proofs/Running-Tactics/) · [TypeScript 4.4 release announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-4-4/)
+
 [Type System Notation](README.md)

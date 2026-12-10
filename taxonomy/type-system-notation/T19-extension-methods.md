@@ -84,4 +84,10 @@ const bad = "go".twice(); // error[TS2339]
 
 </details>
 
+## Origins and further reading
+
+In 2000, Curt Clifton, Gary Leavens, Craig Chambers, and Todd Millstein presented MultiJava, an extension of Java. It let a programmer add methods to existing classes without editing them. Its open classes also interact with multiple dispatch. [MultiJava: Modular Open Classes and Symmetric Multiple Dispatch for Java](https://projectsweb.cs.washington.edu/research/projects/cecil/www/pubs/oopsla00.html)
+
+C# 3.0 added extension methods in 2007 as part of the language support for LINQ. Scala 3.0 added dedicated `extension` declarations in 2021. These features let a caller use method syntax for operations defined outside the receiver's type. [History of C#](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history#c-version-30) · [New in Scala 3](https://docs.scala-lang.org/scala3/new-in-scala3.html) · [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html)
+
 [Type System Notation](README.md)

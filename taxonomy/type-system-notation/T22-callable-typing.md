@@ -97,4 +97,10 @@ const bad = run((n: number) => n + 1); // error[TS2345]
 
 </details>
 
+## Origins and further reading
+
+In 1978, Robin Milner described ML's polymorphic type discipline. It gives functions arrow types and checks an application by matching the supplied argument type against the function's input type. A type variable can let one function admit many input types while preserving the relation to its result. [A Theory of Type Polymorphism in Programming](https://www.cs.tufts.edu/comp/150FP/archive/robin-milner/type-polymorphism.pdf)
+
+Guido van Rossum, Jukka Lehtosalo, and Łukasz Langa specified `Callable` annotations for Python 3.5 in 2015. An annotation can state the positional parameter types and the return type of a function passed as an argument. [PEP 484: Type Hints](https://peps.python.org/pep-0484/#callable)
+
 [Type System Notation](README.md)

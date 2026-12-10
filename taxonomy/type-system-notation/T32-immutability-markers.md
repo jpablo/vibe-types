@@ -96,4 +96,10 @@ function inspect(a: ReadOnlyView): number {
 
 </details>
 
+## Origins and further reading
+
+The ANSI C committee added the `const` type qualifier in 1989. Qualifying a pointer's target type with `const` restricts writes through that pointer. The committee rationale distinguishes that restriction from making the pointer itself unassignable. [C89 rationale on type qualifiers](https://www.open-std.org/jtc1/sc22/WG14/www/C89Rationale.pdf#page=58)
+
+TypeScript 2.0 added `readonly` properties in 2016. A caller using a read-only view cannot assign to those properties through that view. This is the distinction in the example between restricting writes at a particular access and freezing the entire object. [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html#read-only-properties-and-index-signatures)
+
 [Type System Notation](README.md)

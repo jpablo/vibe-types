@@ -100,4 +100,10 @@ const sizes = [first.length, second.length];
 
 </details>
 
+## Origins and further reading
+
+In 1998, David Clarke, John Potter, and James Noble used ownership types to control which parts of an object-based program could hold aliases to other objects. In Cyclone, Nikhil Swamy and colleagues described unique pointers in 2006. A pointer could transfer access to a resource, and the checker then withheld access through the old name. [Ownership Types for Flexible Alias Protection](https://www.cs.cornell.edu/courses/cs711/2005fa/papers/cpn-oopsla98.pdf) · [Safe Manual Memory Management in Cyclone](https://www.cs.umd.edu/~mwh/papers/cyc-mm-scp.pdf)
+
+Rust 1.0 shipped its ownership model in 2015. Moving a non-`Copy` value transfers ownership and makes the old binding unavailable for that value. In 2018, Ralf Jung, Jacques-Henri Jourdan, Robbert Krebbers, and Derek Dreyer gave a formal account of core Rust and verified safety conditions for library abstractions. [Rust 1.0 announcement](https://blog.rust-lang.org/2015/05/15/Rust-1.0/) · [RustBelt](https://jhjourdan.mketjh.fr/pdf/jourdan2018rustbelt.pdf)
+
 [Type System Notation](README.md)

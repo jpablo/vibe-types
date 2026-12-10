@@ -153,4 +153,10 @@ function unchecked(x: Named | Timed): string {
 
 </details>
 
+## Origins and further reading
+
+In 1978, Mario Coppo and Mariangiola Dezani-Ciancaglini described an early intersection type assignment for the lambda calculus. In 1995, Franco Barbanera, Dezani-Ciancaglini, and Ugo de'Liguoro published rules for both intersections and unions in a lambda calculus. These papers study how to assign types to terms. [A New Type Assignment for λ-Terms](https://link.springer.com/article/10.1007/BF02011875) · [Intersection and Union Types: Syntax and Semantics](https://iris.unito.it/handle/2318/102182)
+
+TypeScript added unions in version 1.4 and intersections in version 1.6, both in 2015. In the examples on this page, the union lets the caller supply either shape and the intersection requires one object with both sets of members. [TypeScript 1.4 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-4.html) · [TypeScript 1.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-6.html)
+
 [Type System Notation](README.md)

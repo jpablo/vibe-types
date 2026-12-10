@@ -83,4 +83,10 @@ function duplicate(h: Handle): [Handle, Handle] { return [h, h]; }
 
 </details>
 
+## Origins and further reading
+
+Jean-Yves Girard presented linear logic in 1987. Its rules distinguish resources that can be copied or discarded from ones whose use is controlled. Philip Wadler applied linear types to functional programs in 1990 to allow updates that are safe when a resource has a single use. [Linear Logic](https://girard.perso.math.cnrs.fr/linear.pdf) · [Linear Types Can Change the World](https://homepages.inf.ed.ac.uk/wadler/topics/linear-logic.html)
+
+In 2011, Jesse Tov and Riccardo Pucella presented Alms, a programming language with affine types. An affine value can be discarded or used once. Rust's move rules likewise prevent a second use of a moved non-`Copy` owner, and a value can be dropped. [Practical Affine Types](https://users.cs.northwestern.edu/~jesse/pubs/alms/tovpucella-alms.pdf) · [RustBelt](https://jhjourdan.mketjh.fr/pdf/jourdan2018rustbelt.pdf)
+
 [Type System Notation](README.md)

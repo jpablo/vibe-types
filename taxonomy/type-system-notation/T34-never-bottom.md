@@ -82,4 +82,10 @@ eliminate<string>("ready"); // error[TS2345]
 
 </details>
 
+## Origins and further reading
+
+Per Martin-Löf's 1975 presentation of intuitionistic type theory uses an empty type to represent falsehood. Its elimination rule lets a term of the empty type establish any result type, because there are no constructors to consider. [An Intuitionistic Theory of Types: Predicative Part](https://archive-pml.github.io/martin-lof/pdfs/An-Intuitionistic-Theory-of-Types-Predicative-Part-1975.pdf)
+
+The 2004 Scala overview describes an uninhabited type below all other types, then called `All`. Scala now calls it `Nothing`. TypeScript 2.0 added `never` in 2016 for cases such as a function that cannot return normally. Its narrowing rules also let a program use `never` to check that no cases remain. [An Overview of the Scala Programming Language](https://zenger.org/papers/tr_scala.pdf) · [Scala unified types](https://docs.scala-lang.org/tutorials/tour/unified-types.html) · [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html#the-never-type)
+
 [Type System Notation](README.md)

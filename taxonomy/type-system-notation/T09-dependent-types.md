@@ -104,4 +104,10 @@ const text: string = get(false);
 
 </details>
 
+## Origins and further reading
+
+Per Martin-Löf's 1975 presentation of intuitionistic type theory includes dependent products and sums. In a dependent product, an argument can occur in the type of the result. In a dependent sum, the first component can occur in the type of the second component. These are rules of a formal theory. [An Intuitionistic Theory of Types: Predicative Part](https://archive-pml.github.io/martin-lof/pdfs/An-Intuitionistic-Theory-of-Types-Predicative-Part-1975.pdf)
+
+Hongwei Xi and Frank Pfenning applied a restricted form of dependent typing to an ML implementation called DML in 1999. They used indices such as array lengths to check properties of programs. Restrictions on index expressions let the checker use a solver for the constraints the program generates. [Dependent Types in Practical Programming](https://www.cs.cmu.edu/~fp/papers/popl99.pdf)
+
 [Type System Notation](README.md)

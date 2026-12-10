@@ -93,4 +93,10 @@ const fromNewField: Patch<Extended> = { tls: true };
 
 </details>
 
+## Origins and further reading
+
+Anders Hejlsberg's 2016 implementation of mapped types let TypeScript construct a record type by iterating over a set of property keys. TypeScript 2.1 shipped mapped types with `keyof` and indexed access types. Together, those features let a mapping read each source field's type while defining the new field. [Mapped types implementation](https://github.com/microsoft/TypeScript/pull/12114) · [TypeScript 2.1 release announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-2-1-2/)
+
+The release notes use `Partial` and `Readonly` to show how one transformation can apply to any source record. The partial update on this page applies the same rule as `Partial`. [TypeScript 2.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-1.html#mapped-types)
+
 [Type System Notation](README.md)

@@ -95,4 +95,10 @@ readName({ name: 32 }); // error[TS2322]
 
 </details>
 
+## Origins and further reading
+
+In 1984, Luca Cardelli presented a formal account of subtyping for records. A record with more fields can be used where fewer fields are required, provided the required field types agree with the rule. The 1988 journal paper includes the record and function rules. [Cardelli's publication archive](https://lucacardelli.name/indexPapers.html) · [A Semantics of Multiple Inheritance](https://lucacardelli.name/Papers/Inheritance.A4.pdf)
+
+Ivan Levkivskyi, Jukka Lehtosalo, and Łukasz Langa specified Python protocols for Python 3.8 in 2019. A type checker can accept an object against a protocol when its members have the required types. The object can come from a class that has no declaration of the protocol as a base class. [PEP 544: Protocols](https://peps.python.org/pep-0544/)
+
 [Type System Notation](README.md)

@@ -93,4 +93,10 @@ const result = greeting({ name: "Ada" });
 
 </details>
 
+## Origins and further reading
+
+In 2000, Jeffrey Lewis, Mark Shields, Erik Meijer, and John Launchbury described implicit parameters in a Haskell extension. A function's type records a parameter that the surrounding context can supply. The proposed parameters have dynamic scope with static types. [Implicit Parameters: Dynamic Scoping with Static Types](https://launchbury.blog/wp-content/uploads/2019/01/implicit-paramters.pdf)
+
+In 2018, Martin Odersky and colleagues presented implicit function types for Scala. A function value can retain a requirement for evidence until the caller applies it. Scala 3 uses `?=>` for these context function types. The example uses the type to defer the choice of the greeting context. [Simplicitly: Foundations and Applications of Implicit Function Types](https://biboudis.github.io/papers/simplicitly-popl18.pdf) · [Scala 3 context functions](https://docs.scala-lang.org/scala3/reference/contextual/context-functions.html)
+
 [Type System Notation](README.md)

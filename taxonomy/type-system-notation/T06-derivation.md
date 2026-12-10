@@ -97,4 +97,10 @@ const compare: Comparers<Point> = {
 
 </details>
 
+## Origins and further reading
+
+Haskell 1.0 already had a `deriving` clause in 1990. It let the compiler generate selected class instances from the constructors and fields of a data type. The Haskell 98 report gives the rules for instances such as `Eq` and `Show`. [A History of Haskell](https://www.scs.stanford.edu/~dbg/readings/haskell-history.pdf) · [Haskell 98 rules for derived instances](https://www.haskell.org/onlinereport/derived.html)
+
+Eric V. Smith's 2017 proposal for Python data classes defines a library decorator that generates methods from annotated fields. Python 3.7 added it. This is the mechanism that supplies the generated constructor in the Python example. [PEP 557: Data Classes](https://peps.python.org/pep-0557/)
+
 [Type System Notation](README.md)

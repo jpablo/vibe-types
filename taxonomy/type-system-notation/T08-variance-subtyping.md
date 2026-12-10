@@ -192,4 +192,10 @@ methodAcceptsAnimals.put({ name: "Milo" });
 
 </details>
 
+## Origins and further reading
+
+Luca Cardelli's 1984 model of subtyping gives a function rule in which the argument and result types vary in opposite directions. The 1988 journal version shows how type structure determines which substitutions are safe. Martin Odersky and colleagues described Scala's declaration-site variance annotations in 2004, including how the compiler checks the positions of a type parameter. [A Semantics of Multiple Inheritance](https://lucacardelli.name/Papers/Inheritance.A4.pdf) · [An Overview of the Scala Programming Language](https://zenger.org/papers/tr_scala.pdf)
+
+In 2017, TypeScript 2.6 added `strictFunctionTypes`. It checks parameters of function types contravariantly under that setting and retains bivariant checking for parameters of methods. This distinction accounts for the different checks on function properties and methods in the TypeScript example. [TypeScript 2.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html)
+
 [Type System Notation](README.md)

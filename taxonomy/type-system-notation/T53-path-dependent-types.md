@@ -104,4 +104,10 @@ const count: number = read({ value: 3 });
 
 </details>
 
+## Origins and further reading
+
+In 1989, Ole Lehrmann Madsen and Birger Møller-Pedersen described virtual classes from BETA. They let a class carry a type choice that subclasses can specialize. In 2003, Martin Odersky, Vincent Cremet, Christine Röckl, and Matthias Zenger presented νObj, a calculus of objects with dependent types that describes mechanisms in languages such as BETA and Scala. [BETA bibliography for Virtual Classes](https://beta.cs.au.dk/Papers/References.html) · [A Nominal Theory of Objects with Dependent Types](https://chara.epfl.ch/~odersky/papers/ecoop03.pdf)
+
+Marianna Rapoport and Ondřej Lhoták extended the Dependent Object Types calculus in 2019 so that a type selection can use a path through several fields. This formalizes a feature of Scala that lets the same member name refer to different types on different values. [A Path to DOT](https://mrapoport.com/publ/pdot.pdf)
+
 [Type System Notation](README.md)

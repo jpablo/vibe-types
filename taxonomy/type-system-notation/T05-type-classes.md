@@ -99,4 +99,10 @@ const shown = show(3, n => n.toString());
 
 </details>
 
+## Origins and further reading
+
+Philip Wadler and Stephen Blott introduced type classes at POPL in 1989. They used classes to give overloaded operations such as multiplication and equality a common type. Haskell 1.0 used type classes in 1990. Its instances provided the operations for each type. [How to Make Ad-Hoc Polymorphism Less Ad Hoc](https://homepages.inf.ed.ac.uk/wadler/topics/type-classes.html) · [A History of Haskell](https://www.scs.stanford.edu/~dbg/readings/haskell-history.pdf)
+
+In 2010, Bruno C. d. S. Oliveira, Adriaan Moors, and Martin Odersky explained how Scala represents a type class instance as an object that the compiler can pass as an implicit argument. Scala 3's `given` and `using` are the forms used for that evidence on this page. [Type Classes as Objects and Implicits](https://i.cs.hku.hk/~bruno/papers/TypeClasses.pdf)
+
 [Type System Notation](README.md)

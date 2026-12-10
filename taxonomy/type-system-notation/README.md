@@ -2,6 +2,8 @@
 
 This guide compares 64 techniques across Scala 3, Python, Rust, Lean 4, and TypeScript. Each entry uses selected rules to explain a specific question, then shows what the five checkers accept in those examples. The language references cover more cases and exceptions.
 
+Each entry ends with **Origins and further reading**. It links to papers, proposals, and release notes that show where the technique came from and how languages adopted it.
+
 ## Read a typing rule
 
 A **judgment** states a fact under a set of assumptions. Read `Γ ⊢ e : T` as “under the assumptions in `Γ`, expression `e` has type `T`.” For example, `n : Int ⊢ n + 1 : Int` says that adding one to an integer gives an integer.

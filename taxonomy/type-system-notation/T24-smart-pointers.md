@@ -109,4 +109,10 @@ function run(): number {
 
 </details>
 
+## Origins and further reading
+
+George Collins described an early reference-counting algorithm in 1960. It allowed lists to share storage and reclaimed cells as their last references disappeared. A shared pointer such as Rust's `Rc` uses a count to make the corresponding decision for an allocation. [Collins's paper in Origins of Garbage Collection](https://groups.seas.harvard.edu/courses/cs252/2016fa/16.pdf#page=2)
+
+Rust's standard library also has `RefCell`, which checks borrowing rules at run time. In 2018, Ralf Jung and colleagues verified safety properties of both `Rc` and `RefCell` in RustBelt. The two mechanisms compose in the example, where pointers share ownership and the cell controls when mutation can occur. [RustBelt](https://jhjourdan.mketjh.fr/pdf/jourdan2018rustbelt.pdf)
+
 [Type System Notation](README.md)

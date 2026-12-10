@@ -83,4 +83,10 @@ type Missing = Array; // error[TS2314]
 
 </details>
 
+## Origins and further reading
+
+Jean-Yves Girard's 1972 thesis developed the higher-order polymorphic lambda calculus known as System Fω. It distinguishes types of terms from type operators that take types as arguments. Kinds classify those different forms. [Girard's 1972 thesis](https://www.cs.cmu.edu/~kw/scans/girard72thesis.pdf)
+
+Per Martin-Löf's 1975 type theory uses levels of universes to classify types. Lean has a universe hierarchy and lets a declaration be polymorphic in the level. The kind of a type constructor and the universe level of a type tell the checker different things about how it can use a declaration. [An Intuitionistic Theory of Types: Predicative Part](https://archive-pml.github.io/martin-lof/pdfs/An-Intuitionistic-Theory-of-Types-Predicative-Part-1975.pdf) · [Lean reference on universes](https://lean-lang.org/doc/reference/latest/The-Type-System/Universes/)
+
 [Type System Notation](README.md)

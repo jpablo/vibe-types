@@ -90,4 +90,10 @@ const result: number = new Child().keep().extra();
 
 </details>
 
+## Origins and further reading
+
+In 1995, Kim Bruce, Adrian Fiech, Angela Schuett, and Robert van Gent described `MyType` in PolyTOIL. It names the type of the receiver in a method signature. A method can use it to return an object of the receiver's type, including when a subclass inherits the method. [PolyTOIL: A Type-Safe Polymorphic Object-Oriented Language](https://www.cs.williams.edu/~kim/README.html)
+
+Pradeep Kumar Srinivasan and James Hilton-Balfe proposed `Self` for Python in 2021. Python 3.11 adopted it in 2022. One use is to keep the subclass type when callers chain methods that return the receiver. [PEP 673: Self Type](https://peps.python.org/pep-0673/)
+
 [Type System Notation](README.md)

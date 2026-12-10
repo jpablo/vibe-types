@@ -103,4 +103,10 @@ const tree: Tree = { tag: "branch", left: leaf, right: leaf };
 
 </details>
 
+## Origins and further reading
+
+Rod Burstall, David MacQueen, and Donald Sannella's 1980 Hope paper shows data declarations in which a constructor takes an argument of the type being declared. Thierry Coquand and Christine Paulin studied inductively defined types in the Calculus of Constructions in a paper published in 1990. Such definitions support proofs and computations by induction on the constructors. [Hope: An Experimental Applicative Language](https://homepages.inf.ed.ac.uk/dts/pub/hope.pdf) · [Inductively Defined Types](https://doi.org/10.1007/3-540-52335-9_47)
+
+In 1991, Roberto Amadio and Luca Cardelli studied subtyping for recursive types. Their 1993 journal paper explains how to compare types that can unfold to a shape containing the same type again. Their rules account for comparisons that revisit the same types after unfolding. [Subtyping Recursive Types](https://lucacardelli.name/Papers/SRT.A4.pdf)
+
 [Type System Notation](README.md)

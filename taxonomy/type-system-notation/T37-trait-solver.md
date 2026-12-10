@@ -94,4 +94,10 @@ renderList([{ text: () => "1" }]);
 
 </details>
 
+## Origins and further reading
+
+Mark P. Jones gave general rules for resolving the constraints of qualified types in 1992. In a Haskell-style instance declaration, selecting an instance can produce further obligations. For example, support for a list operation can depend on support for the element type. [A Theory of Qualified Types](https://web.cecs.pdx.edu/~mpj/pubs/esop92.html)
+
+Daniel Selsam, Sebastian Ullrich, and Leonardo de Moura presented tabled type class resolution for Lean 4 in 2020. The search records subgoals and their answers so it can reuse work when several candidates need the same evidence. This improves the behavior of search on nested and repeated obligations. [Tabled Typeclass Resolution](https://arxiv.org/abs/2001.04301)
+
 [Type System Notation](README.md)

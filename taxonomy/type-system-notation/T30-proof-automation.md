@@ -76,4 +76,10 @@ function check(a: bigint, b: bigint): void {
 
 </details>
 
+## Origins and further reading
+
+Michael Gordon, Robin Milner, and Christopher Wadsworth described Edinburgh LCF in 1979. A tactic used ML to turn a goal into subgoals and specify how their proofs combine. The trusted core controlled construction of theorem values, so tactic code had to produce results through the rules of the logic. [Edinburgh LCF](https://link.springer.com/book/10.1007/3-540-09724-4) · [Paulson's account of tactical theorem proving](https://www.cl.cam.ac.uk/~lp15/MLbook/PDF/chapter10.pdf)
+
+In 2021, Leonardo de Moura and Sebastian Ullrich described Lean 4's extensible tactic system. A tactic can construct a proof term, and the kernel checks the resulting term. Automation therefore supplies evidence for the same judgment a hand-written term would have to satisfy. [The Lean 4 Theorem Prover and Programming Language](https://lean-lang.org/papers/lean4.pdf)
+
 [Type System Notation](README.md)

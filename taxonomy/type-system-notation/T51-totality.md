@@ -80,4 +80,10 @@ function broken<T>(xs: readonly T[]): T | undefined { throw new Error("missing")
 
 </details>
 
+## Origins and further reading
+
+David A. Turner proposed a discipline of total functional programming in 1995 and gave a fuller account in 2004. It requires functions to give results throughout their declared domains and uses restrictions on recursion to ensure termination. One way to make a list operation total is to include an explicit result for the empty case. [Elementary Strong Functional Programming](https://kar.kent.ac.uk/19100/) · [Total Functional Programming](https://people.mpi-sws.org/~skilpat/plerg/papers/turner-total-fp-2up.pdf)
+
+Lean 4 checks total definitions using exhaustiveness and termination rules. Proofs can narrow a domain, as with the evidence of a nonempty list on this page. Lean also lets a programmer mark certain recursive definitions `partial` and keeps their bodies opaque to the proof kernel. [Lean reference on recursive definitions](https://lean-lang.org/doc/reference/latest/Definitions/Recursive-Definitions/)
+
 [Type System Notation](README.md)

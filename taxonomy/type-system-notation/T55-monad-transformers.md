@@ -94,4 +94,10 @@ function failAfterSet(): [Result<string>, number] {
 
 </details>
 
+## Origins and further reading
+
+In 1995, Sheng Liang, Paul Hudak, and Mark P. Jones presented a modular interpreter built from monad transformers. They implemented it in Gofer, a dialect of Haskell. Each transformer adds operations for one effect to a base monad. Their examples show that reordering layers can change the behavior of the resulting interpreter. [Monad Transformers and Modular Interpreters](https://web.cecs.pdx.edu/~mpj/pubs/modinterp.html)
+
+Lean's documentation uses `StateT` and `ExceptT` to show how the order of state and exceptions changes the result type. In one order, the state remains available after an error. In the other, the error replaces the entire result that would have carried the state. [Ordering Monad Transformers in Lean](https://lean-lang.org/functional_programming_in_lean/Monad-Transformers/Ordering-Monad-Transformers/)
+
 [Type System Notation](README.md)

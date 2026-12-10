@@ -101,4 +101,10 @@ function client(a: Account): number {
 
 </details>
 
+## Origins and further reading
+
+David Parnas described information hiding as a rule for dividing systems into modules in 1972. A module's interface hides decisions that clients need not depend on. In 1977, Barbara Liskov, Alan Snyder, Russell Atkinson, and Craig Schaffert described CLU clusters, which let client programs use a data abstraction through exported operations while the cluster controls access to its representation. [On the Criteria to Be Used in Decomposing Systems into Modules](https://experts.mcmaster.ca/scholarly-works/2169027) · [Abstraction Mechanisms in CLU](https://web.eecs.umich.edu/~weimerw/2011-6610/reading/liskov-clu-abstraction.pdf)
+
+CLU's cluster boundary and the constructor visibility in the examples serve the same purpose. They let the implementation choose how to construct a value and preserve its invariants when clients call public operations. [A History of CLU](https://publications.csail.mit.edu/lcs/pubs/pdf/MIT-LCS-TR-561.pdf)
+
 [Type System Notation](README.md)

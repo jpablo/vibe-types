@@ -82,4 +82,10 @@ const zero: Positive = 0; // error[TS2322]
 
 </details>
 
+## Origins and further reading
+
+Tim Freeman and Frank Pfenning presented refinement types for ML in 1991. They used refinements of declared data types to describe smaller sets of values. In 2008, Patrick Rondon, Ming Kawaguchi, and Ranjit Jhala used logical predicates in Liquid Types and implemented inference for OCaml. [Refinement Types for ML](https://www.cs.cmu.edu/~fp/papers/pldi91.pdf) · [Liquid Types](https://ranjitjhala.github.io/static/liquid_types.pdf)
+
+Lean's `Subtype` represents a value with a proof that a chosen predicate holds. A caller can recover the value and the proof. This is the form used by the positive-number example. [Lean reference on subtypes](https://lean-lang.org/doc/reference/latest/Basic-Types/Subtypes/)
+
 [Type System Notation](README.md)
