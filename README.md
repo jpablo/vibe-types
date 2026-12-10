@@ -79,6 +79,7 @@ Use these defaults in design and review. If a type checker is available, state w
 | Document | Contents |
 |----------|----------|
 | [Techniques](taxonomy/techniques.md) | 64 techniques × 5 languages — cross-language coverage matrix |
+| [Type System Notation](taxonomy/type-system-notation/README.md) | Neutral rules and 320 compiler examples for all 64 techniques across five languages |
 | [Use Cases](taxonomy/usecases.md) | 22 use cases × 5 languages — cross-language coverage matrix |
 | [Sources](taxonomy/sources.md) | References and primary sources per language |
 | [Changelog](CHANGELOG.md) | Version history and update log |
@@ -103,6 +104,7 @@ vibe-types/
 │       ├── lean/
 │       └── typescript/
 ├── taxonomy/                # Cross-language coverage matrices
+│   ├── type-system-notation/ # Shared typing rules and language comparisons
 │   ├── techniques.md
 │   ├── usecases.md
 │   └── sources.md
