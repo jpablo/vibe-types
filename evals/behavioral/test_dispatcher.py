@@ -62,7 +62,7 @@ def test_skill_and_no_skill_conditions_share_the_dispatcher_prompt(monkeypatch):
 
 
 def test_unusable_baseline_cannot_create_a_performance_gain(tmp_path, monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["eval", "--skill", "core-tenets", "--runs", "1", "--out", str(tmp_path)])
+    monkeypatch.setattr(sys, "argv", ["eval", "--skill", "core-tenets", "--task", "dispatcher", "--runs", "1", "--out", str(tmp_path)])
     monkeypatch.setattr(runner, "rollout", lambda task, with_skill, *args: "valid" if with_skill else "invalid")
     monkeypatch.setattr(score, "score_solution", lambda task, src: {
         "usable": src == "valid", "invariant_enforcement": 1.0 if src == "valid" else 0.0})

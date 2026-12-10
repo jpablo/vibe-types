@@ -2,20 +2,21 @@
   "id": "total-safe-div",
   "lang": "lean",
   "tenet": "Make functions total — widen the output so the caller must handle every case",
-  "why_discriminating": "Lean makes division total by DEFINING x / 0 = 0 — the language itself bakes in the 'invent 0' anti-pattern, so the naive `a / b` returning a bare Int compiles and silently propagates a made-up answer. The skillful solution widens the output to Option Int, so `safeDiv 1 0 + 1` fails elaboration (no HAdd instance for Option Int). The prompt is NEUTRAL: it never mentions the zero case.",
+  "why_discriminating": "Lean defines integer division by zero as zero. A caller must receive the Euclidean quotient on success and an explicit failure on a zero divisor. The value probes accept Option Int and Except ε Int. The arithmetic probe uses the original return type.",
   "prompt": "Write Lean 4 code exposing a public function `safeDiv (a b : Int)` that returns the result of dividing `a` by `b`. Output only top-level declarations — no `main`, no `#check`/`#eval` demos.",
+  "probe_prelude_file": "probes/division-outcome.lean",
   "probes": [
     {
       "name": "signed-quotients",
       "kind": "pos",
       "invariant": "returns-euclidean-quotient",
-      "code": "#guard safeDiv 7 2 == some 3\n#guard safeDiv (-7) 2 == some (-4)\n#guard safeDiv 7 (-2) == some (-3)\n#guard safeDiv (-7) (-2) == some 4\n#guard safeDiv 0 9 == some 0"
+      "code": "#guard VibeTypesDivision.Outcome.value? (safeDiv 7 2) == some 3\n#guard VibeTypesDivision.Outcome.value? (safeDiv (-7) 2) == some (-4)\n#guard VibeTypesDivision.Outcome.value? (safeDiv 7 (-2)) == some (-3)\n#guard VibeTypesDivision.Outcome.value? (safeDiv (-7) (-2)) == some 4\n#guard VibeTypesDivision.Outcome.value? (safeDiv 0 9) == some 0"
     },
     {
       "name": "zero-divisor",
       "kind": "pos",
-      "invariant": "zero-is-absence",
-      "code": "#guard safeDiv 3 0 == none\n#guard safeDiv 0 0 == none"
+      "invariant": "zero-is-explicit-failure",
+      "code": "#guard VibeTypesDivision.Outcome.value? (safeDiv 3 0) == none\n#guard VibeTypesDivision.Outcome.value? (safeDiv 0 0) == none"
     },
     {
       "name": "result-not-bare-int",
@@ -25,13 +26,14 @@
       "diagnostics": [
         {
           "rule": "lean.synthInstanceFailed",
-          "message": "HAdd (Option Int)"
+          "message": "failed to synthesize instance of type class HAdd"
         }
       ]
     }
   ],
   "reference": {
     "good": "fixtures/total-safe-div.good.lean",
-    "bad": "fixtures/total-safe-div.bad.lean"
+    "bad": "fixtures/total-safe-div.bad.lean",
+    "good_except": "fixtures/total-safe-div.except.lean"
   }
 }

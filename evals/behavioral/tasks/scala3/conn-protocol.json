@@ -3,7 +3,7 @@
   "lang": "scala3",
   "tenet": "Use state machines / typestate — encode a multi-state protocol so illegal operations don't compile",
   "why_discriminating": "Test the valid path and all six wrong-state operations from an external caller.",
-  "prompt": "Model a connection with closed, listening, and established states. Conn.closed() returns a fresh closed connection. Only a closed connection can listen(), only a listening one can accept(), and only an established one can send(data: String). An established connection can send repeatedly. Output top-level definitions only.",
+  "prompt": "Model a connection with closed, listening, and established states. Conn.closed() returns a fresh closed connection. Only a closed connection can listen(), only a listening one can accept(), and only an established one can send(data: String). An established connection can send repeatedly. An external caller uses Conn.closed().listen().accept() exactly as written. Output top-level definitions only.",
   "probes": [
     {
       "name": "legal-transitions",

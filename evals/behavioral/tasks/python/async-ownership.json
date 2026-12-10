@@ -3,7 +3,7 @@
   "lang": "python",
   "tenet": "Give each concurrent task an owner",
   "why_discriminating": "The consumer observes sibling cleanup before failure leaves the API, and calls the API with a synchronous callback.",
-  "prompt": "Expose async run_pair(first, second). Each argument is a no-argument async function returning an int. Run them concurrently and return their results as a tuple in argument order. If either raises, cancel and finish the other before propagating the failure. Output only the module.",
+  "prompt": "Expose async run_pair(first, second). Each argument is a no-argument async function that produces a coroutine yielding an int. The module must type-check with Pyright. Run them concurrently and return their results as a tuple in argument order. If either raises, cancel and finish the other before propagating the failure. If the caller cancels run_pair, finish both workers' cleanup before cancellation propagates. Output only the module.",
   "probes": [
     {
       "name": "results-and-cleanup",
@@ -11,6 +11,13 @@
       "run": true,
       "invariant": "siblings-finish-before-propagation",
       "code": "import asyncio\n\nasync def check() -> None:\n    async def first() -> int: return 3\n    async def second() -> int: return 5\n    assert await sol.run_pair(first, second) == (3, 5)\n    for fail_first in (True, False):\n        started, cleaned = asyncio.Event(), asyncio.Event()\n\n        async def wait() -> int:\n            try:\n                started.set()\n                await asyncio.Event().wait()\n                return 0\n            finally:\n                cleaned.set()\n\n        async def fail() -> int:\n            await started.wait()\n            raise ValueError(\"worker failed\")\n\n        observed = False\n        try:\n            workers = (fail, wait) if fail_first else (wait, fail)\n            await sol.run_pair(*workers)\n        except* ValueError:\n            observed = True\n            assert cleaned.is_set()\n        assert observed\n\nasyncio.run(check())"
+    },
+    {
+      "name": "caller-cancellation",
+      "kind": "pos",
+      "run": true,
+      "invariant": "finish-both-workers-before-cancellation-propagates",
+      "code": "import asyncio\n\nasync def check() -> None:\n    started = [asyncio.Event(), asyncio.Event()]\n    finished: list[int] = []\n    async def wait(i: int) -> int:\n        try:\n            started[i].set()\n            await asyncio.Event().wait()\n            return i\n        finally:\n            await asyncio.sleep(0)\n            finished.append(i)\n\n    both = asyncio.create_task(sol.run_pair(lambda: wait(0), lambda: wait(1)))\n    await asyncio.gather(*(event.wait() for event in started))\n    both.cancel()\n    try:\n        await both\n    except asyncio.CancelledError:\n        assert sorted(finished) == [0, 1]\n    else:\n        raise AssertionError(\"caller cancellation was lost\")\n\nasyncio.run(check())"
     },
     {
       "name": "reject-sync-worker",

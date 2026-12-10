@@ -45,8 +45,8 @@ def test_run_published_example(tmp_path, body):
 
 @pytest.mark.parametrize(("page", "signature", "misuses"), [
     ("UC09", "final class ServerBuilder", [
-        ('ServerBuilder().withHost("x").build', "E172"),
-        ('ServerBuilder().withPort(7).build', "E172"),
+        ('ServerBuilder().withHost("x").build()', "E172"),
+        ('ServerBuilder().withPort(7).build()', "E172"),
         ('new ServerBuilder[String, Int]("", 0, 0)', "E173"),
     ]),
     ("UC13", "final class PersonBuilder", [

@@ -2,7 +2,7 @@
 name: scala3
 description: Scala 3 type safety for Scala code and ports to Scala 3. Use for opaque types, enums, ADTs, GADTs, givens, match types, context functions, inline, capture checking, Scala compiler errors, and resource ownership or cancellation in Cats Effect and ZIO.
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # Scala 3 — Compile-Time Safety Techniques
@@ -10,6 +10,8 @@ metadata:
 Read paths under `catalog/` and `usecases/` relative to the folder that contains this `SKILL.md`.
 
 Use the [complete guide index](README.md) for all techniques and use cases. For input validation, start with the [job parser](usecases/UC01-invalid-states.md#6--parse-a-job-at-the-input-boundary). For cancellation and resource lifetime, use the [Cats Effect ownership example](usecases/UC21-concurrency.md#2--keep-a-resource-open-until-child-cleanup-finishes).
+
+Compile an external caller with the exact public syntax. A requested `listen().accept()` or `build()` needs an empty parameter list on each named method. [State transitions](usecases/UC13-state-machines.md) · [Builder evidence](usecases/UC09-builder-config.md)
 
 **Compiler settings.** Examples target Scala 3.8.4. Incomplete matches produce warning E029 by default. Enable `-Werror` to make them fail the build. Matchable checks use `-source:future`. Null checks use `-Yexplicit-nulls`. Capture checking and safer exceptions are experimental.
 

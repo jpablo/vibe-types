@@ -281,6 +281,35 @@ const incomplete = builder.method("GET");
 withSend(incomplete);
 ```
 
+#### Build a value with an optional method
+
+Keep the builder stage and the public result type separate. When a caller reads `custom.method` directly, declare the optional property on the result or return a narrower type after the setter. With `exactOptionalPropertyTypes`, construct the object without the key when the caller omits the method.
+
+```typescript,run
+type BuiltRequest = { url: string; method?: string };
+type UrlStage = { method(value: string): UrlStage; build(): BuiltRequest };
+
+function createRequestBuilder() {
+  function ready(url: string, method?: string): UrlStage {
+    return {
+      method: (value: string) => ready(url, value),
+      build(): BuiltRequest {
+        return method === undefined ? { url } : { url, method };
+      },
+    };
+  }
+  return { url: (value: string) => ready(value) };
+}
+
+const withUrl = createRequestBuilder().url("/jobs");
+const plain = withUrl.build();
+const custom = withUrl.method("PATCH").build();
+const verb: string | undefined = custom.method;
+if ("method" in plain || verb !== "PATCH" || custom.url !== "/jobs") {
+  throw new Error("incorrect request fields");
+}
+```
+
 ### Pattern E — Config object with `satisfies` for literal preservation
 
 `satisfies` validates that a value matches a type while preserving the literal types of its fields. Autocomplete works on the specific literals; the schema enforces no unknown keys.

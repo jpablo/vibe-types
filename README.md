@@ -121,13 +121,13 @@ Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or
 
 Edit the [full tenets](docs/core-tenets.md) and run `make sync-tenets` to update the short skill, this summary, and all five language skills. `make tenets-check` checks the 14 numbered rules and their language links.
 
-Run `make verify-core-evals` with Docker or Podman to check routing and the dispatcher reference solutions. This target uses local fixtures and needs no model credentials. The release check also installs `core-tenets` alone and checks its project path in Codex and OpenCode. [Routing evaluations](evals/triggering/README.md) · [Dispatcher evaluation](evals/behavioral/README.md#core-tenets-dispatcher)
+Run `make verify-core-evals` with Docker or Podman to check routing and the dispatcher and wire-format reference solutions. This target uses local fixtures and needs no model credentials. The release check also installs `core-tenets` alone and checks its project path in Codex and OpenCode. [Routing evaluations](evals/triggering/README.md) · [Dispatcher evaluation](evals/behavioral/README.md#core-tenets-dispatcher) · [Wire-format evaluation](evals/behavioral/README.md#core-tenets-wire-format)
 
 For Lean changes, `make verify-lean` checks the catalog and use cases with the toolchain in `projects/lean-project/lean-toolchain`. `make verify-lean-evals` runs all four fixture pairs, scorer regressions, the queue client, and cleanup tests. Both targets run during `make release-check`.
 
 For Scala changes, `make verify-scala` compiles the guide with the Scala version and dependencies from `projects/scala-project/build.sbt`. `make verify-scala-evals` scores all four fixture pairs and runs the scorer regressions and runnable guide examples. The examples run with the reference build’s strict compiler options. The first value probe pulls the pinned JRE 21 image.
 
-For Rust content changes, `make verify-rust` checks the catalog and use-case snippets with the compiler. It also runs documentation tests from six use-case pages. `make verify-rust-evals` checks the Rust evaluation fixtures, including normal division, division by zero, and signed overflow.
+For Rust content changes, `make verify-rust` checks the catalog and use-case snippets with the compiler. It also runs documentation tests from six use-case pages. `make verify-rust-evals` checks the Rust evaluation fixtures, including indexing, division failures, retained request fields, and all six invalid connection calls.
 
 Run `make setup` to install the project dependencies. Start Docker or Podman for the Python, Scala, and TypeScript behavioral checks. Run `make verify-python` to check the guide and `make verify-python-evals` to run the evaluation fixtures, regression tests, and executable examples. For TypeScript, `make verify-typescript` checks the guide and `make verify-typescript-evals` runs all four evaluation pairs, their regression tests, and the published executable examples. [Evaluation setup](evals/behavioral/README.md)
 

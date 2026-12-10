@@ -6,6 +6,14 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-09 — Language guides and behavioral evaluations (1.11.0)
+
+- Updated the Python, Scala 3, and TypeScript skills to `0.3.1`. The Python examples cover integer division overflow and how to schedule callbacks in a task group. The Scala and TypeScript examples test the exact calls that a client makes to a connection or request builder.
+- The Rust evaluations now check the value at each index, retained request fields, and all six invalid connection calls. The Python division and task ownership evaluations check the declared failure value and cleanup after cancellation.
+- Added a core-tenets evaluation for reading v1 JSON, writing v2 JSON that v1 can read, and forwarding new fields through a v1 relay. The Lean division scorer accepts both `Option Int` and `Except ε Int` and checks that callers handle failure before arithmetic. [Behavioral evaluations](evals/behavioral/README.md)
+
+---
+
 ## 2026-12-09 — Core tenets and skill evaluations (1.10.0)
 
 - Added the first version number, `0.1.0`, to the standalone skill. Tenet 11 explains when a caller can retry a write after a lost reply. Tenet 12 requires the owner to wait for task cleanup before releasing shared resources. [Core tenets audit](core-tenets-skill-audit.md)

@@ -27,7 +27,5 @@ impl Conn<Listening> {
 }
 
 impl Conn<Established> {
-    pub fn send(self, _data: &str) -> Conn<Established> {
-        self
-    }
+    pub fn send(&mut self, _data: &str) {}
 }

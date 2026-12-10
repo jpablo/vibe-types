@@ -55,7 +55,7 @@ async def main() -> None:
 
 ### C — Async callback typing
 
-Type async callbacks using `Callable` that returns a coroutine.
+A callback that you only await can return any `Awaitable[T]`.
 
 ```python
 from collections.abc import Callable, Awaitable
@@ -79,6 +79,31 @@ async def main() -> None:
     result = await retry(fetch)           # OK
     print(result)
     # await retry(lambda: "not async")    # error: str is not Awaitable[str]
+```
+
+A task group schedules a coroutine. If an API accepts a broader factory that can also return a future, await its result inside an `async def` and schedule that coroutine. If the API only accepts coroutine factories, annotate the factory with `Callable[[], Coroutine[None, None, T]]` and pass its result directly to `create_task`.
+
+```python,run
+import asyncio
+from collections.abc import Awaitable, Callable
+
+async def collect[T](workers: list[Callable[[], Awaitable[T]]]) -> list[T]:
+    async def run(worker: Callable[[], Awaitable[T]]) -> T:
+        return await worker()
+
+    async with asyncio.TaskGroup() as group:
+        tasks = [group.create_task(run(worker)) for worker in workers]
+    return [task.result() for task in tasks]
+
+async def check() -> None:
+    async def count() -> int:
+        return 3
+
+    ready: asyncio.Future[int] = asyncio.get_running_loop().create_future()
+    ready.set_result(5)
+    assert await collect([count, lambda: ready]) == [3, 5]
+
+asyncio.run(check())
 ```
 
 ### D — AsyncIterator and AsyncGenerator
@@ -153,7 +178,7 @@ asyncio.run(compare(grouped=False))
 
 - **Annotate all async functions** with explicit return types — this is the single most impactful practice for async code.
 - **Use `Awaitable[T]`** for parameters that accept any awaitable — coroutines, `asyncio.Task`, `asyncio.Future`.
-- **Use `Callable[..., Awaitable[T]]`** for async callback parameters in retry, middleware, and scheduling utilities.
+- **Use `Callable[..., Awaitable[T]]`** for callbacks that are awaited directly. Adapt them to coroutines at a task group boundary.
 - **Use `AsyncIterator[T]`** when yielding values asynchronously — streaming responses, paginated APIs, event sources.
 
 ## When to use it

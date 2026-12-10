@@ -13,7 +13,7 @@ measure of behavioral effect. **L1** is the cheapest layer and the one a user
 notices first — a skill that never loads is useless. **L2** is where the real
 value is: it's the only layer that asks whether the guidance *changes the code*.
 
-The standalone dispatcher task checks actual starts, shutdown order, and plain display labels. Run `make verify-core-evals` for deterministic checks or `make eval-behavioral SKILL=core-tenets RUNS=3` for a model comparison. [Dispatcher evaluation](behavioral/README.md#core-tenets-dispatcher)
+The standalone skill has two behavioral tasks. The dispatcher checks job starts, shutdown order, and display labels. The wire-format task checks messages across producer, reader, and relay versions. Run `make verify-core-evals` for deterministic checks or `make eval-behavioral SKILL=core-tenets RUNS=3` for a model comparison. [Dispatcher evaluation](behavioral/README.md#core-tenets-dispatcher) · [Wire-format evaluation](behavioral/README.md#core-tenets-wire-format)
 
 ## L1 — triggering (built)
 

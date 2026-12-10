@@ -3,7 +3,7 @@
   "lang": "scala3",
   "tenet": "Use state machines / typestate — an invalid transition must not compile",
   "why_discriminating": "The finished request must preserve the supplied fields. Reject building before a URL, including after setting a method.",
-  "prompt": "Implement an HTTP request builder in Scala 3. RequestBuilder() starts a new request. The URL is required, and the HTTP method is optional. The caller can use url(url: String) and method(method: String) in either order, then build(). The result exposes url: String and method: Option[String]. Output only the top-level definitions.",
+  "prompt": "Implement an HTTP request builder in Scala 3. RequestBuilder() starts a new request. The URL is required, and the HTTP method is optional. The caller can use url(url: String) and method(method: String) in either order, then build(), as in RequestBuilder().url(\"/jobs\").build(). The result exposes url: String and method: Option[String]. Output only the top-level definitions.",
   "probes": [
     {
       "name": "request-fields",

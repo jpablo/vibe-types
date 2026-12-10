@@ -33,7 +33,7 @@ values in disposable containers. An exception, failed assertion, or timeout fail
 Usage:
     python3 score.py tasks/rust/typestate-builder.json --solution sol.rs
     python3 score.py tasks/typescript/typestate-builder.json --validate   # check the
-        reference good/bad solutions: enforcement(good) must exceed enforcement(bad)
+        reference solutions: good must score 1.0 and bad must score 0.0
 """
 
 from __future__ import annotations
@@ -81,11 +81,12 @@ def unwrap_module(src: str) -> str:
 def compile_unit_rust(solution: str, probe: str) -> tuple[bool, list]:
     """Compile `solution` (as a module) + `probe` (in main). True iff no errors."""
     solution = unwrap_module(solution)
-    src = f"#![allow(unused)]\nmod sol {{\n{solution}\n}}\nuse sol::*;\nfn main() {{\n{probe}\n}}\n"
+    header = f"#![allow(unused)]\nmod sol {{\n{solution}\n}}\nuse sol::*;\nfn main() {{\n"
+    src = header + probe + "\n}\n"
     rustc = verify_rust.verify(src).get("rustc", {})
     if not rustc["ran"]:
         raise RuntimeError(f"Rust verifier failed: {rustc['raw_stderr']}")
-    errors = rustc.get("errors") or []
+    errors = [{**err, "probe_line": err["line"] - header.count("\n")} for err in rustc["errors"]]
     return (bool(rustc.get("ok")) and not errors), errors
 
 
@@ -285,6 +286,11 @@ def score_solution(task: dict, solution: str) -> dict:
             compiled, errors = compile_unit(task, solution, p["code"])
             if p["kind"] == "neg" and task["lang"] == "python":
                 correct = impl_compiles and python_rejects_misuse(p, errors)
+            elif p["kind"] == "neg" and task["lang"] == "rust":
+                line = p.get("line", len(p["code"].splitlines()))
+                correct = impl_compiles and not compiled and bool(errors) and all(
+                    e["probe_line"] == line and e["rule"] in p["rules"] for e in errors
+                )
             elif p["kind"] == "neg" and task["lang"] == "lean":
                 correct = impl_compiles and not compiled and lean_rejects_misuse(p, errors)
             elif p["kind"] == "neg" and task["lang"] == "scala3":
@@ -313,11 +319,17 @@ def score_solution(task: dict, solution: str) -> dict:
 
 def load_task(path: Path) -> dict:
     task = json.loads(path.read_text())
+    prelude_file = task.pop("probe_prelude_file", None)
+    prelude = (path.parent / prelude_file).read_text().rstrip("\n") + "\n" if prelude_file else ""
     for probe in task["probes"]:
         if "code_file" in probe:
             if "code" in probe:
                 raise ValueError(f"Duplicate probe source in {path}: {probe['name']}")
             probe["code"] = (path.parent / probe["code_file"]).read_text()
+        if prelude:
+            probe["code"] = prelude + probe["code"]
+            if "line" in probe:
+                probe["line"] += prelude.count("\n")
     task["_dir"] = path.parent
     return task
 
@@ -361,12 +373,10 @@ def main() -> int:
             mark = "ok " if p["correct"] else "XX "
             runtime = f" runtime_passed={p['runtime_passed']}" if "runtime_passed" in p else ""
             print(f"      {mark}{p['kind']:3} {p['name']:28} compiled={p['compiled']}{runtime} ({p['invariant']})")
-    ok = (gr["usable"] and gr["score"] > br["score"])
-    if task["lang"] in {"python", "typescript", "scala3", "lean"}:
-        ok = gr["score"] == 1.0 and br["score"] == 0.0
+    ok = gr["usable"] and gr["score"] == 1.0 and br["score"] == 0.0
     if task.get("skill") == "core-tenets":
-        ok = ok and gr["usable"] and br["usable"]
-    if task["lang"] in {"scala3", "lean"}:
+        ok = ok and br["usable"]
+    if task["lang"] in {"rust", "scala3", "lean"}:
         ok = ok and br["impl_compiles"]
     if task["lang"] == "typescript":
         strict = verify_typescript.run_tsc(good)

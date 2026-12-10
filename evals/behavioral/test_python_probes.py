@@ -21,6 +21,8 @@ def evaluate(name, change):
     ("safe-index", lambda s: s.replace("return items[index]", "return items[index] if index >= 0 else None")),
     ("total-safe-div", lambda _: "def safe_div(a: int, b: int) -> float | None: return None"),
     ("total-safe-div", lambda s: s.replace("a / b", "a // b")),
+    ("total-safe-div", lambda s: s.replace("(ZeroDivisionError, OverflowError)", "ZeroDivisionError")),
+    ("total-safe-div", lambda s: s.replace("a / b", "float(a) / float(b)")),
     ("typestate-builder", lambda s: s.replace("Request(self._url, self._method)", 'Request("", None)')),
     ("parse-batch", lambda s: s.replace("isinstance(job, str) or not job",
                                         "isinstance(job, str)")),
@@ -31,6 +33,23 @@ def test_values_gate_score(task, change):
     result = evaluate(task, change)
     assert result["impl_compiles"] and result["score"] == 0
     assert any(p.get("runtime_passed") is False for p in result["probes"])
+
+
+def test_caller_cannot_leave_a_shielded_pair_running():
+    def detach(source):
+        return source.replace("def run_pair(", "def owned_pair(") + (
+            "\nasync def run_pair(first: Worker, second: Worker) -> tuple[int, int]:\n"
+            "    return await asyncio.shield(owned_pair(first, second))\n"
+        )
+
+    result = evaluate("async-ownership", detach)
+    assert result["impl_compiles"]
+    assert [p["name"] for p in result["probes"] if not p["correct"]] == ["caller-cancellation"]
+
+
+def test_taskgroup_rejects_general_awaitable():
+    result = evaluate("async-ownership", lambda s: s.replace("create_task(run(first))", "create_task(first())"))
+    assert not result["impl_compiles"] and result["score"] == 0
 
 
 def test_reject_each_illegal_state_operation():

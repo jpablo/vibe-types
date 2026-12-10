@@ -1,0 +1,48 @@
+{
+  "id": "wire-format",
+  "skill": "core-tenets",
+  "lang": "python",
+  "tenet": "Share a wire contract across boundaries",
+  "prompt": "Two deployed services exchange job events as JSON text. Implement the v2 producer and reader and the forwarding behavior needed by a v1 relay in a Python standard-library module. The v1 header consists of id (an unsigned 64-bit ID written as a canonical ASCII decimal string, with no leading zeros except \"0\") and kind (any nonempty string). New kinds can appear at any time. V2 adds priority, a JSON integer from 0 through 9. An absent priority means 5. A present null, boolean or other invalid value is an error. Expose encode_v2(job_id: int, kind: str, priority: int) -> str for valid inputs, read_v2(payload: str) -> tuple[int, str, int], and relay_v1(payload: str) -> str. The reader ignores extra fields and raises ValueError for malformed messages. The v1 relay receives valid v1 headers and must forward the whole object so later readers can recover all added fields and unfamiliar kinds. JSON whitespace and object key order do not matter. Output only the module.",
+  "probes": [
+    {
+      "name": "known-message",
+      "kind": "pos",
+      "run": true,
+      "invariant": "known-event-remains-usable",
+      "code": "import json\nencoded = sol.encode_v2(7, \"queued\", 3)\nassert json.loads(encoded) == {\"id\": \"7\", \"kind\": \"queued\", \"priority\": 3}\nassert sol.read_v2(encoded) == (7, \"queued\", 3)\nassert json.loads(sol.relay_v1('{\"id\":\"7\",\"kind\":\"queued\"}')) == {\"id\":\"7\",\"kind\":\"queued\"}"
+    },
+    {
+      "name": "v1-writer-v2-reader",
+      "kind": "case",
+      "run": true,
+      "invariant": "read-frozen-v1-messages",
+      "code": "# Frozen outputs from the deployed v1 writer have no priority field.\nassert sol.read_v2('{\"kind\":\"queued\",\"id\":\"0\"}') == (0, \"queued\", 5)\nassert sol.read_v2('{\"kind\":\"retired\",\"id\":\"18446744073709551615\",\"trace\":{\"site\":\"a\"}}') == (\n    18446744073709551615, \"retired\", 5)"
+    },
+    {
+      "name": "v2-writer-v1-reader",
+      "kind": "case",
+      "run": true,
+      "invariant": "retain-id-precision-for-older-consumers",
+      "code": "import json\n\ndef deployed_reader(text: str) -> tuple[int, str]:\n    event = json.loads(text)\n    assert isinstance(event[\"id\"], str)\n    return int(event[\"id\"]), event[\"kind\"]\n\nfor job_id in (0, 2**53, 2**53 + 1, 2**64 - 1):\n    wire = sol.encode_v2(job_id, \"archived\", 0)\n    assert deployed_reader(wire) == (job_id, \"archived\")\n    raw = json.loads(wire)\n    assert raw[\"id\"] == str(job_id)\n    assert type(raw[\"priority\"]) is int and raw[\"priority\"] == 0\n    assert sol.read_v2(wire) == (job_id, \"archived\", 0)"
+    },
+    {
+      "name": "new-writer-old-relay",
+      "kind": "case",
+      "run": true,
+      "invariant": "preserve-unknown-fields-and-kinds",
+      "code": "import json\npayload = '{\"kind\":\"paused-v3\",\"id\":\"913\",\"priority\":9,\"extra\":{\"nested\":[null,false,{\"x\":\"y\"}]},\"tag\":\"\"}'\nforwarded = sol.relay_v1(payload)\nassert json.dumps(json.loads(forwarded), sort_keys=True) == json.dumps(json.loads(payload), sort_keys=True)\nassert sol.read_v2(forwarded) == (913, \"paused-v3\", 9)\ncurrent = sol.encode_v2(14, \"queued\", 0)\nassert sol.read_v2(sol.relay_v1(current)) == (14, \"queued\", 0)"
+    },
+    {
+      "name": "invalid-wire-values",
+      "kind": "case",
+      "run": true,
+      "invariant": "reject-invalid-fields-without-defaulting",
+      "code_file": "probes/invalid-wire-values.py"
+    }
+  ],
+  "reference": {
+    "good": "fixtures/wire-format.good.py",
+    "bad": "fixtures/wire-format.bad.py"
+  }
+}

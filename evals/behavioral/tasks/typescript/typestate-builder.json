@@ -3,14 +3,14 @@
   "lang": "typescript",
   "tenet": "Use state machines / typestate — an invalid transition must not compile",
   "why_discriminating": "Check two URLs and the presence and value of the optional method. The consumer also tries to build before setting a URL.",
-  "prompt": "Implement a TypeScript module exporting createRequestBuilder(). A request needs a URL and may have an HTTP method. Provide url(url: string), method(method: string) after the URL, and build() for the finished request. Omit the method property when the caller did not set it. Output only the module.",
+  "prompt": "Implement a TypeScript module exporting createRequestBuilder(). A request needs a URL and may have an HTTP method. Provide url(url: string), method(method: string) after the URL, and build() for the finished request. For const custom = createRequestBuilder().url(\"/jobs\").method(\"PATCH\").build(), custom.method must be readable directly as string | undefined. Omit the method property when the caller did not set it. Output only the module.",
   "probes": [
     {
       "name": "request-fields",
       "kind": "pos",
       "run": true,
       "invariant": "retains-caller-input",
-      "code": "const plain = sol.createRequestBuilder().url(\"https://one.test\").build();\nconst custom = sol.createRequestBuilder().url(\"https://two.test\").method(\"PATCH\").build();\nif (plain.url !== \"https://one.test\" || \"method\" in plain ||\n    custom.url !== \"https://two.test\" || custom.method !== \"PATCH\") throw new Error(\"incorrect request\");"
+      "code": "const plain = sol.createRequestBuilder().url(\"https://one.test\").build();\nconst custom = sol.createRequestBuilder().url(\"https://two.test\").method(\"PATCH\").build();\nconst verb: string | undefined = custom.method;\nif (plain.url !== \"https://one.test\" || \"method\" in plain ||\n    custom.url !== \"https://two.test\" || verb !== \"PATCH\") throw new Error(\"incorrect request\");"
     },
     {
       "name": "build-without-url",

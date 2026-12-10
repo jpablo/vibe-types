@@ -80,6 +80,27 @@ object Session:
 
 This immutable model permits reuse of an old session value. A live socket also needs an owner that controls aliases and closes it.
 
+When callers use `Conn.closed().listen().accept()`, put the empty parameter list on each operation. The return type determines which method is available next. This in-memory example records the data sent through the established connection.
+
+```scala,run
+object Conn:
+  def closed(): Closed = new Closed()
+  final class Closed private[Conn] ():
+    def listen(): Listening = new Listening()
+  final class Listening private[Conn] ():
+    def accept(): Established = new Established()
+  final class Established private[Conn] ():
+    private var sent = Vector.empty[String]
+    def send(data: String): Unit = sent = sent :+ data
+    def messages: Vector[String] = sent
+
+@main def connectionExample(): Unit =
+  val conn = Conn.closed().listen().accept()
+  conn.send("one")
+  conn.send("two")
+  assert(conn.messages == Vector("one", "two"))
+```
+
 ### Pattern C: Dependent Types for Session-Typed Channels
 
 Model send/receive operations whose types depend on the protocol position. A dependent function type lets `next` return a channel in a state determined by the current step.

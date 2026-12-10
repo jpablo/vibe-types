@@ -54,6 +54,21 @@ if user is not None:
     print(user["name"])               # OK — narrowed to dict[str, str]
 ```
 
+Use `float | None` when one absence value covers all numeric failures. Python integer true division returns a float. It can raise `OverflowError` even when both integers are valid. Divide the original integers before you handle failure. Converting each operand to a float first can lose a valid quotient.
+
+```python,run
+def safe_div(a: int, b: int) -> float | None:
+    try:
+        return a / b
+    except (ZeroDivisionError, OverflowError):
+        return None
+
+huge = 10**400
+assert safe_div(-3, 2) == -1.5
+assert safe_div(1, 0) is None and safe_div(huge, -1) is None
+assert safe_div(huge, huge) == 1.0
+```
+
 ### B — `Union[Success, Error]` result type
 
 For richer error information, return a union of distinct dataclasses.

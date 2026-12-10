@@ -37,3 +37,13 @@ pub struct Request {
     pub url: String,
     pub method: Option<String>,
 }
+
+impl Request {
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+
+    pub fn method(&self) -> Option<&str> {
+        self.method.as_deref()
+    }
+}

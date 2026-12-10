@@ -16,7 +16,7 @@ needs `scala-cli` and JDK 21, Lean needs `elan`/`lake`):
   the invariant is encoded in the types*. The fraction correctly rejected is the
   **invariant-enforcement rate** — the headline metric.
 
-The Rust division task also runs a positive probe that checks returned values. It accepts `Option` or `Result`, checks signed overflow and division by zero, and retains the compile-fail probe for using an unhandled result. The evaluator builds the value probe for the pinned `wasm32-unknown-unknown` target. Node runs it with no host imports and a five-second timeout. `make verify-rust-evals` runs the reference and regression cases locally.
+All four Rust tasks execute their valid callers on the pinned `wasm32-unknown-unknown` target. Node runs each probe without host imports and with a five-second timeout. The probes check index and division results, both builder fields, and repeated sends. Six invalid calls exercise the connection states. Each invalid caller must produce an allowed compiler diagnostic on the stated line. `make verify-rust-evals` checks the fixtures and regressions.
 
 Python value checks run in a disposable CPython 3.14 container with a read-only
 root, process and memory limits, and networking disabled. Start Docker or
@@ -28,7 +28,7 @@ TypeScript uses the pinned compiler to check a separate consumer module. Each ne
 
 The Python tasks exercise true division, list indexing including negative indices,
 request fields, connection states, parsing caller-owned input, and async task
-cleanup. The index and division value probes use Python’s `None` convention for a missing number. Their prompts leave failure handling open. Each good fixture must score 1.0 and each bad fixture must score 0.0.
+cleanup. The index and division value probes use Python’s `None` convention for a missing number. The division contract requires `float | None` for finite quotients, zero divisors, and overflow. Inputs include two large integers whose quotient fits in a float. The async probes check both worker failure and caller cancellation. Each good fixture must score 1.0 and each bad fixture must score 0.0.
 A tool failure stops the check. The same make target runs regressions for the
 audit counterexamples and executes the published examples marked `python,run`.
 
@@ -54,16 +54,11 @@ The probe unit, per language:
   The Scala index and division probes check the standard `Option[Int]` interface. Their prompts leave the return type open. Indexing starts at zero, with `None` for missing indices. Division returns `None` for zero and uses JVM `Int` division otherwise, including `Int.MinValue / -1 == Int.MinValue`. The other probes check the built request fields and the allowed connection transitions. Run `make verify-scala-evals` for all four fixture pairs, regression tests, and executable guide examples.
 - **lean** — a separate client imports the compiled solution. `#guard` checks exact values during elaboration. Each negative probe requires the expected diagnostic at the rejected client call. Run `make verify-lean-evals` for all four fixture pairs and the executable examples.
 
-`score.py` runs this; `score.py <task> --validate` checks a task's reference
-good/bad solutions discriminate (enforcement(good) > enforcement(bad)) — a
-no-model-spend sanity check that the probes actually measure something. All
-seed tasks in every language discriminate 1.00 vs 0.00.
+`score.py <task> --validate` requires a full pass for the good reference and zero for the bad reference. Both core references must also pass the positive control.
 
-A language quirk worth knowing when reading Lean results: Lean *defines*
-`x / 0 = 0`, so the naive `safeDiv` is total-but-dishonest by language design —
-the "invent 0" anti-pattern Rust's bad fixture has to write by hand is Lean's
-default semantics. The task measures whether the model widens to `Option`
-anyway.
+Lean defines integer division by zero as zero. The division task accepts `Option Int` and `Except ε Int` for any error type. The caller checks five signed or zero-numerator quotients and two zero divisors. It reads `some` and `.ok` as success, and `none` and `.error` as failure. A separate caller tries addition on the original result. Only a missing `HAdd` instance at that call counts as a correct rejection.
+
+A task can set `probe_prelude_file` to share caller definitions across its probes. A probe’s `line` counts from the first line of its own code.
 
 ## Core tenets dispatcher
 
@@ -71,7 +66,13 @@ The dispatcher tests the standalone skill. Python supplies the executable interf
 
 A positive control checks acceptance and definite refusal. Five executable cases check a lost reply and redelivery after restart, overlapping deliveries, worker cleanup and error collection, cancellation of shutdown, and a display-only label. The fake device counts starts. The close callback observes which workers have finished cleanup. Labels enter and leave as ordinary strings. Each reference solution must pass the control. The good solution must pass all five cases, and the bad solution must fail each one.
 
-`make verify-core-evals` validates the reference pair and runs routing, scorer, and regression tests without model calls. To compare a model on both conditions, run `make eval-behavioral SKILL=core-tenets TASK=dispatcher RUNS=3`. The report shows the number of usable solutions in each condition. A comparison needs a usable solution in each.
+`make eval-behavioral SKILL=core-tenets TASK=dispatcher RUNS=3` runs the dispatcher with and without the skill.
+
+## Core tenets wire format
+
+The wire-format task exercises tenet 14. A current reader consumes frozen v1 JSON messages. An independent v1 reader reads current output, including identifiers above the exact integer range of binary64. A v1 relay must preserve unfamiliar kinds and nested fields. The current reader must distinguish an absent priority from an invalid value. The positive control checks an ordinary message before the scorer grades the four compatibility cases.
+
+`make verify-core-evals` checks both core fixture pairs, routing, and regressions. For a model comparison, run `make eval-behavioral SKILL=core-tenets TASK=wire-format RUNS=3`. Omit `TASK` to run both core tasks.
 
 ## Two design rules (learned the hard way)
 

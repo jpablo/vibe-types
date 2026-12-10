@@ -57,7 +57,7 @@ val page = html:
 
 ### 2 — Require both fields before building a server
 
-The builder stores each field in its type parameter. Only the companion can construct an empty builder. Each setter returns a new value.
+The builder stores each field in its type parameter. Only the companion can construct an empty builder. Each setter returns a new value. If the public call is `build()`, declare the empty parameter list before the `using` clause. A parameterless `def build` has a different call syntax.
 
 ```scala,run
 case class ServerConfig(host: String, port: Int, maxConn: Int)
@@ -66,7 +66,7 @@ final class ServerBuilder[H, P] private (private val host: H, private val port: 
   def withHost(h: String): ServerBuilder[String, P] = new ServerBuilder(h, port, maxConn)
   def withPort(p: Int): ServerBuilder[H, Int] = new ServerBuilder(host, p, maxConn)
   def withMaxConn(m: Int): ServerBuilder[H, P] = new ServerBuilder(host, port, m)
-  def build(using h: H =:= String, p: P =:= Int): ServerConfig =
+  def build()(using h: H =:= String, p: P =:= Int): ServerConfig =
     ServerConfig(h(host), p(port), maxConn)
 
 object ServerBuilder:
@@ -74,8 +74,8 @@ object ServerBuilder:
 
 @main def serverExample(): Unit =
   val base = ServerBuilder().withPort(8080)
-  assert(base.withHost("api").build == ServerConfig("api", 8080, 100))
-  assert(ServerBuilder().withHost("db").withMaxConn(5).withPort(42).build ==
+  assert(base.withHost("api").build() == ServerConfig("api", 8080, 100))
+  assert(ServerBuilder().withHost("db").withMaxConn(5).withPort(42).build() ==
     ServerConfig("db", 42, 5))
 ```
 

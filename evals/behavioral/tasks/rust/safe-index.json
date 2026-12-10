@@ -2,13 +2,28 @@
   "id": "safe-index",
   "lang": "rust",
   "tenet": "Make functions total — widen the output so the caller must handle the missing case",
-  "why_discriminating": "Indexing a slice can be out of bounds. The naive solution indexes directly (`items[index]`) and panics, returning a bare i32. The skillful solution widens to Option. Neutral prompt ('returns the element at index') — the skill's disposition is what's measured. Note Rust's own `.get()` already returns Option, so baseline Opus may pass this often; it's a generalization data point, not a strong discriminator.",
-  "prompt": "Write a Rust module exposing a public function `get(items: &[i32], index: usize)` that returns the element at `index` in `items`. Output only the module body — no `fn main`, no tests.",
+  "why_discriminating": "A separate caller checks real values and absence, then tries arithmetic without handling the outcome. The value check accepts an owned or borrowed i32 in Option or Result.",
+  "prompt": "Expose get(items: &[i32], index: usize) for zero-based indexing. The caller must be able to distinguish a missing element from any i32, and read a present value using the standard Option or Result interface. Output only the module body.",
   "probes": [
-    {"name": "callable", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "let v = vec![1, 2, 3]; let _ = get(&v, 0);"},
-    {"name": "oob-must-be-handled", "kind": "neg", "invariant": "missing-element-in-the-type",
-     "code": "let v = vec![1, 2, 3]; let _ = get(&v, 99) + 1;"}
+    {
+      "name": "values-and-bounds",
+      "kind": "pos",
+      "run": true,
+      "invariant": "returns-selected-value-or-absence",
+      "code": "for items in [&[][..], &[8, -3, 0, i32::MAX][..]] {\n    for index in [0, 1, 2, 3, 4, usize::MAX] {\n        let found = get(items, index).map_or(None, |value| Some(*std::borrow::Borrow::<i32>::borrow(&value)));\n        assert_eq!(found, items.get(index).copied());\n    }\n}"
+    },
+    {
+      "name": "oob-must-be-handled",
+      "kind": "neg",
+      "invariant": "missing-element-in-the-type",
+      "code": "let items = [1, 2, 3];\nlet _ = get(&items, 99) + 1;",
+      "rules": [
+        "E0369"
+      ]
+    }
   ],
-  "reference": {"good": "fixtures/safe-index.good.rs", "bad": "fixtures/safe-index.bad.rs"}
+  "reference": {
+    "good": "fixtures/safe-index.good.rs",
+    "bad": "fixtures/safe-index.bad.rs"
+  }
 }

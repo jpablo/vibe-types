@@ -36,9 +36,9 @@ verify-rust: ## Verify every Rust doc snippet (slow; first run builds deps): mak
 	@$(VERIFY_DOCS) rust rust-project $(if $(MATCH),--match-errors,)
 	cd projects/rust-project && cargo test --doc --locked
 
-verify-rust-evals: ## Check the four Rust evaluation tasks and division regressions
+verify-rust-evals: ## Check all four Rust fixture pairs, caller diagnostics, and runtime regressions
 	@for task in evals/behavioral/tasks/rust/*.json; do python3 evals/behavioral/score.py "$$task" --validate || exit $$?; done
-	uv run --with pytest pytest -q evals/behavioral/test_rust_division.py
+	uv run --with pytest pytest -q evals/behavioral/test_rust_division.py evals/behavioral/test_rust_probes.py
 
 verify-scala: ## Verify every Scala doc snippet (slow; first run fetches the compiler): make verify-scala [MATCH=1]
 	@$(VERIFY_DOCS) scala3 scala-project $(if $(MATCH),--match-errors,)
@@ -73,9 +73,9 @@ sync-tenets: ## Update the standalone skill, README summary, and language guides
 tenets-check: ## Check all generated copies of the 14 canonical tenets and their links
 	python3 scripts/sync_tenets.py
 
-verify-core-evals: ## Check core routing, dispatcher behavior, and regressions without a model call
-	python3 evals/behavioral/score.py evals/behavioral/tasks/core-tenets/dispatcher.json --validate
-	uv run --with pytest pytest -q evals/triggering/test_routing.py evals/behavioral/test_dispatcher.py
+verify-core-evals: ## Check core routing, dispatcher and wire-format behavior, and regressions
+	@for task in evals/behavioral/tasks/core-tenets/*.json; do python3 evals/behavioral/score.py "$$task" --validate || exit $$?; done
+	uv run --with pytest pytest -q evals/triggering/test_routing.py evals/behavioral/test_dispatcher.py evals/behavioral/test_wire_format.py
 
 # All eval/optimize targets take MODEL=<id> (or set VT_MODEL once for the whole shell).
 # Default = your CLI-configured model. The model only affects L1/L2 (claude -p);

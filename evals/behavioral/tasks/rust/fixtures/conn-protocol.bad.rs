@@ -23,7 +23,5 @@ impl Conn {
         self.state = State::Established;
         self
     }
-    pub fn send(self, _data: &str) -> Conn {
-        self
-    }
+    pub fn send(&mut self, _data: &str) {}
 }

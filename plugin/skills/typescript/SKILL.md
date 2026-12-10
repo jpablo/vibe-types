@@ -2,7 +2,7 @@
 name: typescript
 description: TypeScript compile-time safety techniques — discriminated unions/exhaustive narrowing, structural typing, conditional types (keyof, infer, extends), mapped and utility types (Partial/Required/Readonly/Pick/Omit, DeepPartial), template literal types, branded/nominal types, satisfies/const assertions, strictNullChecks/noUncheckedIndexedAccess, generics. Use when the user writes TypeScript, wants to derive static types from validation schemas (Zod z.infer, io-ts, Valibot, TypeBox) to keep schema and types in sync, mentions mapped/utility types (“make every field readonly and optional”), keyof/infer/generic constraints, template literal types, discriminated unions/narrowing or exhaustiveness checks, or asks about tsc/tsserver errors like TS2322/TS2345/TS2559/TS2367. Also use when porting type-level patterns from Scala, Rust, Python, or Haskell to TypeScript. Do not use for JavaScript runtime code, framework behavior (Node/React), build tooling, performance, or schema parsing/validation runtime concerns.
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # TypeScript — Compile-Time Safety Techniques
@@ -10,6 +10,8 @@ metadata:
 Read paths under `catalog/` and `usecases/` relative to the folder that contains this `SKILL.md`.
 
 The [guide index](README.md) lists every technique and use case. For a complete example, see [parsing a job](usecases/UC19-serialization.md#parse-a-job-retain-its-value-and-format-every-variant) or [canceling and joining two tasks](usecases/UC21-concurrency.md#own-two-tasks-until-both-settle).
+
+For a staged builder, compile the consumer’s full call chain and read the returned fields. Check both the type of an [optional field and whether the key is present](usecases/UC09-builder-config.md#build-a-value-with-an-optional-method).
 
 ## Core tenets
 

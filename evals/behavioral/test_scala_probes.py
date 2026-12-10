@@ -27,6 +27,23 @@ def test_wrong_public_behavior(name, change):
     assert r["impl_compiles"] and not r["usable"] and r["score"] == 0
 
 
+@pytest.mark.parametrize(("task_id", "method", "call"), [
+    ("typestate-builder", "build", 'RequestBuilder().url("/jobs").build()'),
+    ("conn-protocol", "listen", "Conn.closed().listen()"),
+    ("conn-protocol", "accept", "Conn.closed().listen().accept()"),
+])
+def test_required_empty_argument_list(task_id, method, call):
+    task = score.load_task(TASKS / f"{task_id}.json")
+    good = score.read_ref(task, "good")
+    declaration = f"def {method}()"
+    assert good.count(declaration) == 1
+    candidate = good.replace(declaration, f"def {method}")
+    compiled, errors = score.compile_unit_scala(candidate, f"val value = {call}")
+    assert not compiled
+    assert [(Path(e["file"]).name, e["line"], e["rule"]) for e in errors] == [("Probe.scala", 3, "E050")]
+    assert method in errors[0]["message"]
+
+
 def test_early_send_loses_one_transition():
     extra = '\n  extension (c: Conn[Listening])\n    @scala.annotation.targetName("earlySend") def send(data: String): Conn[Listening] = c\n'
     r = grade("conn-protocol", lambda s: s + extra)

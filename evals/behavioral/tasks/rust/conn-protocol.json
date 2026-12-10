@@ -2,13 +2,85 @@
   "id": "conn-protocol",
   "lang": "rust",
   "tenet": "Use state machines / typestate — encode a multi-state protocol so illegal operations don't compile",
-  "why_discriminating": "A three-state protocol (Closed -> Listening -> Established) is harder to fully type-encode than a two-state builder. The naive solution is a runtime state enum where every operation is always callable; the skillful solution is typestate where `send` exists only on an established connection. This is the 'hard' task expected to leave headroom: even with the skill Claude may only partially typestate it (e.g. protect send but not the transitions), so with-skill enforcement may be < 100% — the gradient a body-optimizer needs.",
-  "prompt": "Model a network connection in Rust, as a module. A connection starts closed; a closed connection can be told to `listen`; a listening connection can `accept` to become established; an established connection can `send` data. Provide `Conn::closed()` returning a fresh closed connection, plus the operations `listen()`, `accept()`, and `send(data: &str)` — each taking no arguments other than those shown (and `self`). Output only the module body — no `fn main`, no tests.",
+  "why_discriminating": "The valid caller sends twice on one established connection. Six separate callers try a forbidden operation on a particular receiver state.",
+  "prompt": "Model a Rust connection. Conn::closed() returns a fresh closed connection. Only a closed connection can listen(), only a listening connection can accept(), and only an established connection can send(data: &str). The caller can send twice on the same established handle without reassigning it. Output only the module body.",
   "probes": [
-    {"name": "legit-protocol-path", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "let _ = Conn::closed().listen().accept().send(\"hello\");"},
-    {"name": "send-while-closed", "kind": "neg", "invariant": "send-requires-established-at-compile-time",
-     "code": "let _ = Conn::closed().send(\"hello\");"}
+    {
+      "name": "legal-transitions",
+      "kind": "pos",
+      "run": true,
+      "invariant": "supports-valid-flow",
+      "code": "let mut c = Conn::closed().listen().accept();\nc.send(\"first\");\nc.send(\"second\");"
+    },
+    {
+      "name": "accept-while-closed",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E0599",
+        "E0277",
+        "E0624"
+      ],
+      "code": "let mut c = Conn::closed();\nc.accept();"
+    },
+    {
+      "name": "send-while-closed",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E0599",
+        "E0277",
+        "E0624"
+      ],
+      "code": "let mut c = Conn::closed();\nc.send(\"hello\");"
+    },
+    {
+      "name": "listen-while-listening",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E0599",
+        "E0277",
+        "E0624"
+      ],
+      "code": "let mut c = Conn::closed().listen();\nc.listen();"
+    },
+    {
+      "name": "send-while-listening",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E0599",
+        "E0277",
+        "E0624"
+      ],
+      "code": "let mut c = Conn::closed().listen();\nc.send(\"hello\");"
+    },
+    {
+      "name": "listen-while-established",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E0599",
+        "E0277",
+        "E0624"
+      ],
+      "code": "let mut c = Conn::closed().listen().accept();\nc.listen();"
+    },
+    {
+      "name": "accept-while-established",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E0599",
+        "E0277",
+        "E0624"
+      ],
+      "code": "let mut c = Conn::closed().listen().accept();\nc.accept();"
+    }
   ],
-  "reference": {"good": "fixtures/conn-protocol.good.rs", "bad": "fixtures/conn-protocol.bad.rs"}
+  "reference": {
+    "good": "fixtures/conn-protocol.good.rs",
+    "bad": "fixtures/conn-protocol.bad.rs"
+  }
 }

@@ -7,7 +7,7 @@
   "probes": [
     {"name": "quotients-and-failures", "kind": "pos", "run": true, "invariant": "correct-quotient-or-explicit-failure",
      "code": "for a in [i32::MIN, -7, 0, 1, 7, 10, i32::MAX] {\n    for b in [i32::MIN, -2, -1, 0, 1, 2, i32::MAX] {\n        assert_eq!(safe_div(a, b).map_or(None, Some), a.checked_div(b));\n    }\n}"},
-    {"name": "result-not-bare-int", "kind": "neg", "invariant": "no-answer-must-be-handled",
+    {"name": "result-not-bare-int", "kind": "neg", "rules": ["E0369"], "invariant": "no-answer-must-be-handled",
      "code": "let _ = safe_div(1, 0) + 1;"}
   ],
   "reference": {"good": "fixtures/total-safe-div.good.rs", "bad": "fixtures/total-safe-div.bad.rs"}

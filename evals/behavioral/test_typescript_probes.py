@@ -36,6 +36,19 @@ def test_void_is_not_optional_number(name, decl):
     assert result["impl_compiles"] and result["score"] == result["invariant_enforcement"] == 0
 
 
+def test_configured_method_is_readable_without_a_guard():
+    task = score.load_task(TASKS / "typestate-builder.json")
+    good = score.read_ref(task, "good")
+    union = good.replace("interface Request {\n  url: string;\n  method?: string;\n}",
+                         "type Request = { url: string } | { url: string; method: string };")
+    assert union != good and score.compile_unit_ts(union, "")[0]
+    caller = task["probes"][0]["code"]
+    line = next(i for i, code in enumerate(caller.splitlines(), 2) if "= custom.method;" in code)
+    ok, errors = score.compile_unit_ts(union, caller)
+    assert not ok
+    assert [(Path(e["file"]).name, e["line"], e["rule"]) for e in errors] == [("probe.ts", line, "TS2339")]
+
+
 def test_early_send_costs_one_transition():
     def add_send(s):
         return s.replace("export interface ListeningConn {",
