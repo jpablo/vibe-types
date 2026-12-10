@@ -1,33 +1,8 @@
 # Layer 1 — Triggering eval
 
-Measures whether the **right language skill fires** for a realistic user query,
-with all five `vibe-types` language skills competing in the same menu. This is
-the cheapest, fastest layer of the eval suite (see [`../README.md`](../README.md)
-for the three-layer plan and how this feeds GEPA optimization).
+The routing evaluation measures which of the six portable skills Claude selects first. The menu contains the five language guides and `core-tenets`. Queries can also expect `none` when the task needs none of these skills.
 
-A skill is useless if it never loads. Triggering is decided entirely by the
-`name` + `description` in a skill's frontmatter — the rest of the skill is only
-read *after* it fires. So this layer scores descriptions, and it is the surface
-the optimizer rewrites first.
-
-## What it measures
-
-Every query is labelled with the language skill that *should* fire, or `none`
-for a near-miss that should fire nothing. Because all five skills compete at
-once, the result is a **confusion matrix** over
-`{rust, python, scala3, lean, typescript, none}`:
-
-- **Overall accuracy** — fired skill == expected, across all queries.
-- **Cross-language confusion** — a language query fires the *wrong* language
-  (e.g. a Scala query firing `rust`). The diagonal is good; off-diagonal between
-  two languages is the interesting failure.
-- **Under-trigger rate** — a language query fires *nothing* (the model just
-  answered). This is real and common; see "Caveats".
-- **Over-trigger rate** — a `none` near-miss fires a skill it shouldn't.
-- **Per-skill precision / recall / F1.**
-
-Each query runs `--runs-per-query` times (triggering is stochastic); the modal
-outcome is the verdict and the per-run spread is recorded in `report.json`.
+The report gives the expected and observed labels, the count for each result, and a confusion matrix. Repeated trials show how often the choice varies. The most frequent result is the verdict for each query.
 
 ## Running it
 
@@ -37,7 +12,10 @@ From the repo root:
 # Quick smoke (a few queries, 1 run) — sanity check the pipeline:
 python3 evals/triggering/run_triggering.py --only rust,none --limit 4 --runs-per-query 1 --verbose
 
-# Full baseline sweep of the installed skills (three runs per query):
+# The first six queries cover four core design cases, a Rust task, and an unrelated request.
+python3 evals/triggering/run_triggering.py --mode candidate --isolate --limit 6 --runs-per-query 3
+
+# Full sweep of the installed skills (three runs per query):
 make eval-triggering
 # or directly, pinning the model to the one you actually run:
 python3 evals/triggering/run_triggering.py --runs-per-query 3 --model claude-opus-4-8 --verbose
@@ -51,7 +29,7 @@ Outputs land in `evals/triggering/reports/<timestamp>/` as `report.md`
 
 | flag | purpose |
 |---|---|
-| `--mode installed` | (default) test the **real** installed `vibe-types:<lang>` skills |
+| `--mode installed` | (default) test the **real** installed `vibe-types:<skill>` skills |
 | `--mode candidate` | inject temp skills carrying candidate descriptions (optimizer) |
 | `--descriptions f.json` | `{skill: "candidate description"}` to score in candidate mode |
 | `--model <id>` | model for `claude -p`; use the one you actually run for fidelity |
@@ -62,50 +40,15 @@ Outputs land in `evals/triggering/reports/<timestamp>/` as `report.md`
 
 ## How it works
 
-`run_triggering.py` shells out to `claude -p <query> --output-format stream-json`
-and watches the event stream. The first `Skill`/`Read` tool-use whose input
-names a tracked skill is the one that "fired"; we read that *intent* from the
-streamed `tool_use` block (which appears before the tool executes) and kill the
-process, so no real work runs. This generalises skill-creator's single-skill
-trigger eval to N competing skills.
+Installed mode reads the enabled marketplace plugin path from `claude plugin list --json`. A `Skill` call must use the exact marketplace name. A `Read` must resolve to the installed entry file. An installed plugin that lacks a requested skill produces an error. Use candidate mode to evaluate a newer checkout.
 
-Several non-obvious facts were established empirically while building this (worth
-knowing before you change the harness):
+Candidate mode creates uniquely named project skills from the checkout descriptions. With `--isolate`, Claude loads project settings, disables the installed marketplace plugin, and skips personal memory. This leaves the six candidates competing in the same project.
 
-- **Inject skills, not commands.** A slash-*command* placed in `.claude/commands/`
-  is not auto-invoked by the model; a real skill under `.claude/skills/` is. So
-  candidate descriptions are injected as skills.
-- **Auth is bound to the default `~/.claude` config.** A fresh `CLAUDE_CONFIG_DIR`
-  fails with "Not logged in" (the login token isn't portable), so the harness
-  runs under the default config. Consequence: the live menu also contains the
-  user's *other* global skills, and in `candidate` mode the **real** vibe-types
-  plugin shares the menu with the injected candidates. For a fully clean
-  candidate run, temporarily disable the installed `vibe-types` plugin.
-- **Parse partial messages carefully.** With `--include-partial-messages`,
-  `assistant` events stream incrementally (a text-only partial usually arrives
-  first). Concluding "none" from a partial assistant event aborts before the
-  skill fires — the detector only treats `result`/`message_stop` as terminal.
-- Set `VT_DEBUG_RAW=<dir>` to dump each run's raw stream for debugging.
+The detector reads the complete tool arguments before matching. It also accepts a successful text-only response as `none`. A process error, timeout, incomplete stream, or empty query selection ends the evaluation with an error. Set `VT_DEBUG_RAW` to an existing directory to save the raw streams.
 
-## The query set (`queries.json`)
+## Query set
 
-```json
-{
-  "skills": ["rust", "python", "scala3", "lean", "typescript"],
-  "queries": [
-    {"id": "rs-01", "expected": "rust", "query": "..."},
-    {"id": "neg-01", "expected": "none", "note": "why it's a near-miss", "query": "..."}
-  ]
-}
-```
-
-`expected` ∈ the five skills ∪ `none`. Good queries are concrete and realistic
-(file paths, casual phrasing, occasional typos) and lean on *implicit* language
-signals (`cannot borrow`, `mypy`, `given`, `lake build`, `tsc`) rather than
-naming the language. The `none` near-misses are the valuable negatives — they
-share vocabulary with type-safety work but need something else (CI, profiling, a
-mechanical rename, SQL). Every language positive doubles as a negative for the
-other four, so cross-language confusion needs no separate entries.
+Each entry in `queries.json` has a unique ID, a prompt, and one expected label. A language implementation prompt needs a target-language cue. A design question can apply across languages even when it names the producer and consumer languages. The core cases also include a Rust implementation control and an unrelated editing request. Run `make verify-core-evals` for the detector regression tests and dispatcher fixtures.
 
 ## Optimizing a description with GEPA (`optimize.py`)
 

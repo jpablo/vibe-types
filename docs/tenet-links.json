@@ -1,0 +1,61 @@
+{
+  "scala3": {
+    "2": ["usecases/UC01-invalid-states.md", "catalog/T03-newtypes-opaque.md"],
+    "3": ["catalog/T26-refinement-types.md", "catalog/T58-witness-evidence.md"],
+    "4": ["usecases/UC11-effect-tracking.md"],
+    "6": ["usecases/UC03-exhaustiveness.md", "catalog/T34-never-bottom.md"],
+    "7": ["catalog/T32-immutability-markers.md"],
+    "9": ["usecases/UC13-state-machines.md"],
+    "10": ["catalog/T12-effect-tracking.md"],
+    "11": ["usecases/UC08-error-handling.md"],
+    "12": ["usecases/UC21-concurrency.md"],
+    "14": ["usecases/UC19-serialization.md"]
+  },
+  "rust": {
+    "2": ["usecases/UC01-invalid-states.md", "catalog/T03-newtypes-opaque.md"],
+    "3": ["catalog/T26-refinement-types.md", "catalog/T58-witness-evidence.md"],
+    "4": ["usecases/UC11-effect-tracking.md"],
+    "6": ["usecases/UC03-exhaustiveness.md", "catalog/T34-never-bottom.md"],
+    "7": ["catalog/T32-immutability-markers.md"],
+    "8": ["catalog/T10-ownership-moves.md", "catalog/T11-borrowing-mutability.md"],
+    "9": ["usecases/UC13-state-machines.md"],
+    "10": ["catalog/T12-effect-tracking.md"],
+    "11": ["usecases/UC08-error-handling.md"],
+    "12": ["usecases/UC20-ownership-apis.md"],
+    "14": ["usecases/UC19-serialization.md"]
+  },
+  "python": {
+    "2": ["usecases/UC01-invalid-states.md", "catalog/T03-newtypes-opaque.md"],
+    "3": ["catalog/T26-refinement-types.md", "catalog/T14-type-narrowing.md"],
+    "4": ["usecases/UC11-effect-tracking.md"],
+    "6": ["usecases/UC03-exhaustiveness.md", "catalog/T34-never-bottom.md"],
+    "7": ["catalog/T32-immutability-markers.md"],
+    "9": ["usecases/UC13-state-machines.md"],
+    "10": ["catalog/T12-effect-tracking.md"],
+    "11": ["usecases/UC08-error-handling.md"],
+    "12": ["usecases/UC21-concurrency.md"]
+  },
+  "lean": {
+    "2": ["usecases/UC01-invalid-states.md", "catalog/T03-newtypes-opaque.md"],
+    "3": ["catalog/T26-refinement-types.md", "catalog/T58-witness-evidence.md"],
+    "4": ["usecases/UC11-effect-tracking.md"],
+    "6": ["catalog/T51-totality.md", "catalog/T28-termination.md", "catalog/T34-never-bottom.md"],
+    "7": ["catalog/T32-immutability-markers.md"],
+    "9": ["usecases/UC13-state-machines.md"],
+    "10": ["catalog/T12-effect-tracking.md"],
+    "11": ["usecases/UC08-error-handling.md"],
+    "12": ["usecases/UC11-effect-tracking.md"],
+    "13": ["usecases/UC08-error-handling.md"],
+    "14": ["usecases/UC19-serialization.md"]
+  },
+  "typescript": {
+    "2": ["usecases/UC01-invalid-states.md"],
+    "3": ["usecases/UC19-serialization.md"],
+    "6": ["usecases/UC03-exhaustiveness.md"],
+    "7": ["usecases/UC06-immutability.md"],
+    "9": ["usecases/UC13-state-machines.md"],
+    "11": ["usecases/UC08-error-handling.md"],
+    "12": ["usecases/UC21-concurrency.md"],
+    "14": ["usecases/UC19-serialization.md"]
+  }
+}

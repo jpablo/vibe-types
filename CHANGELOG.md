@@ -6,6 +6,14 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-09 — Core tenets and skill evaluations (1.10.0)
+
+- Added the first version number, `0.1.0`, to the standalone skill. Tenet 11 explains when a caller can retry a write after a lost reply. Tenet 12 requires the owner to wait for task cleanup before releasing shared resources. [Core tenets audit](core-tenets-skill-audit.md)
+- The standalone skill, README, and five language guides now use one source for all 14 rules. Run `make sync-tenets` to update them and `make tenets-check` to check the copies and their links.
+- Added six skill selection cases and a dispatcher evaluation for lost replies, overlapping deliveries, cleanup, and display labels. The release check also installs the standalone skill on its own and checks that Codex and OpenCode can find it.
+
+---
+
 ## 2026-12-09 — Scala 3 skill and verifier (1.8.0)
 
 - Updated the portable Scala 3 skill to `0.3.0`. The index links to all 47 techniques and 20 use cases. [Scala 3 audit](scala3-skill-audit.md)

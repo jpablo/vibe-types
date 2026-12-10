@@ -1,11 +1,8 @@
-# Layer 2 — Behavioral uplift (all five languages)
+# Layer 2 — Behavior with and without a skill
 
-Asks the question the other layers can't: **once the skill is loaded, does it
-make Claude's code more type-safe than a no-skill baseline?** The reward is the
-**compiler as oracle** — deterministic, and impossible to talk into a wrong
-answer, which is exactly what an LLM judge can't promise.
+The runner gives a model the same task with and without the selected skill. The scorer checks compiler diagnostics and runs behavior probes on each implementation.
 
-## How a task is scored (the compiler-oracle)
+## How a task is scored
 
 Each task fixes a small **public API** (type/function names + signatures) but
 leaves the *representation* to the model. We then compile the model's solution
@@ -68,6 +65,14 @@ the "invent 0" anti-pattern Rust's bad fixture has to write by hand is Lean's
 default semantics. The task measures whether the model widens to `Option`
 anyway.
 
+## Core tenets dispatcher
+
+The dispatcher tests the standalone skill. Python supplies the executable interface. The skill selection and implementation language are separate task fields. Both conditions receive the same public API and device contract. Only the skill condition receives `core-tenets`. The Claude runner uses a temporary project, enables only project settings, disables the installed plugin, and skips personal memory. The OpenAI-compatible runner adds the selected skill body only to the skill condition.
+
+A positive control checks acceptance and definite refusal. Five executable cases check a lost reply and redelivery after restart, overlapping deliveries, worker cleanup and error collection, cancellation of shutdown, and a display-only label. The fake device counts starts. The close callback observes which workers have finished cleanup. Labels enter and leave as ordinary strings. Each reference solution must pass the control. The good solution must pass all five cases, and the bad solution must fail each one.
+
+`make verify-core-evals` validates the reference pair and runs routing, scorer, and regression tests without model calls. To compare a model on both conditions, run `make eval-behavioral SKILL=core-tenets TASK=dispatcher RUNS=3`. The report shows the number of usable solutions in each condition. A comparison needs a usable solution in each.
+
 ## Two design rules (learned the hard way)
 
 1. **Invariants must live on the public surface**, or probes become
@@ -84,19 +89,13 @@ anyway.
 
 ## The eval (with-skill vs baseline)
 
-`run_behavioral.py` runs each task through `claude -p` twice: **with** the
-task's language skill injected (`.claude/skills/`, installed plugin isolated
-out) and told to apply it, and **without** any skill (baseline). Each rollout
-writes `solution.rs` / `solution.ts`; we score it and report the
-invariant-enforcement **delta**. This isolates *content* effect — L1 already
-measures whether the skill triggers, so here we force it in and ask whether its
-guidance changes the code.
+`run_behavioral.py` evaluates each task with its selected skill and with a baseline in a separate temporary project. It scores the public behavior of each captured solution and reports the difference where both conditions have usable solutions.
 
 ```bash
 python3 evals/behavioral/score.py tasks/rust/typestate-builder.json --validate   # no spend
 python3 evals/behavioral/score.py tasks/lean/typestate-builder.json --validate
 make eval-behavioral RUNS=3                       # all langs (your configured model)
-make eval-behavioral SKILL=typescript RUNS=3      # one language (rust|typescript|python|scala3|lean)
+make eval-behavioral SKILL=typescript RUNS=3      # one language skill
 make eval-behavioral TASK=typestate-builder SKILL=rust RUNS=1
 ```
 
@@ -110,7 +109,7 @@ model**, including smaller ones served by vLLM:
   catalog/usecases on demand (full progressive disclosure).
 - **`openai`** — one chat completion against any OpenAI-compatible endpoint (vLLM,
   OpenAI, etc.) via LiteLLM. There's no agentic skill-loading, so the WITH
-  condition **inlines the task language's `SKILL.md` body** into the system
+  condition **inlines the selected skill’s `SKILL.md` body** into the system
   prompt — the closest faithful equivalent (the model can't open the catalog
   files).
 
@@ -159,7 +158,8 @@ relevant `usecases/` / `catalog/` entries), not just the description.
 behavioral/
 ├── score.py            # compiler-oracle scorer, all five languages (+ --validate self-test)
 ├── run_behavioral.py   # with-skill vs baseline rollouts
-└── tasks/{rust,typescript,python,scala3,lean}/
-    ├── <task>.json     # prompt (neutral) + positive/negative probes + reference pointers
+└── tasks/{core-tenets,rust,typescript,python,scala3,lean}/
+    ├── <task>.json     # prompt, probes, and reference paths
+    ├── probes/         # longer executable probes for tasks that need them
     └── fixtures/       # reference good/bad solutions (docs + scorer self-test)
 ```

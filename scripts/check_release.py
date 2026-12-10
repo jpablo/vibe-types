@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
 
-from skills_ref import validate
+from sync_tenets import rendered
 
 REPO = Path(__file__).resolve().parents[1]
 LANGUAGES = ("scala3", "rust", "lean", "typescript", "python")
@@ -42,7 +42,9 @@ def run(args: list[str], cwd: Path, env: dict[str, str], *, input_text: str = ""
     return output
 
 
-def check_install(project: Path, env: dict[str, str]) -> Path:
+def check_install(project: Path, env: dict[str, str], names=SKILLS) -> Path:
+    from skills_ref import validate
+
     run(["git", "init", "--quiet"], project, env)
     run(
         [
@@ -55,7 +57,7 @@ def check_install(project: Path, env: dict[str, str]) -> Path:
             "codex",
             "opencode",
             "--skill",
-            *SKILLS,
+            *names,
             "--copy",
             "-y",
         ],
@@ -63,10 +65,10 @@ def check_install(project: Path, env: dict[str, str]) -> Path:
         env,
     )
     installed = project / ".agents/skills"
-    if {p.name for p in installed.iterdir()} != set(SKILLS):
+    if {p.name for p in installed.iterdir()} != set(names):
         raise ValueError(f"Unexpected selection in {installed}")
 
-    for name in SKILLS:
+    for name in names:
         folder = installed / name
         source = REPO / "plugin/skills" / name
         errors = validate(folder)
@@ -80,14 +82,17 @@ def check_install(project: Path, env: dict[str, str]) -> Path:
             raise ValueError(f"{name}: the portable entry depends on a Claude plugin path")
         if name in LANGUAGES:
             check_guide_resources(folder, source, body)
-            check_navigation(folder, source)
+        elif body != rendered(REPO)[source / "SKILL.md"]:
+            raise ValueError("The installed short skill differs from the canonical summary")
+        check_navigation(folder, source)
         print(f"  ok    {name}")
     return installed
 
 
 def check_navigation(folder: Path, source: Path) -> None:
     """Check the links and displayed IDs in the installed guide."""
-    pages = [Path("SKILL.md"), Path("README.md")]
+    standalone = folder.name == "core-tenets"
+    pages = [Path("SKILL.md")] if standalone else [Path("SKILL.md"), Path("README.md")]
     for section in ("catalog", "usecases"):
         pages.extend(path.relative_to(source) for path in (source / section).glob("*.md"))
     links: dict[Path, set[Path]] = {}
@@ -101,12 +106,12 @@ def check_navigation(folder: Path, source: Path) -> None:
         for match in re.finditer(r"(`?)\[([^\]\n]+)\]\(([^)\s]+)\)(`?)", contents):
             quoted, label, target, end_quote = match.groups()
             path, _, anchor = target.partition("#")
-            if "://" in path or (path and not path.endswith(local_suffixes)):
+            if "://" in path or (not standalone and path and not path.endswith(local_suffixes)):
                 continue
             dest = (folder / page.parent / path if path else folder / page).resolve()
             if not dest.is_relative_to(folder) or not dest.is_file():
                 raise ValueError(f"{page}: missing local resource {target}")
-            if folder.name in {"scala3", "lean"} and anchor:
+            if (standalone or folder.name in {"scala3", "lean"}) and anchor:
                 headings = re.findall(r"^#{1,6} (.+)$", dest.read_text(), re.M)
                 ids = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
                 if anchor not in ids:
@@ -130,6 +135,8 @@ def check_navigation(folder: Path, source: Path) -> None:
             if label_id and file_id and label_id.groups() != file_id.groups():
                 raise ValueError(f"{page}: label {label!r} points to {target}")
 
+    if standalone:
+        return
     techniques = {p for p in pages if re.match(r"T\d+-", p.name)}
     cases = {p for p in pages if re.match(r"UC\d+-", p.name)}
     if folder.name in {"python", "typescript", "scala3", "lean"}:
@@ -160,8 +167,9 @@ def check_navigation(folder: Path, source: Path) -> None:
 
 
 def check_guide_resources(folder: Path, source: Path, body: str) -> None:
-    # Each catalog and use-case entry gives the path to its document in a code span.
+    # Older index entries use code spans. Newer entries link directly to the resource.
     refs = {Path(ref) for ref in re.findall(r"`([^`\n]+\.md)`", body)}
+    refs.update(Path(path) for path in re.findall(r"\]\(((?:catalog|usecases)/[^)#\s]+\.md)(?:#[^)]*)?\)", body))
     sections = set()
     for ref in sorted(refs):
         document = (folder / ref).resolve()
@@ -224,13 +232,13 @@ async def codex_paths(project: Path) -> set[tuple[str, Path]]:
             await proc.wait()
 
 
-def check_discovery(client: str, paths: set[tuple[str, Path]], installed: Path) -> None:
-    for name in SKILLS:
+def check_discovery(client: str, paths: set[tuple[str, Path]], installed: Path, names=SKILLS) -> None:
+    for name in names:
         expected = installed / name / "SKILL.md"
         if (name, expected) not in paths:
             found = sorted(str(path) for label, path in paths if label == name)
             raise ValueError(f"{client}: expected {expected}, found {found}")
-    print(f"  ok    {client} lists all six project skills at their installed paths")
+    print(f"  ok    {client} lists the requested project skills at their installed paths ({len(names)} checked)")
 
 
 def check_claude(project: Path, env: dict[str, str]) -> None:
@@ -308,12 +316,14 @@ def main() -> None:
         }
         for kind in ("config", "cache", "data", "state"):
             env[f"XDG_{kind.upper()}_HOME"] = str(work / kind)
-        installed = check_install(project, env)
-        check_discovery("Codex", asyncio.run(codex_paths(project)), installed)
-        listing = json.loads(run(["opencode", "--pure", "debug", "skill"], project, env))
-        check_discovery(
-            "OpenCode", {(s["name"], Path(s["location"]).resolve()) for s in listing}, installed
-        )
+        core_project = work / "core-only"
+        core_project.mkdir()
+        for target, names in ((project, SKILLS), (core_project, ("core-tenets",))):
+            installed = check_install(target, env, names)
+            check_discovery("Codex", asyncio.run(codex_paths(target)), installed, names)
+            listing = json.loads(run(["opencode", "--pure", "debug", "skill"], target, env))
+            paths = {(s["name"], Path(s["location"]).resolve()) for s in listing}
+            check_discovery("OpenCode", paths, installed, names)
         check_claude(project, env)
 
 

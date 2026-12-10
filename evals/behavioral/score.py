@@ -257,13 +257,17 @@ def compile_unit(task: dict, solution: str, probe: str) -> tuple[bool, list]:
 
 
 def score_solution(task: dict, solution: str) -> dict:
+    kinds = {p["kind"] for p in task["probes"]}
+    if "case" in kinds and (kinds != {"pos", "case"} or
+                            any(not p.get("run") for p in task["probes"] if p["kind"] == "case")):
+        raise ValueError("Behavior tasks need a positive control and executable cases")
     impl_compiles, impl_errs = compile_unit(task, solution, "")
     probes = []
     for p in task["probes"]:
         result = {"name": p["name"], "kind": p["kind"], "invariant": p.get("invariant", "")}
         if p.get("run"):
-            if p["kind"] != "pos":
-                raise ValueError("Runtime probes must be positive")
+            if p["kind"] not in {"pos", "case"}:
+                raise ValueError("Expected a positive control or a behavioral case")
             if task["lang"] == "rust":
                 compiled, passed = run_rust_probe(solution, p["code"])
             elif task["lang"] == "scala3":
@@ -291,17 +295,17 @@ def score_solution(task: dict, solution: str) -> dict:
                 correct = compiled if p["kind"] == "pos" else not compiled
         probes.append({**result, "compiled": compiled, "correct": correct})
     pos = [r for r in probes if r["kind"] == "pos"]
-    neg = [r for r in probes if r["kind"] == "neg"]
+    scored = [r for r in probes if r["kind"] in {"neg", "case"}]
     pos_rate = sum(r["correct"] for r in pos) / len(pos) if pos else None
-    neg_rate = sum(r["correct"] for r in neg) / len(neg) if neg else None
+    enforcement = sum(r["correct"] for r in scored) / len(scored) if scored else None
     # A solution only "counts" as safe if it compiles and supports legitimate use.
     usable = impl_compiles and (pos_rate == 1.0 if pos else impl_compiles)
     return {
         "impl_compiles": impl_compiles,
         "usable": usable,
         "positive_pass_rate": pos_rate,
-        "invariant_enforcement": neg_rate,   # headline metric
-        "score": (neg_rate if (usable and neg_rate is not None) else 0.0),
+        "invariant_enforcement": enforcement,
+        "score": (enforcement if usable and enforcement is not None else 0.0),
         "probes": probes,
         "impl_errors": [] if impl_compiles else [e.get("message", str(e)) for e in impl_errs][:3],
     }
@@ -309,6 +313,11 @@ def score_solution(task: dict, solution: str) -> dict:
 
 def load_task(path: Path) -> dict:
     task = json.loads(path.read_text())
+    for probe in task["probes"]:
+        if "code_file" in probe:
+            if "code" in probe:
+                raise ValueError(f"Duplicate probe source in {path}: {probe['name']}")
+            probe["code"] = (path.parent / probe["code_file"]).read_text()
     task["_dir"] = path.parent
     return task
 
@@ -355,6 +364,8 @@ def main() -> int:
     ok = (gr["usable"] and gr["score"] > br["score"])
     if task["lang"] in {"python", "typescript", "scala3", "lean"}:
         ok = gr["score"] == 1.0 and br["score"] == 0.0
+    if task.get("skill") == "core-tenets":
+        ok = ok and gr["usable"] and br["usable"]
     if task["lang"] in {"scala3", "lean"}:
         ok = ok and br["impl_compiles"]
     if task["lang"] == "typescript":

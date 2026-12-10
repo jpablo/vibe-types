@@ -1,8 +1,15 @@
 {
-  "skills": ["rust", "python", "scala3", "lean", "typescript"],
-  "_comment": "expected ∈ skills ∪ {none}. Every language positive doubles as a negative for the other four (cross-language confusion is measured by the matrix). 'none' queries are near-misses: they share vocabulary with type-safety work but should fire no vibe-types skill. Keep these realistic — concrete detail, casual phrasing, occasional typos — and prefer implicit language signals over naming the language.",
+  "skills": ["core-tenets", "rust", "python", "scala3", "lean", "typescript"],
+  "_comment": "Each query expects one of the six skills or none. Use a target-language cue for implementation tasks and keep unrelated near misses in the menu.",
 
   "queries": [
+    {"id": "core-design", "expected": "core-tenets", "query": "We have not picked a language for our job dispatcher. Can you review which invariants to enforce at the boundary and which values can stay plain?"},
+    {"id": "core-wire", "expected": "core-tenets", "query": "A Rust writer and a TypeScript reader share a job message. Review the contract for old and new clients and what must survive a round trip."},
+    {"id": "core-unsupported", "expected": "core-tenets", "query": "We use Lua for a small scheduler. How should we model a lost reply and decide when a worker can release a shared connection?"},
+    {"id": "core-explicit", "expected": "core-tenets", "query": "The service is written in Python. Give me just the core type-safety tenets for a design review, without an implementation."},
+    {"id": "core-target-rust", "expected": "rust", "query": "Implement this dispatcher transition in Rust. How do I use a consuming method on a typestate handle so the previous handle cannot be reused?"},
+    {"id": "core-unrelated", "expected": "none", "query": "Please alphabetize the section titles in our dispatcher design memo and preserve the text of each section."},
+
     {"id": "rs-01", "expected": "rust", "query": "im getting `cannot borrow `config` as mutable more than once at a time` in my actix handler. how do i restructure this so it compiles"},
     {"id": "rs-02", "expected": "rust", "query": "I have an Order struct with a status: String and a pile of Option<> fields for each state (shipped_at, cancelled_at, refunded_at). feels wrong — how do i model this so invalid combos just don't compile"},
     {"id": "rs-03", "expected": "rust", "query": "whats the cleanest way to make a UserId and a ProductId that can't be passed in for each other but are both just u64 underneath"},
@@ -10,7 +17,7 @@
     {"id": "rs-05", "expected": "rust", "query": "right now i have a catch-all `_ => {}` in my match over this enum. how do i make it so adding a new variant later forces me to handle it everywhere instead of silently falling through"},
     {"id": "rs-06", "expected": "rust", "query": "is PhantomData the right way to tag my Meters vs Feet wrapper types at the type level so i can't add them together"},
     {"id": "rs-07", "expected": "rust", "query": "i need Send + Sync on my shared cache so the compiler stops me if i accidentally stick an Rc<RefCell<>> in there. how do i set that up with Arc"},
-    {"id": "rs-08", "expected": "rust", "query": "my parser returns a bare bool for 'is this a valid token' and then i re-check downstream. how do i carry the proof in a type instead of validating twice"},
+    {"id": "rs-08", "expected": "rust", "query": "my Rust parser returns a bare bool for 'is this a valid token' and then i re-check downstream. how do i carry the proof in a type instead of validating twice"},
 
     {"id": "py-01", "expected": "python", "query": "mypy keeps flagging that my get_user() returns Optional[User] but the caller treats it as User. how do i narrow it properly instead of asserting not None everywhere"},
     {"id": "py-02", "expected": "python", "query": "i've got a big settings dict and i want the keys and value types checked statically instead of KeyError-ing at runtime. is TypedDict the move here"},
@@ -33,11 +40,11 @@
     {"id": "sc-08", "expected": "scala3", "query": "want to auto-derive a JsonCodec for my case class with `derives` instead of writing it by hand"},
 
     {"id": "ln-01", "expected": "lean", "query": "my lake build fails with `unsolved goals` in a theorem about list append associativity. how do i actually close this proof"},
-    {"id": "ln-02", "expected": "lean", "query": "how do i define a vector type indexed by its length so that calling head on an empty one is a type error rather than a runtime check"},
+    {"id": "ln-02", "expected": "lean", "query": "in Lean how do i define a vector type indexed by its length so that calling head on an empty one is a type error rather than a runtime check"},
     {"id": "ln-03", "expected": "lean", "query": "i have a structure with an invariant expressed as a Prop field. how do i construct a value of it — do i need to supply a proof term"},
     {"id": "ln-04", "expected": "lean", "query": "the termination checker rejects my recursion over a tree. how do i give it a termination_by / decreasing_by so it accepts it"},
     {"id": "ln-05", "expected": "lean", "query": "when should i reach for simp vs omega vs decide to discharge a goal like this one about nat inequalities"},
-    {"id": "ln-06", "expected": "lean", "query": "i want to prove that my insert function keeps the list sorted, with the invariant encoded in the type so the compiler checks it"},
+    {"id": "ln-06", "expected": "lean", "query": "in Lean 4 i want to prove that my insert function keeps the list sorted, with the invariant encoded in the type so the compiler checks it"},
     {"id": "ln-07", "expected": "lean", "query": "my instance for a custom type class isn't getting picked up during elaboration. how does instance resolution work in lean 4"},
     {"id": "ln-08", "expected": "lean", "query": "model a door state machine where an illegal transition (opening an already-open door) is simply not provable, using an inductive relation"},
 
@@ -50,7 +57,7 @@
     {"id": "ts-07", "expected": "typescript", "query": "i want an exhaustiveness check on this switch so that adding a new union member becomes a compile error. the never assignment trick?"},
     {"id": "ts-08", "expected": "typescript", "query": "getting `Type 'string | undefined' is not assignable to type 'string'` off process.env.PORT with strict null checks on. how do i handle it cleanly"},
 
-    {"id": "ts-09", "expected": "typescript", "query": "Our JSON response is unknown at the boundary. How can my parser return a type that proves downstream callers got a checked job?"},
+    {"id": "ts-09", "expected": "typescript", "query": "In TypeScript our JSON response has type unknown at the boundary. How can my parser return a type that proves downstream callers got a checked job?"},
     {"id": "neg-ts-zod-runtime", "expected": "none", "query": "This Zod email rule rejects a particular address at runtime. Which characters in the input cause the validation error?"},
 
     {"id": "neg-01", "expected": "none", "note": "mentions cargo/rust but it's CI/devops, not type-system work", "query": "set up a github actions workflow that runs cargo test and clippy on every push to main"},

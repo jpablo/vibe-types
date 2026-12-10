@@ -47,7 +47,6 @@ ISOLATE_SETTINGS = json.dumps({"enabledPlugins": {"vibe-types@vibe-types-marketp
 LANGS = {
     "rust": {
         "display": "Rust",
-        "skill": REPO / "plugin" / "skills" / "rust",
         "solution": "solution.rs",
         "fence": "rust|rs",
         "capture": ("\n\nWrite your final solution to a file named `solution.rs` in the current "
@@ -60,7 +59,6 @@ LANGS = {
     },
     "typescript": {
         "display": "TypeScript",
-        "skill": REPO / "plugin" / "skills" / "typescript",
         "solution": "solution.ts",
         "fence": "typescript|ts",
         "capture": ("\n\nWrite your final solution to a file named `solution.ts` in the current "
@@ -73,7 +71,6 @@ LANGS = {
     },
     "python": {
         "display": "Python",
-        "skill": REPO / "plugin" / "skills" / "python",
         "solution": "solution.py",
         "fence": "python|py",
         "capture": ("\n\nWrite your final solution to a file named `solution.py` in the current "
@@ -86,7 +83,6 @@ LANGS = {
     },
     "scala3": {
         "display": "Scala 3",
-        "skill": REPO / "plugin" / "skills" / "scala3",
         "solution": "solution.scala",
         "fence": "scala",
         "capture": ("\n\nWrite your final solution to a file named `solution.scala` in the "
@@ -100,7 +96,6 @@ LANGS = {
     },
     "lean": {
         "display": "Lean 4",
-        "skill": REPO / "plugin" / "skills" / "lean",
         "solution": "solution.lean",
         "fence": "lean4|lean",
         "capture": ("\n\nWrite your final solution to a file named `solution.lean` in the "
@@ -127,12 +122,20 @@ def load_env(paths: list[Path]) -> None:
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+def task_skill(task: dict) -> str:
+    return task.get("skill", task["lang"])
+
+
+def skill_path(name: str) -> Path:
+    return REPO / "plugin" / "skills" / name
+
+
 def skill_body(lang: str) -> str:
     """The lang's SKILL.md body (frontmatter stripped). Inlined for non-agentic
     backends (vLLM/OpenAI) that can't navigate the skill's catalog/usecases files;
     the always-loaded SKILL.md is the closest faithful equivalent."""
     if lang not in _SKILL_BODY:
-        text = (LANGS[lang]["skill"] / "SKILL.md").read_text()
+        text = (skill_path(lang) / "SKILL.md").read_text()
         parts = text.split("---", 2)  # frontmatter sits between the first two '---'
         _SKILL_BODY[lang] = (parts[2] if len(parts) >= 3 else text).strip()
     return _SKILL_BODY[lang]
@@ -141,7 +144,7 @@ def skill_body(lang: str) -> str:
 def inject_skill(workdir: Path, lang: str) -> None:
     dst = workdir / ".claude" / "skills" / f"vibe-types-{lang}"
     dst.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(LANGS[lang]["skill"], dst, dirs_exist_ok=True)
+    shutil.copytree(skill_path(lang), dst, dirs_exist_ok=True)
 
 
 def extract_code(text: str, lang: str) -> str | None:
@@ -160,19 +163,24 @@ def rollout_claude(task: dict, with_skill: bool, model: str | None, timeout: int
     try:
         prompt = task["prompt"] + cfg["capture"]
         if with_skill:
-            inject_skill(wd, lang)
-            prompt = (f"You have a {cfg['display']} type-safety skill available in this project "
-                      "(under .claude/skills). Consult it and apply its guidance.\n\n") + prompt
+            skill = task_skill(task)
+            inject_skill(wd, skill)
+            prompt = (f"Read .claude/skills/vibe-types-{skill}/SKILL.md and apply its guidance.\n\n"
+                      + prompt)
         cmd = ["claude", "-p", prompt, "--dangerously-skip-permissions",
-               "--settings", ISOLATE_SETTINGS]
+               "--setting-sources", "project", "--settings", ISOLATE_SETTINGS, "--strict-mcp-config",
+               "--no-session-persistence"]
         if model:
             cmd += ["--model", model]
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+        env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1"
         try:
             proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
                                   text=True, cwd=str(wd), env=env, timeout=timeout)
         except subprocess.TimeoutExpired:
             return ""
+        if proc.returncode:
+            raise RuntimeError(f"Claude exited with status {proc.returncode}")
         sol = wd / cfg["solution"]
         if sol.exists() and sol.read_text().strip():
             return sol.read_text()
@@ -192,7 +200,7 @@ def rollout_openai(task: dict, with_skill: bool, model: str, api_base: str | Non
     cfg = LANGS[lang]
     system = cfg["openai_system"]
     if with_skill:
-        system += "\n\nApply the following type-safety guidance:\n\n" + skill_body(lang)
+        system += "\n\nApply the following type-safety guidance:\n\n" + skill_body(task_skill(task))
     try:
         resp = litellm.completion(
             model=model, api_base=api_base, api_key=api_key, timeout=timeout,
@@ -219,8 +227,8 @@ def main() -> int:
     ap.add_argument("--task", default=None,
                     help="only this task id (default: all in tasks/*/; the same id may exist "
                          "in several languages — combine with --lang to narrow)")
-    ap.add_argument("--lang", default=None, choices=sorted(LANGS),
-                    help="only tasks in this language (default: all)")
+    ap.add_argument("--lang", "--skill", dest="skill", choices=sorted([*LANGS, "core-tenets"]),
+                    help="only tasks for this skill (default: all)")
     ap.add_argument("--runs", type=int, default=3, help="rollouts per (task, condition)")
     ap.add_argument("--model", default=os.environ.get("VT_MODEL"),
                     help="rollout model (default: $VT_MODEL, else your configured model)")
@@ -238,10 +246,13 @@ def main() -> int:
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
 
+    if min(args.runs, args.workers, args.timeout) < 1:
+        ap.error("Runs, workers, and timeout must be positive")
+
     task_files = sorted(TASKS_DIR.glob("*/*.json"))
     tasks = [S.load_task(f) for f in task_files]
-    if args.lang:
-        tasks = [t for t in tasks if t["lang"] == args.lang]
+    if args.skill:
+        tasks = [t for t in tasks if task_skill(t) == args.skill]
     if args.task:
         tasks = [t for t in tasks if t["id"] == args.task]
     if not tasks:
@@ -250,7 +261,7 @@ def main() -> int:
 
     # Keyed by lang/id — the same task id exists in several languages.
     def tkey(t: dict) -> str:
-        return f"{t['lang']}/{t['id']}"
+        return f"{task_skill(t)}/{t['id']}"
 
     # 1) Roll out in parallel (claude -p is the slow part).
     jobs = [(t, cond, r) for t in tasks for cond in (True, False) for r in range(args.runs)]
@@ -295,31 +306,40 @@ def main() -> int:
             "n": len(runs),
             "captured": sum(1 for x in runs if x.get("captured")),
             "usable": sum(1 for x in runs if x.get("usable")),
-            "enforcement_mean": mean(enf) if enf else 0.0,
-            "enforcement_stdev": pstdev(enf) if len(enf) > 1 else 0.0,
+            "enforcement_mean": mean(enf) if enf else None,
+            "enforcement_stdev": pstdev(enf) if enf else None,
         }
 
     ts = time.strftime("%Y-%m-%d_%H%M%S")
-    langs = " · ".join(sorted({t["lang"] for t in tasks}))
+    langs = " · ".join(sorted({task_skill(t) for t in tasks}))
     lines = [f"# Behavioral (L2) eval — {langs} — {ts}",
              f"- backend: **{args.backend}** · model: `{args.model or 'default'}` · "
              f"runs/condition: {args.runs} · tasks: {len(tasks)}",
              "", "## Invariant-enforcement: with-skill vs baseline", "",
              "| task | baseline | with-skill | delta | usable (with/base) |",
              "|---|---|---|---|---|"]
+    def rate(stats):
+        if stats["enforcement_mean"] is None:
+            return "—"
+        return f"{stats['enforcement_mean']:.0%} (±{stats['enforcement_stdev']*100:.0f})"
+
     summary = {}
     for t in tasks:
         w = agg(by_task[tkey(t)]["with"])
         b = agg(by_task[tkey(t)]["without"])
-        delta = w["enforcement_mean"] - b["enforcement_mean"]
+        delta = None
+        if w["enforcement_mean"] is not None and b["enforcement_mean"] is not None:
+            delta = w["enforcement_mean"] - b["enforcement_mean"]
         summary[tkey(t)] = {"with": w, "without": b, "delta": delta}
-        lines.append(f"| {tkey(t)} | {b['enforcement_mean']*100:.0f}% (±{b['enforcement_stdev']*100:.0f}) "
-                     f"| {w['enforcement_mean']*100:.0f}% (±{w['enforcement_stdev']*100:.0f}) "
-                     f"| **{delta*100:+.0f}pp** | {w['usable']}/{w['n']} · {b['usable']}/{b['n']} |")
-    overall_w = mean([summary[tkey(t)]["with"]["enforcement_mean"] for t in tasks])
-    overall_b = mean([summary[tkey(t)]["without"]["enforcement_mean"] for t in tasks])
-    lines += ["", f"**Overall invariant-enforcement: baseline {overall_b*100:.0f}% → "
-              f"with-skill {overall_w*100:.0f}% ({(overall_w-overall_b)*100:+.0f}pp)**", ""]
+        comparison = "—" if delta is None else f"{delta*100:+.0f}pp"
+        lines.append(f"| {tkey(t)} | {rate(b)} | {rate(w)} | {comparison} "
+                     f"| {w['usable']}/{w['n']} · {b['usable']}/{b['n']} |")
+    paired = [pair for pair in summary.values() if pair["delta"] is not None]
+    if paired:
+        change = mean(pair["delta"] for pair in paired)
+        lines += ["", f"Mean difference across {len(paired)} comparable tasks: {change*100:+.0f}pp.", ""]
+    else:
+        lines += ["", "No task had a usable result in both conditions.", ""]
 
     out_dir = Path(args.out) / ts
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -333,6 +353,9 @@ def main() -> int:
     (out_dir / "report.md").write_text(md)
     print(md)
     print(f"\n[written] {out_dir}/report.md", file=sys.stderr)
+    if any(not group["captured"] for stats in summary.values() for group in (stats["with"], stats["without"])):
+        print("At least one condition produced no solutions.", file=sys.stderr)
+        return 2
     return 0
 
 

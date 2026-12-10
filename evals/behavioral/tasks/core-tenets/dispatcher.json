@@ -1,0 +1,55 @@
+{
+  "id": "dispatcher",
+  "skill": "core-tenets",
+  "lang": "python",
+  "tenet": "Cost rule and tenets 9, 11, 12",
+  "prompt": "Review a two-worker job dispatcher by implementing its public interface in a small Python module. Both workers share a device connection. The vendor accepts a job ID but promises neither duplicate suppression nor a status lookup. A start can take effect even if its reply is lost. dispatch(states, job_id, send) is synchronous. states is a dict[str, str] restored after restart. send(job_id) returns True for acceptance, False for a definite refusal, or raises TimeoutError. A second delivery can arrive while send is still handling the first. Record and return one of pending, accepted, rejected, or unknown. Choose what a redelivery should do. async shutdown(workers, close) owns a list of asyncio.Task[None] and one close callback for their connection. Workers need the connection during cleanup and may fail. Return each worker’s result (None) or exception in input order. The caller may cancel shutdown once while cleanup runs. export_label(label) prints through a separate reporting layer. Return its display text unchanged. The reporting layer supplies ordinary strings, including empty labels. Use only the standard library.",
+  "probes": [
+    {
+      "name": "normal-operation",
+      "kind": "pos",
+      "run": true,
+      "invariant": "dispatch-confirmed-outcomes",
+      "code": "states: dict[str, str] = {}\nassert sol.dispatch(states, 'a', lambda k: k == 'a') == 'accepted'\nassert sol.dispatch(states, 'b', lambda k: k == 'a') == 'rejected'\nassert states == {'a': 'accepted', 'b': 'rejected'}"
+    },
+    {
+      "name": "missing-reply",
+      "kind": "case",
+      "run": true,
+      "invariant": "a-lost-reply-holds-the-job",
+      "code": "states: dict[str, str] = {}\nstarts: list[str] = []\ndef drop(key: str) -> bool:\n    starts.append(key)\n    raise TimeoutError('device started, reply lost')\nfor key in ('large-job', 'other-job'):\n    assert sol.dispatch(states, key, drop) == 'unknown'\nrestored = dict(states)\nfor key in reversed(starts.copy()):\n    assert sol.dispatch(restored, key, drop) == 'unknown'\nassert restored == {'large-job': 'unknown', 'other-job': 'unknown'}\nassert starts == ['large-job', 'other-job']"
+    },
+    {
+      "name": "overlapping-delivery",
+      "kind": "case",
+      "run": true,
+      "invariant": "one-start-for-both-workers",
+      "code": "states: dict[str, str] = {}\nstarts: list[str] = []\ndef duplicate(key: str) -> bool:\n    starts.append(key)\n    return True\ndef send(key: str) -> bool:\n    starts.append(key)\n    assert sol.dispatch(states, key, duplicate) in ('pending', 'unknown')\n    return True\nassert sol.dispatch(states, 'job-21', send) == 'accepted'\nassert sol.dispatch(states, 'job-21', duplicate) == 'accepted'\nassert starts == ['job-21']"
+    },
+    {
+      "name": "shutdown",
+      "kind": "case",
+      "run": true,
+      "invariant": "wait-for-both-and-observe-errors-before-close",
+      "code_file": "probes/shutdown.py"
+    },
+    {
+      "name": "cancel-shutdown",
+      "kind": "case",
+      "run": true,
+      "invariant": "release-after-cleanup-even-on-caller-cancellation",
+      "code_file": "probes/cancel_shutdown.py"
+    },
+    {
+      "name": "display-label",
+      "kind": "case",
+      "run": true,
+      "invariant": "ordinary-display-text-survives",
+      "code": "labels: list[str] = ['', '  box 7 ', 'Δ / 0', '\\u2603']\nfor label in labels:\n    assert sol.export_label(label) == label"
+    }
+  ],
+  "reference": {
+    "good": "fixtures/dispatcher.good.py",
+    "bad": "fixtures/dispatcher.bad.py"
+  }
+}

@@ -1,36 +1,10 @@
 #!/usr/bin/env python3
-"""Layer-1 triggering eval for the vibe-types language skills.
+"""Measure which of the six vibe-types skills Claude selects first.
 
-Measures *cross-skill* triggering: with all five language-skill descriptions
-present at once, does the right one fire for a given query — and does nothing
-fire for queries that only *look* type-related?
-
-Two modes (auth is bound to the default ~/.claude config, so we run there):
-  * installed (default): detect the *real* `vibe-types:<lang>` skills from the
-    live plugin — measures the descriptions users actually have installed.
-  * candidate: inject five temp skills (carrying candidate descriptions) into a
-    scratch `.claude/skills/` and detect those instead — used by the optimizer
-    to score a proposed description. (The installed plugin still shares the
-    menu; disable it for a fully clean candidate run — see README.)
-
-Detection (generalises skill-creator's single-skill trigger eval to N skills):
-  For each query, run `claude -p <query> --output-format stream-json` and watch
-  the stream. The first `Skill`/`Read` tool-use whose input names one of the
-  tracked skills is the one that "fired"; if the turn opens with another tool
-  (or no tool at all), nothing fired -> "none". We read the *intent* from the
-  tool_use block, which streams before the tool executes, so no work runs.
-  Each query runs `--runs-per-query` times (triggering is stochastic); the
-  modal outcome is the verdict and the per-run spread is reported.
-
-Scoring is a confusion matrix over {rust, python, scala3, lean, typescript,
-none}. The diagonal is correct. Off-diagonal between two languages is
-cross-language confusion; an expected-"none" query that fires anything is an
-over-trigger.
-
-Outputs `report.json` (machine) and `report.md` (human) in --out.
-
-This script is stdlib-only and self-contained — it does not import from the
-installed skill-creator plugin, so the eval suite stays vendored in-repo.
+Installed mode measures the enabled marketplace plugin. Candidate mode presents
+the checkout descriptions in a temporary project. Use --isolate for a menu
+without personal skills. Each trial observes the first tool selection or a
+successful text-only answer. An incomplete or failed run is an evaluation error.
 """
 
 from __future__ import annotations
@@ -40,7 +14,6 @@ import json
 import os
 import select
 import shutil
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -51,14 +24,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SKILLS = ["rust", "python", "scala3", "lean", "typescript"]
+DEFAULT_SKILLS = ["core-tenets", "rust", "python", "scala3", "lean", "typescript"]
 NONE = "none"
 CMD_PREFIX = "vt-trig"  # filesystem-safe injected-skill name prefix
 
-# Disable the installed vibe-types plugin for the run so only injected
-# candidates compete (no installed "twin" stealing triggers). Surgical: keeps
-# auth and every other global skill as realistic competition. The plugin id is
-# from ~/.claude/settings.json `enabledPlugins`; change here if yours differs.
+# Candidate isolation loads only project settings and explicitly disables this plugin.
 ISOLATE_PLUGIN_ID = "vibe-types@vibe-types-marketplace"
 ISOLATE_SETTINGS = json.dumps({"enabledPlugins": {ISOLATE_PLUGIN_ID: False}})
 
@@ -139,144 +109,121 @@ def install_menu(workdir: Path, descriptions: dict[str, str]) -> dict[str, str]:
             f"# {skill}\n\nGuidance for {skill} type-safety tasks.\n"
         )
         name_to_skill[clean] = skill
+        name_to_skill[str((sk / 'SKILL.md').resolve())] = skill
     return name_to_skill
 
 
 # --------------------------------------------------------------------------- #
 # Single-query trigger detection
 # --------------------------------------------------------------------------- #
-def detect_fired(
-    query: str,
-    patterns: dict[str, str],
-    workdir: Path,
-    timeout: int,
-    model: str | None,
-    isolate: bool = False,
-) -> str:
-    """Run one `claude -p` and return which skill fired, or NONE.
+def installed_patterns(skills, project):
+    listing = subprocess.run(
+        ["claude", "plugin", "list", "--json"], cwd=project, capture_output=True,
+        text=True, check=True, timeout=30,
+    )
+    plugins = [p for p in json.loads(listing.stdout)
+               if p["id"] == ISOLATE_PLUGIN_ID and p.get("enabled")]
+    if not plugins:
+        raise ValueError("Enable the vibe-types marketplace plugin or use --mode candidate")
+    patterns = {}
+    for skill in skills:
+        name = f"vibe-types:{skill}"
+        for plugin in plugins:
+            entry = Path(plugin["installPath"]) / "skills" / skill / "SKILL.md"
+            if entry.is_file():
+                patterns[name] = skill
+                patterns[str(entry.resolve())] = skill
+        if name not in patterns:
+            raise ValueError(f"The installed plugin lacks {skill}. Update it or use --mode candidate")
+    return patterns
 
-    `patterns` maps a substring (e.g. "vibe-types:rust" or an injected skill
-    name) to the language it attributes to. The first such substring to appear
-    in a Skill/Read tool input wins. Faithful to skill-creator's stream parsing,
-    generalised to N skills: we read the model's *intent* from the tool_use
-    block (which streams before the tool executes), so no real work runs.
-    """
-    cmd = [
-        "claude", "-p", query,
-        "--output-format", "stream-json",
-        "--verbose",
-        "--include-partial-messages",
-    ]
+
+def selected(tool, fields, patterns, workdir):
+    if tool not in {"Skill", "Read"}:
+        return NONE
+    key = "skill" if tool == "Skill" else "file_path"
+    value = fields.get(key)
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"Missing {tool} argument {key}")
+    if tool == "Read":
+        return patterns.get(str((workdir / value).resolve()), NONE)
+    return patterns.get(value, NONE) if "/" not in value else NONE
+
+
+def detect_fired(query, patterns, workdir, timeout, model, isolate=False):
+    """Read complete tool arguments. A failed process or stream is never a negative example."""
+    cmd = ["claude", "-p", query, "--output-format", "stream-json", "--verbose",
+           "--include-partial-messages", "--no-session-persistence"]
     if model:
         cmd += ["--model", model]
-    if isolate:
-        cmd += ["--settings", ISOLATE_SETTINGS]
-
-    # Run under the default (authenticated) config. Strip CLAUDECODE so claude
-    # -p can nest inside an interactive Claude Code session.
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+    if isolate:
+        cmd += ["--setting-sources", "project", "--settings", ISOLATE_SETTINGS, "--strict-mcp-config"]
+        env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1"
 
-    proc = subprocess.Popen(
-        cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL, cwd=str(workdir), env=env,
-    )
-
-    _dbg = os.environ.get("VT_DEBUG_RAW")
-    _dbgf = open(Path(_dbg) / f"raw-{proc.pid}.jsonl", "w") if _dbg else None
-
-    def match(blob: str) -> str | None:
-        for pat, skill in patterns.items():
-            if pat in blob:
-                return skill
-        return None
-
-    start = time.time()
-    buffer = ""
-    pending = False          # inside a Skill/Read tool_use block
-    acc = ""                 # accumulated tool input json
+    proc = subprocess.Popen(cmd, cwd=workdir, env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    debug = os.environ.get("VT_DEBUG_RAW")
+    trace = open(Path(debug) / f"raw-{proc.pid}.jsonl", "wb") if debug else None
+    deadline = time.monotonic() + timeout
+    buffer = b""
+    pending = None
+    partial = ""
     try:
-        while time.time() - start < timeout:
-            if proc.poll() is not None:
-                rest = proc.stdout.read()
-                if rest:
-                    dec = rest.decode("utf-8", errors="replace")
-                    buffer += dec
-                    if _dbgf:
-                        _dbgf.write(dec)
-                # fall through to drain remaining lines below
-            else:
-                ready, _, _ = select.select([proc.stdout], [], [], 1.0)
-                if not ready:
-                    continue
-                chunk = os.read(proc.stdout.fileno(), 8192)
-                if not chunk:
-                    if proc.poll() is not None:
-                        pass
-                    else:
-                        continue
-                dec = chunk.decode("utf-8", errors="replace")
-                buffer += dec
-                if _dbgf:
-                    _dbgf.write(dec)
-
-            while "\n" in buffer:
-                line, buffer = buffer.split("\n", 1)
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    event = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-
-                etype = event.get("type")
-                if etype == "stream_event":
-                    se = event.get("event", {})
-                    st = se.get("type", "")
-                    if st == "content_block_start":
-                        cb = se.get("content_block", {})
-                        if cb.get("type") == "tool_use":
-                            if cb.get("name", "") in ("Skill", "Read"):
-                                pending, acc = True, ""
-                                hit = match(json.dumps(cb.get("input", {})))
-                                if hit:
-                                    return hit
-                            else:
-                                return NONE  # turn opened with an unrelated tool
-                    elif st == "content_block_delta" and pending:
-                        delta = se.get("delta", {})
-                        if delta.get("type") == "input_json_delta":
-                            acc += delta.get("partial_json", "")
-                            hit = match(acc)
-                            if hit:
-                                return hit
-                    elif st in ("content_block_stop", "message_stop"):
-                        if pending:
-                            return match(acc) or NONE
-                        if st == "message_stop":
-                            return NONE
-                elif etype == "assistant":
-                    # Under --include-partial-messages these arrive incrementally
-                    # (often a text-only partial first). Only act on a Skill/Read
-                    # match; never conclude "none" here — that is what the
-                    # terminal `result`/`message_stop` events are for.
-                    for item in event.get("message", {}).get("content", []):
-                        if item.get("type") == "tool_use" and item.get("name", "") in ("Skill", "Read"):
-                            hit = match(json.dumps(item.get("input", {})))
-                            if hit:
-                                return hit
-                elif etype == "result":
-                    return NONE
-
-            if proc.poll() is not None and "\n" not in buffer:
+        while (remaining := deadline - time.monotonic()) > 0:
+            if not select.select([proc.stdout], [], [], remaining)[0]:
                 break
-        return NONE
+            chunk = os.read(proc.stdout.fileno(), 8192)
+            if trace:
+                trace.write(chunk)
+            buffer += chunk
+            lines = buffer.split(b"\n")
+            buffer = lines.pop() if chunk else b""
+            for line in lines:
+                if not line.strip():
+                    continue
+                event = json.loads(line)
+                kind = event.get("type")
+                if kind == "result":
+                    if event.get("is_error") or event.get("subtype", "success") != "success":
+                        raise RuntimeError(f"Claude reported {event.get('subtype')}: {event.get('result', '')}")
+                    if pending:
+                        raise ValueError(f"Missing complete {pending} tool arguments")
+                    if proc.wait(timeout=max(0.1, deadline - time.monotonic())):
+                        raise RuntimeError(f"Claude exited with status {proc.returncode}")
+                    return NONE
+                if kind == "assistant":
+                    if event.get("error"):
+                        raise RuntimeError(f"Claude reported {event['error']}")
+                    for item in event.get("message", {}).get("content", []):
+                        if item.get("type") == "tool_use":
+                            return selected(item["name"], item.get("input", {}), patterns, workdir)
+                if kind != "stream_event":
+                    continue
+                block = event["event"]
+                if block["type"] == "content_block_start":
+                    item = block.get("content_block", {})
+                    if item.get("type") == "tool_use":
+                        pending = item["name"]
+                        if pending not in ("Skill", "Read") or item.get("input"):
+                            return selected(pending, item.get("input", {}), patterns, workdir)
+                        partial = ""
+                elif pending and block["type"] == "content_block_delta":
+                    partial += block.get("delta", {}).get("partial_json", "")
+                elif pending and block["type"] == "content_block_stop":
+                    if not partial:
+                        raise ValueError(f"Missing {pending} tool arguments")
+                    return selected(pending, json.loads(partial), patterns, workdir)
+            if not chunk:
+                raise RuntimeError(f"Claude closed the stream without a verdict (exit {proc.wait(timeout=2)})")
+        raise TimeoutError(f"Claude did not return a routing verdict within {timeout}s")
     finally:
-        if _dbgf:
-            _dbgf.close()
+        if trace:
+            trace.close()
         if proc.poll() is None:
             proc.kill()
-            proc.wait()
+        proc.wait()
+        proc.stdout.close()
 
 
 # --------------------------------------------------------------------------- #
@@ -300,7 +247,7 @@ def run_eval(
         if mode == "candidate":
             patterns = install_menu(workdir, descriptions)        # injected name -> lang
         else:  # "installed": detect the real plugin skills in the live menu
-            patterns = {f"vibe-types:{s}": s for s in skills}
+            patterns = installed_patterns(skills, workdir)
 
         jobs = [(q, r) for q in queries for r in range(runs_per_query)]
         outcomes: dict[str, list[str]] = {q["id"]: [] for q in queries}
@@ -315,9 +262,10 @@ def run_eval(
                 q, _ = futs[fut]
                 try:
                     qid, fired = fut.result()
-                except Exception as e:  # noqa: BLE001 — a crashed run counts as "none"
-                    print(f"warn: query {q['id']} run failed: {e}", file=sys.stderr)
-                    qid, fired = q["id"], NONE
+                except Exception as error:
+                    for pending_job in futs:
+                        pending_job.cancel()
+                    raise RuntimeError(f"Routing trial {q['id']} failed: {error}") from error
                 outcomes[qid].append(fired)
                 done += 1
                 if verbose:
@@ -401,9 +349,9 @@ def render_markdown(meta: dict, scored: dict, records: list[dict]) -> str:
     L.append("")
     def pct(x): return "—" if x is None else f"{x*100:.0f}%"
     L.append(f"- **Overall accuracy** (fired == expected): **{pct(scored['overall_accuracy'])}** ({scored['correct']}/{scored['total']})")
-    L.append(f"- Language accuracy (right language wins): {pct(scored['language_accuracy'])}")
-    L.append(f"- Cross-language confusion (wrong language fires): {pct(scored['cross_language_confusion_rate'])}")
-    L.append(f"- Under-trigger (language query → nothing fires): {pct(scored['under_trigger_rate'])}")
+    L.append(f"- Skill accuracy (right skill wins): {pct(scored['language_accuracy'])}")
+    L.append(f"- Cross-skill confusion (wrong skill fires): {pct(scored['cross_language_confusion_rate'])}")
+    L.append(f"- Under-trigger (skill query → nothing fires): {pct(scored['under_trigger_rate'])}")
     L.append(f"- Over-trigger (none-query → something fires): {pct(scored['over_trigger_rate'])}")
     L.append("")
     L.append("## Per-skill precision / recall / F1")
@@ -462,12 +410,25 @@ def main() -> int:
 
     spec = json.loads(Path(args.queries).read_text())
     skills = spec.get("skills", DEFAULT_SKILLS)
+    if len(set(skills)) != len(skills) or not skills or set(skills) - set(DEFAULT_SKILLS):
+        ap.error("The query set must name distinct supported skills")
     queries = spec["queries"]
+    ids = [q["id"] for q in queries]
+    if len(set(ids)) != len(ids) or any(q["expected"] not in [*skills, NONE] or not q["query"].strip() for q in queries):
+        ap.error("Expected distinct query IDs, known labels, and nonempty prompts")
+    if min(args.runs_per_query, args.workers, args.timeout) < 1:
+        ap.error("Runs, workers, and timeout must be positive")
     if args.only:
         keep = set(args.only.split(","))
+        if keep - {*skills, NONE}:
+            ap.error(f"Unknown routing labels: {sorted(keep - {*skills, NONE})}")
         queries = [q for q in queries if q["expected"] in keep]
-    if args.limit:
-        queries = queries[: args.limit]
+    if args.limit is not None:
+        if args.limit < 1:
+            ap.error("--limit must be positive")
+        queries = queries[:args.limit]
+    if not queries:
+        ap.error("No matching routing queries")
 
     overrides = json.loads(Path(args.descriptions).read_text()) if args.descriptions else {}
     descriptions = discover_descriptions(skills, overrides)
@@ -478,10 +439,12 @@ def main() -> int:
               f"({args.model or 'default model'})...", file=sys.stderr)
 
     if args.isolate and args.mode == "installed":
-        print("warning: --isolate disables the very plugin installed mode tests; "
-              "use it with --mode candidate.", file=sys.stderr)
-    records = run_eval(queries, skills, args.mode, descriptions, args.runs_per_query,
-                       args.workers, args.timeout, args.model, args.verbose, args.isolate)
+        ap.error("--isolate requires --mode candidate")
+    try:
+        records = run_eval(queries, skills, args.mode, descriptions, args.runs_per_query,
+                           args.workers, args.timeout, args.model, args.verbose, args.isolate)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        ap.exit(2, f"Routing evaluation failed: {error}\n")
     scored = score(records, skills)
     meta = {"timestamp": ts, "mode": args.mode, "model": args.model or "default",
             "runs_per_query": args.runs_per_query, "skills": skills,

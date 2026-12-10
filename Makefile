@@ -11,7 +11,7 @@ PROBE_FLAGS := plugin/skills/verify-markdown-snippets/scripts/probe_flags.py
 VERIFY      := plugin/skills/verify-markdown-snippets/scripts/verify_markdown.py
 VERIFY_DOCS := bash plugin/skills/verify-markdown-snippets/scripts/verify_docs.sh
 
-.PHONY: help setup verify scala-probe verify-python verify-python-evals verify-rust verify-rust-evals verify-scala verify-scala-evals verify-typescript verify-typescript-evals verify-lean verify-lean-evals tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
+.PHONY: help setup verify scala-probe verify-python verify-python-evals verify-rust verify-rust-evals verify-scala verify-scala-evals verify-typescript verify-typescript-evals verify-lean verify-lean-evals sync-tenets tenets-check verify-core-evals test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) \
@@ -67,57 +67,45 @@ scala-probe: ## Compile an ad-hoc Scala file with the exact config the doc check
 verify-lean: ## Verify every Lean doc snippet (needs the Lean toolchain via elan): make verify-lean [MATCH=1]
 	@$(VERIFY_DOCS) lean lean-project $(if $(MATCH),--match-errors,)
 
-CORE_SKILL := plugin/skills/core-tenets/SKILL.md
-TENET_TITLES := sed -nE 's/^([0-9]+\. \*\*[^*]+\*\*).*/\1/p'
-SHORT_TENETS := awk '/^\*\*The cost rule/{show=1} /^---$$/{show=0} show && NF'
+sync-tenets: ## Update the standalone skill, README summary, and language guides
+	python3 scripts/sync_tenets.py --write
 
-tenets-check: ## Check the full tenets, the short skill, and the README summary
-	@fail=0; \
-	for lang in scala3 rust python lean typescript; do \
-		if diff -q \
-			<(awk '/^## Core tenets/{f=1;next} /^## Full catalog/{f=0} f' plugin/skills/$$lang/SKILL.md | sed -E 's/ → .*$$//') \
-			<(awk '/^---$$/{f=1;next} f' docs/core-tenets.md) >/dev/null; then \
-			echo "  ok    $$lang"; \
-		else \
-			echo "  DRIFT $$lang"; fail=1; \
-		fi; \
-	done; \
-	if [ $$fail -ne 0 ]; then \
-		echo "tenets out of sync: edit docs/core-tenets.md, then propagate the wording to the skills"; \
-		exit 1; \
-	fi
-	@diff -u <($(TENET_TITLES) docs/core-tenets.md) <($(TENET_TITLES) $(CORE_SKILL))
-	@diff -u <($(SHORT_TENETS) README.md) <($(SHORT_TENETS) $(CORE_SKILL))
-	@echo "  ok    core-tenets"
+tenets-check: ## Check all generated copies of the 14 canonical tenets and their links
+	python3 scripts/sync_tenets.py
+
+verify-core-evals: ## Check core routing, dispatcher behavior, and regressions without a model call
+	python3 evals/behavioral/score.py evals/behavioral/tasks/core-tenets/dispatcher.json --validate
+	uv run --with pytest pytest -q evals/triggering/test_routing.py evals/behavioral/test_dispatcher.py
 
 # All eval/optimize targets take MODEL=<id> (or set VT_MODEL once for the whole shell).
 # Default = your CLI-configured model. The model only affects L1/L2 (claude -p);
 # the L0 snippet checks (verify-*) are compiler-driven and model-independent.
 
-eval-triggering: ## L1 eval — do the right language skills trigger? make eval-triggering [MODEL=…] [RUNS=3]
-	python3 evals/triggering/run_triggering.py --runs-per-query $(or $(RUNS),3) $(if $(MODEL),--model $(MODEL),) --verbose
+eval-triggering: ## L1 eval — do the right skills trigger? make eval-triggering [MODEL=…] [RUNS=3]
+	python3 evals/triggering/run_triggering.py --runs-per-query $(or $(RUNS),3) $(if $(SKILL),--only $(SKILL),) $(if $(MODEL),--model $(MODEL),) --verbose
 
-eval-behavioral: ## L2 eval. make eval-behavioral [MODEL=…] [RUNS=3] [TASK=…] [SKILL=rust|typescript|python|scala3|lean] [BACKEND=claude|openai] [API_BASE=http://vllm:8000/v1]
+eval-behavioral: ## L2 eval. make eval-behavioral [MODEL=…] [RUNS=3] [TASK=…] [SKILL=core-tenets|rust|typescript|python|scala3|lean] [BACKEND=claude|openai] [API_BASE=http://vllm:8000/v1]
 	uv run --no-project --with litellm python evals/behavioral/run_behavioral.py --runs $(or $(RUNS),3) $(if $(MODEL),--model $(MODEL),) $(if $(TASK),--task $(TASK),) $(if $(SKILL),--lang $(SKILL),) $(if $(BACKEND),--backend $(BACKEND),) $(if $(API_BASE),--api-base $(API_BASE),) --verbose
 
 eval-all: eval-triggering eval-behavioral ## Run both behavioral layers (L1 + L2) for a model: make eval-all MODEL=…
 
 optimize: ## L1 GEPA-optimize a skill description (needs OPENAI_API_KEY): make optimize SKILL=typescript [MODEL=…] [BUDGET=60] [REFLECT=openai/gpt-5]
-	@if [ -z "$(SKILL)" ]; then echo "usage: make optimize SKILL=<rust|python|scala3|lean|typescript> [MODEL=…] [BUDGET=60] [REFLECT=…]"; exit 2; fi
+	@if [ -z "$(SKILL)" ]; then echo "usage: make optimize SKILL=<core-tenets|rust|python|scala3|lean|typescript> [MODEL=…] [BUDGET=60] [REFLECT=…]"; exit 2; fi
 	uv run --no-project --with gepa --with litellm python evals/triggering/optimize.py --skill $(SKILL) $(if $(MODEL),--model $(MODEL),) $(if $(BUDGET),--max-metric-calls $(BUDGET),) $(if $(REFLECT),--reflection-model $(REFLECT),)
 
-optimize-all: ## L1 GEPA-optimize ALL five skill descriptions (expensive): make optimize-all [MODEL=…] [BUDGET=60]
-	@for s in scala3 rust python lean typescript; do \
+optimize-all: ## L1 GEPA-optimize all six skill descriptions (expensive): make optimize-all [MODEL=…] [BUDGET=60]
+	@for s in core-tenets scala3 rust python lean typescript; do \
 		echo "===================== optimize $$s ====================="; \
 		$(MAKE) --no-print-directory optimize SKILL=$$s MODEL=$(MODEL) BUDGET=$(BUDGET) REFLECT=$(REFLECT); \
 	done
 
-test: ## Run the snippet extractor and verifier tests
+test: ## Run the snippet verifier and tenet sync tests
+	uv run --with pytest pytest -q scripts/test_sync_tenets.py
 	cd plugin/skills/verify-markdown-snippets/scripts && uv run --with pytest pytest -q
 
 check: tenets-check test ## Run the fast, dependency-light checks (tenets sync + extractor tests)
 
-release-check: check verify-scala verify-scala-evals verify-python verify-python-evals verify-rust verify-rust-evals verify-typescript verify-typescript-evals verify-lean verify-lean-evals ## Verify all five language guides, evaluations, portable skill installs, and Claude commands
+release-check: check verify-core-evals verify-scala verify-scala-evals verify-python verify-python-evals verify-rust verify-rust-evals verify-typescript verify-typescript-evals verify-lean verify-lean-evals ## Verify the core tenets, five language guides, evaluations, portable installs, and Claude commands
 	uv run --script scripts/check_release.py
 
 clean: ## Remove caches and generated snippet reports

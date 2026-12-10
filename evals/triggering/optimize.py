@@ -68,7 +68,7 @@ def build_split(skill, queries):
 
 
 def eval_one(descs, query, runs, model, timeout):
-    """Install the 5-skill candidate menu in a temp dir, fire `query` `runs`
+    """Install the six-skill candidate menu in a temp dir, fire `query` `runs`
     times in isolate mode, return (modal_fired, distribution)."""
     wd = Path(tempfile.mkdtemp(prefix="vt-opt-"))
     try:

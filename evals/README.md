@@ -1,31 +1,26 @@
 # vibe-types eval suite
 
-Measures — and optimizes — how effective the language skills actually are. The
-key asset this project has that most skill evals lack: **the compiler is a
-deterministic oracle for the exact thing the skills teach** ("encode the
-invariant in types so bad states don't compile"). Wherever possible the reward
-signal is anchored on that, not on an LLM judge.
-
-"Effectiveness" is three distinct questions, each measured differently. Don't
-conflate them.
+The suite checks the guidance, measures which skill Claude selects, and compares code produced with and without that skill. It uses compiler diagnostics and executable probes to score each implementation.
 
 | Layer | Question | How it's measured | Signal | Status |
 |------|----------|-------------------|--------|--------|
 | **L0 — content correctness** | Do the doc snippets compile / fail for the stated reason? | `verify-markdown-snippets` extracts each fenced block and runs the real compiler/checker | Deterministic | ✅ built (`make verify`, `make verify-<lang>`) |
-| **L1 — triggering** | Does the *right* language skill load for a realistic query? | Run real `claude -p` with all five skills competing; score a cross-skill confusion matrix | LLM behavior | ✅ built — [`triggering/`](triggering/) |
-| **L2 — behavioral uplift** | Once loaded, does the skill make Claude's code *more type-safe* than a no-skill baseline? | Per-task rollout scored by **compiler + adversarial probes** (invariant-enforcement rate) | Deterministic-anchored | ✅ built (all five languages) — [`behavioral/`](behavioral/) |
+| **L1 — triggering** | Does the expected skill load for a realistic query? | Run real `claude -p` with all six skills competing; score a cross-skill confusion matrix | LLM behavior | ✅ built — [`triggering/`](triggering/) |
+| **L2 — behavioral uplift** | Once loaded, does the skill make Claude's code *more type-safe* than a no-skill baseline? | Per-task rollout scored by **compiler + adversarial probes** (invariant-enforcement rate) | Deterministic-anchored | ✅ built for all six skills — [`behavioral/`](behavioral/) |
 
 **L0** is a precondition (a skill full of broken examples can't teach), not a
 measure of behavioral effect. **L1** is the cheapest layer and the one a user
 notices first — a skill that never loads is useless. **L2** is where the real
 value is: it's the only layer that asks whether the guidance *changes the code*.
 
+The standalone dispatcher task checks actual starts, shutdown order, and plain display labels. Run `make verify-core-evals` for deterministic checks or `make eval-behavioral SKILL=core-tenets RUNS=3` for a model comparison. [Dispatcher evaluation](behavioral/README.md#core-tenets-dispatcher)
+
 ## L1 — triggering (built)
 
 See [`triggering/README.md`](triggering/README.md). It runs each labelled query
-through `claude -p` with all five descriptions in the menu, detects which skill
-fires, and scores recall / precision / cross-language-confusion / over-trigger.
-Baseline reading (`claude-opus-4-8`): descriptions are well-scoped (≈100%
+through `claude -p` with all six descriptions in the menu, detects which skill
+fires, and scores recall, precision, selection of the wrong skill, and selection on unrelated tasks.
+Previous five-language baseline (`claude-opus-4-8`): descriptions are well-scoped (≈100%
 precision, 0% over-trigger) and fail only by **under-triggering** — partly an
 inherent ceiling, because the model self-answers tasks it finds easy. `make
 eval-triggering`.
@@ -61,7 +56,7 @@ model, and you may want to optimize a *smaller* model, not just a frontier one.
 VT_MODEL=claude-haiku-4-5 make eval-all            # L1 + L2 against one model
 make eval-behavioral MODEL=claude-sonnet-4-6       # or per-target
 make optimize SKILL=python MODEL=claude-haiku-4-5  # optimize a description FOR that model
-make optimize-all MODEL=claude-haiku-4-5           # all five descriptions (expensive)
+make optimize-all MODEL=claude-haiku-4-5           # all six descriptions (expensive)
 ```
 
 The model must be one `claude -p --model` accepts. Only L1/L2 use a model — the
@@ -81,9 +76,9 @@ evals/
 │   ├── queries.json        # labelled query set
 │   ├── .env.example        # OPENAI_API_KEY for GEPA reflection
 │   └── README.md
-└── behavioral/       # L2: compiler-oracle uplift eval (all five languages)
+└── behavioral/       # L2: behavior and type checks for all six skills
     ├── score.py            # invariant-enforcement scorer (+ --validate self-test)
     ├── run_behavioral.py   # with-skill vs baseline rollouts (claude / openai backends)
-    ├── tasks/{rust,typescript}/  # neutral prompts + adversarial probes + fixtures
+    ├── tasks/<skill>/  # neutral prompts + adversarial probes + fixtures
     └── README.md
 ```

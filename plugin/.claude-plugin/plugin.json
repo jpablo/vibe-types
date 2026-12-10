@@ -1,6 +1,6 @@
 {
   "name": "vibe-types",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Type-safety tenets for any language and guides to the static guarantees of Python, Rust, Scala 3, Lean 4, and TypeScript.",
   "author": {
     "name": "jpablo"
