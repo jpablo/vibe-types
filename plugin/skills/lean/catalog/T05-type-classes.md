@@ -32,8 +32,9 @@ instance : Greet User where
 def welcome [Greet α] (x : α) : String := Greet.greet x
 
 #eval welcome { name := "Alice" : User }  -- OK: instance found
+-- error[lean.synthInstanceFailed]
 #eval welcome (42 : Nat)
--- error: failed to synthesize instance of type class `Greet Nat`
+-- failed to synthesize instance of type class `Greet Nat`
 ```
 
 ## Interaction with other features
@@ -145,7 +146,8 @@ instance instFriendly : Greet User where
 instance instTerse : Greet User where
   greet u := s!"HI {u.name}"
 
-#eval Greet.greet { name := "Alice" : User }  -- "HI Alice" — the later instance won
+-- the later instance won
+#eval Greet.greet { name := "Alice" : User }  -- "HI Alice"
 #synth Greet User                             -- instTerse
 ```
 
@@ -161,7 +163,7 @@ Lean's `class`/`instance` corresponds to Scala 3's `given`/`using` and `trait` p
 
 ## Use-case cross-references
 
-- [→ UC-06](../usecases/UC04-generic-constraints.md) — Constrain generic code to types with required capabilities.
+- [→ UC-04](../usecases/UC04-generic-constraints.md) — Constrain generic code to types with required capabilities.
 
 ## Source anchors
 

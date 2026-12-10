@@ -28,7 +28,8 @@ More specifically:
 structure UserId where id : Nat
   deriving BEq
 
-#eval (⟨1⟩ : UserId) == ⟨2⟩     -- false (OK: BEq instance exists)
+-- OK: BEq instance exists
+#eval (⟨1⟩ : UserId) == ⟨2⟩  -- false
 
 structure RoleId where id : Nat   -- no deriving BEq
 
@@ -37,7 +38,8 @@ structure RoleId where id : Nat   -- no deriving BEq
 example : (⟨1⟩ : RoleId) = ⟨1⟩ := rfl
 
 -- Only the *boolean* comparison is opt-in:
-example : Bool := (⟨1⟩ : RoleId) == ⟨2⟩  -- error: failed to synthesize BEq RoleId
+-- error[lean.synthInstanceFailed]
+example : Bool := (⟨1⟩ : RoleId) == ⟨2⟩  -- failed to synthesize BEq RoleId
 ```
 
 ## Interaction with other features
@@ -89,7 +91,8 @@ structure Celsius where val : Float deriving BEq
 structure Fahrenheit where val : Float deriving BEq
 
 -- Comparing unrelated types is rejected: `==` needs both sides to share a type.
-def compareTemps (c : Celsius) (f : Fahrenheit) := c == f -- error: type mismatch, expected Celsius, got Fahrenheit
+-- error: but is expected to have type Celsius
+def compareTemps (c : Celsius) (f : Fahrenheit) := c == f -- type mismatch, expected Celsius, got Fahrenheit
 ```
 
 ## Use-case cross-references

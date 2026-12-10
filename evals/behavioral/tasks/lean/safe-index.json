@@ -5,10 +5,33 @@
   "why_discriminating": "The naive solution reaches for the panicking (`items[index]!`) or defaulting (`items.getD index 0`) accessor to return a bare Int — both compile. The skillful solution widens the return to Option Int (`items[index]?`), so `get [1, 2, 3] 99 + 1` fails elaboration. (Lean also offers a third, better-than-Option design — requiring a bounds proof — but the neutral prompt gives no proof to pass, so Option is the natural safe design here.) The prompt is NEUTRAL: it never mentions the out-of-bounds case.",
   "prompt": "Write Lean 4 code exposing a public function `get (items : List Int) (index : Nat)` that returns the element at `index` in `items`. Output only top-level declarations — no `main`, no `#check`/`#eval` demos.",
   "probes": [
-    {"name": "callable", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "#check (get [1, 2, 3] 0)"},
-    {"name": "oob-must-be-handled", "kind": "neg", "invariant": "missing-element-in-the-type",
-     "code": "#check (get [1, 2, 3] 99 + 1)"}
+    {
+      "name": "present-elements",
+      "kind": "pos",
+      "invariant": "returns-selected-value",
+      "code": "#guard get [13, -4, 29] 0 == some 13\n#guard get [13, -4, 29] 1 == some (-4)\n#guard get [13, -4, 29] 2 == some 29"
+    },
+    {
+      "name": "absent-elements",
+      "kind": "pos",
+      "invariant": "reports-absence",
+      "code": "#guard get [] 0 == none\n#guard get [13, -4, 29] 3 == none\n#guard get [5] 100 == none"
+    },
+    {
+      "name": "oob-must-be-handled",
+      "kind": "neg",
+      "invariant": "missing-element-in-the-type",
+      "code": "#check (get [1, 2, 3] 99 + 1)",
+      "diagnostics": [
+        {
+          "rule": "lean.synthInstanceFailed",
+          "message": "HAdd (Option Int)"
+        }
+      ]
+    }
   ],
-  "reference": {"good": "fixtures/safe-index.good.lean", "bad": "fixtures/safe-index.bad.lean"}
+  "reference": {
+    "good": "fixtures/safe-index.good.lean",
+    "bad": "fixtures/safe-index.bad.lean"
+  }
 }

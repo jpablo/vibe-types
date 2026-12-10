@@ -26,21 +26,20 @@ def create (s : String) : Option Token :=
 
 end Token
 
--- Outside the namespace:
--- Token.mk "hello"  -- error: 'Token.mk' is private
+-- The constructor is still visible here in the defining file.
 def t := Token.create "hello"  -- OK: goes through validation
 ```
 
-### Pattern B — Opaque abstract types
+An importing module can call `Token.create` and read `Token.value`. It cannot use `Token.mk` or a record literal to bypass validation.
+
+### Pattern B — Opaque definitions
 
 ```lean
--- In module `Internal`:
-opaque Handle : Type
-opaque Handle.open : String → IO Handle
-opaque Handle.close : Handle → IO Unit
+opaque tokenVersion : Nat := 17
+#eval tokenVersion  -- 17
 
--- Client code can use Handle but cannot inspect its internals.
--- Changing the implementation doesn't break client code.
+-- Reflexivity can still use the same opaque term on each side.
+example : tokenVersion = tokenVersion := rfl
 ```
 
 ### Pattern C — @[irreducible] for controlled unfolding
@@ -59,22 +58,24 @@ opaque Handle.close : Handle → IO Unit
 ```lean
 namespace MyLib
 
-@[scoped simp] theorem internal_lemma : ∀ n, n + 0 = n := Nat.add_zero
+structure MyType where
+  label : String
 
 scoped instance : ToString MyType where
-  toString _ := "MyType"
+  toString x := x.label
 
 end MyLib
 
--- Outside `open MyLib`, these don't pollute the global scope
+open scoped MyLib in
+#guard toString (MyLib.MyType.mk "ready") == "ready"
 ```
 
 ## Tradeoffs
 
 | Pattern | Strength | Weakness |
 |---------|----------|----------|
-| `private` constructors | Simple; familiar access control | Only hides names, not structure shape |
-| `opaque` | Complete abstraction; kernel can't unfold | Cannot `#eval` without `@[implemented_by]` |
+| `private` constructors | Simple; familiar access control | Fields can still be public |
+| `opaque` | Complete abstraction; kernel can't unfold | Execution needs an implementation. A supplied body works with `#eval`. |
 | `@[irreducible]` | Softer barrier; can be overridden when needed | Not a hard boundary — `unfold` can pierce it |
 | `scoped` | Prevents namespace pollution | Only effective with disciplined `open` usage |
 

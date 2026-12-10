@@ -94,7 +94,7 @@ def duplicate [Clone α] (x : α) : α × α :=
      [ { carrier := Circle, inst := inferInstance, value := ⟨1.0⟩ },
        { carrier := Square, inst := inferInstance, value := ⟨2.0⟩ } ]
 
-   #eval shapes.map AnyShape.area   -- [3.141590, 4.000000]
+   #eval shapes.map AnyShape.area  -- => [3.141590, 4.000000]
    ```
 
    The dispatch really is dynamic: `AnyShape.area` picks the method out of a value at runtime. What you give up is exactly what Rust gives up — once packed, the carrier type is hidden, so a `Self`-returning method can only hand you back another `AnyShape`, never a statically known `Circle`.
@@ -141,7 +141,7 @@ def replicate (n : Nat) (x : α) : List α :=
 def replicateV (n : Nat) (x : α) : { xs : List α // xs.length = n } :=
   ⟨List.replicate n x, by simp⟩
 
-#eval (replicateV 3 'a').val   -- ['a', 'a', 'a']
+#eval (replicateV 3 'a').val  -- => ['a', 'a', 'a']
 ```
 
 ## Use-case cross-references

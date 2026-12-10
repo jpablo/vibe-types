@@ -22,8 +22,8 @@ def computation : StateT Nat (Except String) Nat := do
   modify (· + 10)               -- StateT effect
   get
 
-#eval computation.run 5    -- Except.ok (15, 15)
-#eval computation.run 0    -- Except.error "counter is zero"
+#eval computation.run 5  -- => Except.ok (15, 15)
+#eval computation.run 0  -- => Except.error "counter is zero"
 ```
 
 Reaching for a `WriterT` is the most common way to get caught out — it is not part of core:
@@ -32,7 +32,8 @@ Reaching for a `WriterT` is the most common way to get caught out — it is not 
 #check @StateT       -- Type u → (Type u → Type v) → Type u → Type (max u v)
 #check @OptionT
 #check @StateRefT'
--- error: Unknown identifier `WriterT`
+-- Unknown identifier `WriterT`
+-- error[lean.unknownIdentifier]
 #check @WriterT
 ```
 

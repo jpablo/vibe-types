@@ -58,7 +58,8 @@ noncomputable def client : MySet Nat := MySet.insert MySet.empty 42  -- OK: type
 #print axioms client   -- [Classical.choice] only — no project-specific axiom
 
 -- The abstraction holds even here, in the file that defines it:
-example : MySet Nat = List Nat := rfl  -- error: type mismatch, MySet Nat is not definitionally List Nat
+-- error: but is expected to have type MySet Nat = List Nat
+example : MySet Nat = List Nat := rfl  -- type mismatch, MySet Nat is not definitionally List Nat
 ```
 
 ## Interaction with other features
@@ -112,7 +113,8 @@ def client : Nat :=
 #print axioms client   -- 'client' does not depend on any axioms
 
 -- But you cannot prove anything about the results, because the bodies are hidden:
-example : Counter.value (Counter.increment Counter.new) = 1 := rfl  -- error: type mismatch, rfl cannot prove this — the definitions are opaque
+-- error: but is expected to have type Counter.new.increment.value = 1
+example : Counter.value (Counter.increment Counter.new) = 1 := rfl  -- type mismatch, rfl cannot prove this — the definitions are opaque
 ```
 
 ## Example B — Irreducible for controlled abstraction
@@ -151,7 +153,7 @@ Opacity is crucial for managing proof complexity. In Mathlib, large definitions 
 
 ## Use-case cross-references
 
-- [→ UC-08](../usecases/UC10-encapsulation.md) — Control what leaks across module boundaries.
+- [→ UC-10](../usecases/UC10-encapsulation.md) — Control what leaks across module boundaries.
 
 ## Source anchors
 

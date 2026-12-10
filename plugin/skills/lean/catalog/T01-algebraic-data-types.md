@@ -26,10 +26,11 @@ inductive Direction where
   | west
 
 def opposite : Direction → Direction
+  -- error: Missing cases:
   | .north => .south
   | .south => .north
   | .east  => .west
-  -- error: Missing cases: `Direction.west`
+  -- Missing cases: `Direction.west`
 ```
 
 Adding the missing case makes it compile:

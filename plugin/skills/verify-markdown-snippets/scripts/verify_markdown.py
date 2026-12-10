@@ -39,6 +39,7 @@ from verify_scala import diagnostic_mismatches as scala_diagnostic_mismatches
 from verify_scala import verify as verify_scala_snippet  # noqa: E402
 from verify_typescript import verify as verify_typescript_snippet  # noqa: E402
 from verify_typescript import diagnostic_mismatches as ts_diagnostic_mismatches  # noqa: E402
+from verify_lean import diagnostic_mismatches as lean_diagnostic_mismatches
 from verify_lean import verify as verify_lean_snippet  # noqa: E402
 
 # match_expected_errors is imported lazily inside main() so the orchestrator
@@ -264,6 +265,13 @@ def verify_all(snippets: list[dict]) -> list[dict]:
                 has_errors=not res["lean"]["ok"],
                 ran=res["lean"]["ran"],
             )
+            if res["lean"].get("checks"):
+                entry["status"] = "fail"
+            elif entry["status"] == "expected_fail":
+                problems = lean_diagnostic_mismatches(snip["source"], expected_errors, res["lean"]["errors"])
+                if problems:
+                    entry["status"] = "expected_fail_mismatched"
+                    entry["missing_error_codes"] = problems
         elif kind == "unlabeled":
             entry["status"] = "skipped_no_lang"
             entry["syntax"] = None
@@ -407,6 +415,8 @@ def _render_actual_errors(lines: list[str], r: dict) -> None:
         for e in tool_result["errors"]:
             rule = f" [{e['rule']}]" if e.get("rule") else ""
             lines.append(f"- line {e['line']}, col {e['col']}: {e['message']}{rule}")
+    for failure in tool_result.get("checks", []):
+        lines.append(f"- {failure}")
     if tool_result.get("warnings"):
         lines.append("")
         lines.append(f"**{tool_name} warnings:** {len(tool_result['warnings'])}")

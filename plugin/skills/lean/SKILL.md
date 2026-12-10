@@ -1,13 +1,13 @@
 ---
 name: lean
-description: Lean 4 compile-time safety techniques — dependent types, inductive types, type classes, termination checking, propositions as types, proof automation. Use this skill whenever the user writes Lean 4 code, mentions dependent types, asks about theorem proving, discusses inductive types, type classes, tactics (simp, omega, decide), subtypes, termination proofs, or any Lean type system feature. Also use when formalizing invariants, writing proof-carrying code, or porting type patterns from Scala, Rust, or Haskell to Lean.
+description: Lean 4 compile-time safety techniques — dependent types, inductive types, type classes, termination checking, propositions as types, proof automation. Use when designing Lean APIs, proving invariants, or debugging type errors involving inductive types, type classes, tactics, subtypes, or termination. Also use when formalizing invariants, writing proof-carrying code, or porting type patterns from Scala, Rust, or Haskell to Lean.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Lean 4 — Compile-Time Safety Techniques
 
-Read paths under `catalog/` and `usecases/` relative to the folder that contains this `SKILL.md`.
+Open the [guide index](README.md) for all catalog pages and use cases. The paths below are relative to this skill.
 
 ## Core tenets
 
@@ -70,13 +70,13 @@ Keep a value plain when the code uses it in one place only, and no branch depend
     - Make each effect safe to repeat. Give each request an identity, so that a second try has no second effect. Then a retry resolves an unknown outcome.
     - Record in the model the range of versions for which it is correct. Check the version at the boundary.
     - Apply the cost rule: add a case only when a caller acts on it in a different way.
-12. **Give each task and each resource an owner and a scope.** A task with no owner can run after its caller stops, and a resource with no owner stays in use. The owner is the code that starts the task or gets the resource. The scope is the part of the code in which the task or the resource can exist. The owner must wait for the task or cancel it before the scope ends. The scope must release each resource when it ends, also after an error or a cancellation.
+12. **Give each task and each resource an owner and a scope.** A task with no owner can run after its caller stops, and a resource with no owner stays in use. The owner is the code that starts the task or gets the resource. The scope is the part of the code in which the task or the resource can exist. The owner must wait for the task or cancel it before the scope ends. The scope must release each resource when it ends, also after an error or a cancellation. → `usecases/UC11-effect-tracking.md`
     - For a task, use a task group: `asyncio.TaskGroup` in Python or `JoinSet` in Rust. For a resource, use `with` in Python or `Drop` in Rust.
     - The owner also gets the result or the error of the task, so no error is lost.
     - Make cancellation a case in the result type of the task. Then the caller knows if the task completed, failed, or stopped.
     - A task that must run longer than its caller gets another explicit owner, such as a supervisor.
     - Tenet 8 gives each value one owner. This tenet does the same for tasks and resources.
-13. **Make each error, each repair, and each default visible.** The other tenets prevent an illegal value. This tenet covers the places where prevention stops: bad input, an unknown outcome (tenet 11), and an absent value. Code that continues there with no record hides the problem. Reject bad input at the boundary with an error that names the input and the cause. When the code repairs input, it must record the repair and tell the caller.
+13. **Make each error, each repair, and each default visible.** The other tenets prevent an illegal value. This tenet covers the places where prevention stops: bad input, an unknown outcome (tenet 11), and an absent value. Code that continues there with no record hides the problem. Reject bad input at the boundary with an error that names the input and the cause. When the code repairs input, it must record the repair and tell the caller. → `usecases/UC08-error-handling.md`
     - A default value is a decision. Make it in the parse step (tenet 3), where a reader can see it, and not in the core.
     - These hide a problem: an empty `except` block, `unwrap_or_default()`, `.get(key, default)`, and a filter that drops an item.
     - A record can be a log line, a metric, or a value that the caller gets.
@@ -88,62 +88,77 @@ Keep a value plain when the code uses it in one place only, and no branch depend
 
 ## Full catalog (type system features → constraints they enforce)
 
-- **Inductive types & pattern matching** — closed type hierarchies with exhaustive matching; compiler rejects incomplete matches → `catalog/T01-algebraic-data-types.md`
-- **Dependent types & Pi types** — return/field types depend on values; compiler checks index consistency → `catalog/T09-dependent-types.md`
-- **Structures, inheritance, constructors** — named-field product types with single-constructor guarantees; `extends` for inheritance → `catalog/T31-record-types.md`
-- **Type classes & instance resolution** — constrain generic functions to types with required capabilities → `catalog/T05-type-classes.md`
-- **Universes & universe polymorphism** — prevent type-in-type paradoxes; `Sort u`, `Type u`, `Prop` → `catalog/T35-universes-kinds.md`
-- **Propositions as types (Prop)** — encode invariants as `Prop`; compiler requires proof terms as evidence → `catalog/T29-propositions-as-types.md`
-- **Termination & well-founded recursion** — every recursive function must terminate; structural recursion or `termination_by` proof → `catalog/T28-termination.md`
-- **Totality, partial functions** — functions must handle all inputs; `partial` opts out but taints the result → `catalog/T51-totality.md`
-- **Monads, do-notation, IO** — side effects tracked via monadic types; `IO` demarcates impure computation → `catalog/T12-effect-tracking.md`
-- **Coercions & Coe** — automatic safe conversions between types; compiler inserts coercions where declared → `catalog/T18-conversions-coercions.md`
-- **Auto-bound implicits & instances** — compiler infers implicit arguments; `[inst : C a]` constrains to types with evidence → `catalog/T38-implicits-auto-bound.md`
-- **Macros, elaboration, syntax** — compile-time metaprogramming via `syntax`, `macro_rules`, and `elab` → `catalog/T17-macros-metaprogramming.md`
-- **Proof automation (simp, decide, omega)** — automate proof obligations; state what must hold, let tactics verify it → `catalog/T30-proof-automation.md`
-- **Subtypes & refinement types** — attach predicates to types (`{ n : Nat // n > 0 }`); construction requires proof → `catalog/T26-refinement-types.md`
-- **Opaque definitions & reducibility** — `opaque def` prevents unfolding outside the module; definitional encapsulation → `catalog/T21-encapsulation.md`
-- **Notation, attributes, options** — `@[simp]`, `@[inline]`, `@[reducible]` control how the checker treats definitions → `catalog/T39-notation-attributes.md`
-- **Literal types** — dependent types subsume literal types; any value can appear in a type via indexing → `catalog/T52-literal-types.md`
-- **Path-dependent types** — dependent types subsume path dependence; structures with type-valued fields → `catalog/T53-path-dependent-types.md`
-- **Newtypes & opaque definitions** — single-field structures, `abbrev`, `opaque` for hidden definitions → `catalog/T03-newtypes-opaque.md`
-- **Null safety** — no null in Lean; `Option α` is the standard pattern → `catalog/T13-null-safety.md`
-- **Type narrowing** — pattern matching narrows types; dependent match refines per branch → `catalog/T14-type-narrowing.md`
-- **Compile-time computation** — everything is compile-time; `#eval`, `decide`, `simp`, `native_decide` → `catalog/T16-compile-time-ops.md`
-- **Equality safety** — `BEq`/`DecidableEq` are opt-in; propositional vs boolean equality → `catalog/T20-equality-safety.md`
-- **Callable typing** — first-class functions, dependent function types, automatic currying → `catalog/T22-callable-typing.md`
-- **Type aliases** — `abbrev` (reducible), `def` (semireducible), `opaque` (irreducible) → `catalog/T23-type-aliases.md`
-- **Erased types & Prop** — `Prop` universe is erased at runtime; zero-cost proof evidence → `catalog/T27-erased-phantom.md`
-- **Immutability** — everything immutable by default; `IO.Ref` for controlled mutation → `catalog/T32-immutability-markers.md`
-- **Empty & False** — `Empty` type and `False` proposition; `absurd` for impossible cases → `catalog/T34-never-bottom.md`
-- **Type lambdas** — type-level functions are just functions; no special syntax needed → `catalog/T40-type-lambdas.md`
-- **Match on types** — dependent match works at the type level naturally → `catalog/T41-match-types.md`
-- **Const generics** *(via dependent types)* — dependent types subsume value-parameterized types → `catalog/T15-const-generics.md`
-- **Union types** *(via inductives)* — `Sum α β` or custom inductives for alternatives → `catalog/T02-union-intersection.md`
-- **Generics** *(via type classes)* — instance arguments `[Ord α]` serve as bounds → `catalog/T04-generics-bounds.md`
-- **Derivation** *(limited)* — `deriving Repr, BEq, Inhabited`; Mathlib extends further → `catalog/T06-derivation.md`
-- **Extension methods** *(via scoped instances)* — namespaced dot notation, `open ... in` → `catalog/T19-extension-methods.md`
-- **Coherence** *(via scoping)* — instance priority, `scoped instance`, overlap handling → `catalog/T25-coherence-orphan.md`
-- **Self type** *(via dependent types)* — no `Self` keyword; dependent types express this naturally → `catalog/T33-self-type.md`
-- **Instance resolution** — synthesis, backtracking, priority ordering → `catalog/T37-trait-solver.md`
-- **Context functions** *(via instance arguments)* — `[Ord α]` is automatically supplied → `catalog/T42-context-functions.md`
-- **Associated types** *(via structure fields)* — type-valued fields with `outParam` → `catalog/T49-associated-types.md`
-- **Runtime polymorphism** *(via coercions + type classes)* — heterogeneous collections, existential wrappers for open dispatch → `catalog/T36-trait-objects.md`
+- **Inductive types & pattern matching** — closed type hierarchies with exhaustive matching; compiler rejects incomplete matches → [T01](catalog/T01-algebraic-data-types.md)
+- **Dependent types & Pi types** — return/field types depend on values; compiler checks index consistency → [T09](catalog/T09-dependent-types.md)
+- **Structures, inheritance, constructors** — named-field product types with single-constructor guarantees; `extends` for inheritance → [T31](catalog/T31-record-types.md)
+- **Type classes & instance resolution** — constrain generic functions to types with required capabilities → [T05](catalog/T05-type-classes.md)
+- **Universes & universe polymorphism** — prevent type-in-type paradoxes; `Sort u`, `Type u`, `Prop` → [T35](catalog/T35-universes-kinds.md)
+- **Propositions as types (Prop)** — encode invariants as `Prop`; compiler requires proof terms as evidence → [T29](catalog/T29-propositions-as-types.md)
+- **Termination & well-founded recursion** — total recursive definitions must terminate; structural recursion or `termination_by` proof → [T28](catalog/T28-termination.md)
+- **Totality, partial functions** — functions must handle all inputs; recursive `partial` definitions are opaque to proofs → [T51](catalog/T51-totality.md)
+- **Monads, do-notation, IO** — side effects tracked via monadic types; `IO` demarcates impure computation → [T12](catalog/T12-effect-tracking.md)
+- **Coercions & Coe** — automatic safe conversions between types; compiler inserts coercions where declared → [T18](catalog/T18-conversions-coercions.md)
+- **Auto-bound implicits & instances** — compiler infers implicit arguments; `[inst : C a]` constrains to types with evidence → [T38](catalog/T38-implicits-auto-bound.md)
+- **Macros, elaboration, syntax** — compile-time metaprogramming via `syntax`, `macro_rules`, and `elab` → [T17](catalog/T17-macros-metaprogramming.md)
+- **Proof automation (simp, decide, omega)** — automate proof obligations; state what must hold, let tactics verify it → [T30](catalog/T30-proof-automation.md)
+- **Subtypes & refinement types** — attach predicates to types (`{ n : Nat // n > 0 }`); construction requires proof → [T26](catalog/T26-refinement-types.md)
+- **Opaque definitions & reducibility** — `opaque` blocks kernel reduction through the body; definitional encapsulation → [T21](catalog/T21-encapsulation.md)
+- **Notation, attributes, options** — `@[simp]`, `@[inline]`, `@[reducible]` control how the checker treats definitions → [T39](catalog/T39-notation-attributes.md)
+- **Literal types** — dependent types subsume literal types; any value can appear in a type via indexing → [T52](catalog/T52-literal-types.md)
+- **Path-dependent types** — dependent types subsume path dependence; structures with type-valued fields → [T53](catalog/T53-path-dependent-types.md)
+- **Newtypes & opaque definitions** — single-field structures, `abbrev`, `opaque` for hidden definitions → [T03](catalog/T03-newtypes-opaque.md)
+- **Null safety** — no null in Lean; `Option α` is the standard pattern → [T13](catalog/T13-null-safety.md)
+- **Type narrowing** — pattern matching narrows types; dependent match refines per branch → [T14](catalog/T14-type-narrowing.md)
+- **Compile-time computation** — kernel reduction, proof tactics, and execution with `#eval` → [T16](catalog/T16-compile-time-ops.md)
+- **Equality safety** — `BEq`/`DecidableEq` are opt-in; propositional vs boolean equality → [T20](catalog/T20-equality-safety.md)
+- **Callable typing** — first-class functions, dependent function types, automatic currying → [T22](catalog/T22-callable-typing.md)
+- **Type aliases** — `abbrev` (reducible), `def` (semireducible), `opaque` (irreducible) → [T23](catalog/T23-type-aliases.md)
+- **Erased types & Prop** — `Prop` universe is erased at runtime; zero-cost proof evidence → [T27](catalog/T27-erased-phantom.md)
+- **Immutability** — everything immutable by default; `IO.Ref` for controlled mutation → [T32](catalog/T32-immutability-markers.md)
+- **Empty & False** — `Empty` type and `False` proposition; `absurd` for impossible cases → [T34](catalog/T34-never-bottom.md)
+- **Type lambdas** — type-level functions are just functions; no special syntax needed → [T40](catalog/T40-type-lambdas.md)
+- **Match on types** — dependent match works at the type level naturally → [T41](catalog/T41-match-types.md)
+- **Const generics** *(via dependent types)* — dependent types subsume value-parameterized types → [T15](catalog/T15-const-generics.md)
+- **Union types** *(via inductives)* — `Sum α β` or custom inductives for alternatives → [T02](catalog/T02-union-intersection.md)
+- **Generics** *(via type classes)* — instance arguments `[Ord α]` serve as bounds → [T04](catalog/T04-generics-bounds.md)
+- **Derivation** *(limited)* — `deriving Repr, BEq, Inhabited`; Mathlib extends further → [T06](catalog/T06-derivation.md)
+- **Extension methods** *(via scoped instances)* — namespaced dot notation, `open ... in` → [T19](catalog/T19-extension-methods.md)
+- **Coherence** *(via scoping)* — instance priority, `scoped instance`, overlap handling → [T25](catalog/T25-coherence-orphan.md)
+- **Self type** *(via dependent types)* — no `Self` keyword; dependent types express this naturally → [T33](catalog/T33-self-type.md)
+- **Instance resolution** — synthesis, backtracking, priority ordering → [T37](catalog/T37-trait-solver.md)
+- **Context functions** *(via instance arguments)* — `[Ord α]` is automatically supplied → [T42](catalog/T42-context-functions.md)
+- **Associated types** *(via structure fields)* — type-valued fields with `outParam` → [T49](catalog/T49-associated-types.md)
+- **Runtime polymorphism** *(via coercions + type classes)* — heterogeneous collections, existential wrappers for open dispatch → [T36](catalog/T36-trait-objects.md)
 
-- **Functor / Applicative / Monad** — native type classes; do-notation desugars to bind → `catalog/T54-functor-applicative-monad.md`
-- **Monad transformers** — StateT, ReaderT, ExceptT; MonadLift between layers → `catalog/T55-monad-transformers.md`
-- **Tagless final** *(via type class abstraction)* — polymorphic interpretation → `catalog/T56-tagless-final.md`
-- **Typestate pattern** — indexed inductive types for protocol states → `catalog/T57-typestate.md`
-- **Witness & evidence types** — Prop proofs as evidence; Decidable for runtime → `catalog/T58-witness-evidence.md`
-- **Existential types** — Sigma types, existential quantification → `catalog/T59-existential-types.md`
-- **Recursive types** — inductive types ARE recursive types; termination checked → `catalog/T61-recursive-types.md`
+- **Functor / Applicative / Monad** — native type classes; do-notation desugars to bind → [T54](catalog/T54-functor-applicative-monad.md)
+- **Monad transformers** — StateT, ReaderT, ExceptT; MonadLift between layers → [T55](catalog/T55-monad-transformers.md)
+- **Tagless final** *(via type class abstraction)* — polymorphic interpretation → [T56](catalog/T56-tagless-final.md)
+- **Typestate pattern** — indexed inductive types for protocol states → [T57](catalog/T57-typestate.md)
+- **Witness & evidence types** — Prop proofs as evidence; Decidable for runtime → [T58](catalog/T58-witness-evidence.md)
+- **Existential types** — Sigma types, existential quantification → [T59](catalog/T59-existential-types.md)
+- **Recursive types** — inductive types ARE recursive types; termination checked → [T61](catalog/T61-recursive-types.md)
 ## Use cases (problem → which features help)
 
-- **Preventing invalid states** — make illegal states unrepresentable at compile time (inductive types, subtypes, dependent types) → `usecases/UC01-invalid-states.md`
-- **Domain modeling with dependent types** — model domain invariants as type-level constraints the compiler enforces → `usecases/UC02-domain-modeling.md`
-- **Totality & exhaustiveness** — every function handles all inputs; no unmatched cases → `usecases/UC03-exhaustiveness.md`
-- **Compile-time invariants** — attach invariants to data; compiler verifies them via proofs → `usecases/UC12-compile-time.md`
-- **Safe effectful programming** — track side effects via IO and monads; prevent untracked mutation → `usecases/UC11-effect-tracking.md`
-- **Generic programming with type classes** — constrain generic code to types with required capabilities → `usecases/UC04-generic-constraints.md`
-- **Safe recursion & termination** — all recursion terminates; structural or well-founded proof → `usecases/UC24-termination.md`
-- **Encapsulation & module boundaries** — control what leaks across module boundaries → `usecases/UC10-encapsulation.md`
+- **Preventing invalid states** — make illegal states unrepresentable at compile time (inductive types, subtypes, dependent types) → [UC01](usecases/UC01-invalid-states.md)
+- **Domain modeling with dependent types** — model domain invariants as type-level constraints the compiler enforces → [UC02](usecases/UC02-domain-modeling.md)
+- **Totality & exhaustiveness** — every function handles all inputs; no unmatched cases → [UC03](usecases/UC03-exhaustiveness.md)
+- **Compile-time invariants** — attach invariants to data; compiler verifies them via proofs → [UC12](usecases/UC12-compile-time.md)
+- **Safe effectful programming** — track side effects via IO and monads; prevent untracked mutation → [UC11](usecases/UC11-effect-tracking.md)
+- **Generic programming with type classes** — constrain generic code to types with required capabilities → [UC04](usecases/UC04-generic-constraints.md)
+- **Safe recursion & termination** — termination of total definitions by a structural or well-founded proof → [UC24](usecases/UC24-termination.md)
+- **Encapsulation & module boundaries** — control what leaks across module boundaries → [UC10](usecases/UC10-encapsulation.md)
+- **Immutability** — Use immutable updates and local mutation in a pure computation. → [UC06](usecases/UC06-immutability.md)
+- **Callable Contracts** — Express callback arguments and results in the function type. → [UC07](usecases/UC07-callable-contracts.md)
+- **Error Handling** — Track missing values, domain errors, and IO errors. → [UC08](usecases/UC08-error-handling.md)
+- **Configuration and Builder Patterns** — Validate required settings before exposing a configuration. → [UC09](usecases/UC09-builder-config.md)
+- **Protocol State Machines** — Restrict each operation to a valid protocol state. → [UC13](usecases/UC13-state-machines.md)
+- **Extensibility** — Add operations with type classes and scoped instances. → [UC14](usecases/UC14-extensibility.md)
+- **Equality** — Choose equality for computation or for use in a proof. → [UC15](usecases/UC15-equality.md)
+- **Nullability** — Handle absent data with `Option`. → [UC16](usecases/UC16-nullability.md)
+- **Type Arithmetic** — Check array bounds and matrix dimensions in types. → [UC18](usecases/UC18-type-arithmetic.md)
+- **Serialization (Limited Built-in Support)** — Encode and decode external formats and preserve field errors. → [UC19](usecases/UC19-serialization.md)
+
+## Worked examples
+
+- Decode queued and completed jobs, then check a client call and a JSON round trip. [Queue API](examples/JobQueue.lean) · [Client](examples/QueueClient.lean)
+- Acquire a resource, give a callback access to one operation, and release the resource when the callback exits. [Scoped writer](examples/ScopedWriter.lean) · [Cleanup client](examples/CleanupClient.lean)

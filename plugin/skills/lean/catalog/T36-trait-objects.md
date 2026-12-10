@@ -52,7 +52,7 @@ instance : HasArea Shape where
 
 -- Heterogeneous collection with dynamic dispatch
 def shapes : List Shape := [Circle.mk 3.0, Rectangle.mk 4.0 5.0]
-#eval shapes.map HasArea.area  -- [28.274334, 20.000000]
+#eval shapes.map HasArea.area  -- => [28.274334, 20.000000]
 ```
 
 ## Interaction with other features
@@ -137,7 +137,7 @@ def canvas : List AnyDrawable := [
   ⟨Dot.mk 5 5⟩
 ]
 
-#eval canvas.map Drawable.draw  -- ["Line(0, 10)", "Dot(5, 5)"]
+#eval canvas.map Drawable.draw  -- => ["Line(0, 10)", "Dot(5, 5)"]
 ```
 
 ## Use-case cross-references

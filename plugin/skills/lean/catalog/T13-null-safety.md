@@ -50,7 +50,8 @@ def report (a b : Nat) : String :=
    #check @Array.getD    -- Array α → Nat → α → α
 
    #eval (none : Option Nat).getD 0              -- 0
-   #eval (#[1, 2, 3] : Array Nat).getD 7 0       -- 0 — out of bounds, explicit default
+   -- out of bounds, explicit default
+   #eval (#[1, 2, 3] : Array Nat).getD 7 0  -- 0
    ```
 
    (There is no `Array.get!` in Lean 4 core; the `Inhabited`-based array accessor is
@@ -83,7 +84,7 @@ def lookupEmail (id : Nat) : Option String := do
   return email
 -- If any step returns `none`, the whole computation is `none`.
 
-#eval lookupEmail 42    -- some "alice@example.com"
+#eval lookupEmail 42  -- => some "alice@example.com"
 #eval lookupEmail 99    -- none
 ```
 

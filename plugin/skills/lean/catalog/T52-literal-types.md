@@ -46,11 +46,11 @@ def triple : Vector String 3 := #v["a", "b", "c"]
 
 1. **No special syntax for singletons.** Unlike TypeScript's `42` type or Scala 3's `val x: 42 = 42`, Lean requires you to spell out the constraint: `{ n : Nat // n = 42 }`. This is more verbose but strictly more general.
 
-2. **Proof obligations can be heavy.** When you create a `Fin n` or a refined subtype, Lean requires a proof that the constraint holds. For literals, `by omega` or `by decide` usually suffices, but complex constraints may require manual proofs.
+2. **Proof obligations can be heavy.** When you create a `Fin n` or a refined subtype, Lean requires a proof that the constraint holds. A literal such as `(5 : Fin 3)` wraps to 2. To preserve external input, use `if h : n < k then some ⟨n, h⟩ else none`. For an explicit proof, `by omega` or `by decide` often suffices, but complex constraints may require manual proofs.
 
 3. **Nat literals are polymorphic.** The literal `42` in Lean has type `Nat` by default, not a singleton type. To get a constrained type, you must explicitly use `Fin`, a subtype, or a proof-carrying construction.
 
-4. **The coercion runs downhill only.** `Fin n → Nat` *is* automatic — core provides the coercion and Lean inserts it for you, so `double x` elaborates for `x : Fin 100` and `#check (x : Nat)` prints `↑x`. Writing `.val` is optional. The direction that does not exist is `Nat → Fin n`: a bare `Nat` carries no bound, so `(n : Fin 5)` for `n : Nat` is a plain `Type mismatch`. Build it with a proof (`⟨n, h⟩`) or a total wrapping operation (`Fin.ofNat n : Fin k`, which reduces mod `k` and needs `[NeZero k]`).
+4. **The coercion runs downhill only.** `Fin n → Nat` *is* automatic — core provides the coercion and Lean inserts it for you, so `double x` elaborates for `x : Fin 100` and `#check (x : Nat)` prints `↑x`. Writing `.val` is optional. The direction that does not exist is `Nat → Fin n`: a bare `Nat` carries no bound, so `(n : Fin 5)` for `n : Nat` is a plain `Type mismatch`. Build it with a proof (`⟨n, h⟩`) or a total wrapping operation (`Fin.ofNat k n : Fin k`, which reduces mod `k` and needs `[NeZero k]`).
 
 5. **Decidability is about tactics, not about subtypes.** `{ x : T // P x }` imposes no decidability requirement on `P` whatsoever. You need a proof for the one element you are constructing, and that proof can be an ordinary constructive term even when `P` has no `Decidable` instance at all — `⟨fun n => n + 1, fun n => Nat.le_succ n⟩ : { f : Nat → Nat // ∀ n, n ≤ f n }` type-checks fine. Decidability only matters if you want `by decide` to *find* the proof for you; ask for it here and you get `failed to synthesize Decidable (…)`.
 
@@ -81,13 +81,15 @@ def colors : Vector String 3 := #v["red", "green", "blue"]
 def double (n : Nat) : Nat := n * 2
 def idx : Fin 100 := ⟨7, by omega⟩
 
-#eval double idx     -- 14 — no `.val` written anywhere
+-- no `.val` written anywhere
+#eval double idx  -- 14
 #check (idx : Nat)   -- ↑idx : Nat
 
 -- The reverse direction is the one that does not exist. Either carry the proof...
 def mkFin (n : Nat) (h : n < 5) : Fin 5 := ⟨n, h⟩
 -- ...or use a total operation that makes the value fit:
-#eval Fin.ofNat 5 12  -- 2 : Fin 5 (reduces mod 5; needs [NeZero 5])
+-- Fin 5 (reduces mod 5; needs [NeZero 5])
+#eval Fin.ofNat 5 12  -- 2
 ```
 
 ## Example B — Subtype as a singleton type
@@ -122,8 +124,8 @@ def describe (n : Nat) : if n == 0 then String else Nat :=
   | 0 => "zero"
   | k + 1 => (k + 1) * 2
 
-#eval describe 0    -- "zero" : String
-#eval describe 5    -- 10 : Nat
+#eval describe 0  -- "zero"
+#eval describe 5  -- 10
 ```
 
 ## Common type-checker errors and how to read them

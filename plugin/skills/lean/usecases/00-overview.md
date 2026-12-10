@@ -23,18 +23,26 @@ Every use-case document follows this template:
 - By feature: jump from catalog docs via use-case links.
 - By matrix: use the shared [techniques matrix](https://github.com/jpablo/vibe-types/blob/main/taxonomy/techniques.md).
 
-## Numbering
+## Use cases
 
-Use-case documents are numbered `01` through `10`:
-
-- `UC01-invalid-states.md`
-- `UC02-domain-modeling.md`
-- `UC03-exhaustiveness.md`
-- `UC12-compile-time.md`
-- `UC11-effect-tracking.md`
-- `UC04-generic-constraints.md`
-- `UC24-termination.md`
-- `UC10-encapsulation.md`
+- [UC01 — Preventing Invalid States](UC01-invalid-states.md)
+- [UC02 — Domain Modeling with Dependent Types](UC02-domain-modeling.md)
+- [UC03 — Totality and Exhaustiveness](UC03-exhaustiveness.md)
+- [UC04 — Generic Programming with Type Classes](UC04-generic-constraints.md)
+- [UC06 — Immutability](UC06-immutability.md)
+- [UC07 — Callable Contracts](UC07-callable-contracts.md)
+- [UC08 — Error Handling](UC08-error-handling.md)
+- [UC09 — Configuration and Builder Patterns](UC09-builder-config.md)
+- [UC10 — Encapsulation and Module Boundaries](UC10-encapsulation.md)
+- [UC11 — Safe Effectful Programming](UC11-effect-tracking.md)
+- [UC12 — Compile-Time Invariants](UC12-compile-time.md)
+- [UC13 — Protocol State Machines](UC13-state-machines.md)
+- [UC14 — Extensibility](UC14-extensibility.md)
+- [UC15 — Equality](UC15-equality.md)
+- [UC16 — Nullability](UC16-nullability.md)
+- [UC18 — Type Arithmetic](UC18-type-arithmetic.md)
+- [UC19 — Serialization (Limited Built-in Support)](UC19-serialization.md)
+- [UC24 — Safe Recursion and Termination](UC24-termination.md)
 
 ## Snippet Style
 

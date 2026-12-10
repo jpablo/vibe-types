@@ -49,7 +49,8 @@ structure Seconds where
 def speed (d : Meters) (t : Seconds) : Float :=
   d.val / t.val
 
--- error: Application type mismatch: The argument s has type Seconds but is expected to have type Meters
+-- Application type mismatch: The argument s has type Seconds but is expected to have type Meters
+-- error: but is expected to have type Meters
 def wrong (s : Seconds) : Float := speed s s
 ```
 

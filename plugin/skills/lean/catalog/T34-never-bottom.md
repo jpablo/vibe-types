@@ -63,8 +63,9 @@ def safeHead (xs : List α) (h : xs ≠ []) : α :=
 
    ```lean
    example (h : ¬ (0 = 1)) : Nat :=
+     -- error: but is expected to have type 0 = 1
      absurd (5 : Nat) h
-     -- error: Application type mismatch: `5` has type `Nat` of sort `Type`
+     -- Application type mismatch: `5` has type `Nat` of sort `Type`
      --        but is expected to have type `0 = 1` of sort `Prop`
    ```
 

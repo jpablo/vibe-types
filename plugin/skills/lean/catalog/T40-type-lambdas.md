@@ -17,8 +17,9 @@ Note what Lean did there: it *generalized the universe*, turning an unannotated 
 That generalization is what makes type-level functions work across the hierarchy — **not** cumulativity. Lean 4's universes are **not cumulative** (Coq's are). `Type 0 : Type 1 : Type 2 : ...` is a chain of typing judgements about the constants `Type 0`, `Type 1`, …; it is not a subtyping rule, and `α : Type 0` does *not* also give `α : Type 1`:
 
 ```lean
+-- error: but is expected to have type Type 1
 def notCumulative : Type 1 := Nat
--- error: Type mismatch: `Nat` has type `Type` of sort `Type 1`,
+-- Type mismatch: `Nat` has type `Type` of sort `Type 1`,
 --        but is expected to have type `Type 1` of sort `Type 2`
 ```
 
@@ -83,8 +84,9 @@ def id' {α : Sort u} (a : α) : α := a
 
    example : TIf true := (3 : Nat)   -- OK: `TIf true` reduces to `Nat`
 
+   -- error: but is expected to have type TIf b
    example (b : Bool) : TIf b := (3 : Nat)
-   -- error: Type mismatch: `3` has type `Nat` but is expected to have type `TIf b`
+   -- Type mismatch: `3` has type `Nat` but is expected to have type `TIf b`
    ```
 
 3. **Definitional equality matters.** Two type-level computations must reduce to a common form to be interchangeable. This is where transparency bites: `@[irreducible]` stops the *elaborator* — unification and instance search give up on the definition — even though the kernel ignores the attribute and would unfold it. Only `opaque` blocks both.

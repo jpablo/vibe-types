@@ -78,8 +78,9 @@ def expensiveComputation : Nat := 1 + 1
 
    -- `opaque` is the real barrier: neither elaborator nor kernel can see through it.
    opaque secret : Nat := 5
+   -- error: Tactic `rfl` failed: The left-hand side
    example : secret = 5 := by with_unfolding_all rfl
-   -- error: Tactic `rfl` failed: `secret` is not definitionally equal to `5`
+   -- Tactic `rfl` failed: `secret` is not definitionally equal to `5`
    ```
 
 ## Beginner mental model
@@ -118,8 +119,9 @@ end MyModule
 ### `Invalid simp theorem`
 
 ```lean
+-- error: Invalid simp theorem: Equation is equivalent to
 @[simp] theorem triv (n : Nat) : n = n := rfl
--- error: Invalid simp theorem: Equation is equivalent to n = n
+-- Invalid simp theorem: Equation is equivalent to n = n
 ```
 
 ```
@@ -151,7 +153,7 @@ Attributes are the primary way to organize proof automation in Lean and Mathlib.
 
 ## Use-case cross-references
 
-- [→ UC-08](../usecases/UC10-encapsulation.md) — Attributes control what the simplifier sees across module boundaries.
+- [→ UC-10](../usecases/UC10-encapsulation.md) — Attributes control what the simplifier sees across module boundaries.
 
 ## Source anchors
 

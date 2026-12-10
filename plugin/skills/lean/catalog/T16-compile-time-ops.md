@@ -22,7 +22,7 @@ Key mechanisms:
 More specifically:
 
 - **Type-level computation.** Expressions in types are reduced during checking. `Vector α (2 + 3)` is the same type as `Vector α 5` because the kernel computes `2 + 3 = 5`.
-- **Decidable proof discharge.** Any proposition with a `Decidable` instance can be proved by `decide` — the compiler evaluates the decision procedure and checks the result.
+- **Decidable proof discharge.** `by decide` proves a closed proposition when the decision procedure reduces to true. For a variable `n : Nat`, prove `0 + n = n` with `Nat.zero_add n`.
 - **Elaboration-time evaluation.** `#eval` runs arbitrary Lean code during file processing, enabling compile-time checks, code generation, and testing.
 
 ## Minimal snippet
@@ -67,8 +67,9 @@ theorem secret_eq : secret = 42 := by with_unfolding_all rfl
 #print axioms secret_eq   -- 'secret_eq' does not depend on any axioms
 
 -- `opaque` is a genuine barrier: nothing reduces it
+-- error: Tactic `rfl` failed: The left-hand side
 example : hidden = 42 := by with_unfolding_all rfl
--- error: Tactic `rfl` failed: hidden is not definitionally equal to 42
+-- Tactic `rfl` failed: hidden is not definitionally equal to 42
 ```
 
 4. **`native_decide` is trusted.** It uses compiled code and is not verified by the kernel — it is a trust boundary. For fully verified proofs, use `decide` or explicit proof terms.

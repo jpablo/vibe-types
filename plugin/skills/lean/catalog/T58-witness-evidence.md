@@ -27,7 +27,8 @@ def safeDiv (a : Nat) (b : Nat) (_h : b ≠ 0) : Nat :=
   a / b
 
 #eval safeDiv 10 3 (by decide)   -- 3
-#eval (10 : Nat) / 0             -- 0 -- unguarded division is legal, just useless
+-- unguarded division is legal, just useless
+#eval (10 : Nat) / 0  -- 0
 ```
 
 The zero call site is unwritable because the obligation cannot be discharged:
@@ -36,7 +37,8 @@ The zero call site is unwritable because the obligation cannot be discharged:
 def safeDiv (a : Nat) (b : Nat) (_h : b ≠ 0) : Nat :=
   a / b
 
--- error: Tactic `decide` proved that the proposition 0 ≠ 0 is false
+-- Tactic `decide` proved that the proposition 0 ≠ 0 is false
+-- error: Tactic `decide` proved that the proposition
 #eval safeDiv 10 0 (by decide)
 ```
 
@@ -95,7 +97,7 @@ def describeSign (n : Int) : String :=
     -- we know n = 0 from exhaustion
     "zero"
 
-#eval describeSign 42     -- "42 is positive ..."
+#eval describeSign 42  -- "42 is positive"
 #eval describeSign (-3)   -- "-3 is negative"
 #eval describeSign 0      -- "zero"
 ```

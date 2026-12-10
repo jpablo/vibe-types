@@ -44,7 +44,8 @@ end MyModule
 #eval Greet.greet (42 : Nat)          -- "Hello, number 42!"
 
 open MyModule in
-#eval Greet.greet (42 : Nat)          -- "#42" (scoped overrides)
+-- scoped overrides
+#eval Greet.greet (42 : Nat)  -- "#42"
 ```
 
 ## Interaction with other features
@@ -87,7 +88,8 @@ instance (priority := 500) : Render Nat where
 instance (priority := 1000) : Render Nat where
   render n := s!"Nat({n})"
 
-#eval Render.render (42 : Nat)   -- "Nat(42)" (higher priority wins — no error, no warning)
+-- higher priority wins — no error, no warning
+#eval Render.render (42 : Nat)  -- "Nat(42)"
 
 -- Drop the priorities and the overlap is still not an error. The most recently
 -- declared instance simply wins, quietly:

@@ -50,22 +50,24 @@ def main : IO Unit := do
 
 ### Pattern C — Error handling via ExceptT
 
+`ExceptT AppError IO` adds a domain error channel. A lifted IO action can still raise `IO.Error`. Catch that error in IO and translate it when the public contract requires a domain error.
+
 ```lean
 inductive AppError where
-  | notFound (key : String)
-  | invalid (msg : String)
+  | empty
+  | io (message : String)
   deriving Repr
 
 abbrev App := ExceptT AppError IO
 
-def lookupConfig (key : String) : App String := do
-  -- ...
-  throw (.notFound key)
+def readConfig (read : IO String) : App String := ExceptT.mk do
+  try
+    let value ← read
+    return if value.isEmpty then .error .empty else .ok value
+  catch e => return .error (.io e.toString)
 
-def main : IO Unit := do
-  match ← lookupConfig "db_url" |>.run with
-  | .ok url    => IO.println s!"URL: {url}"
-  | .error err => IO.eprintln s!"Error: {repr err}"
+-- Translate IO.Error before returning from the IO action.
+#eval (readConfig (pure "db")).run  -- => Except.ok "db"
 ```
 
 ### Pattern D — Monad transformer stack
@@ -88,13 +90,17 @@ abbrev AppM := ReaderT Config (StateT AppState (ExceptT AppError IO))
 -- Pure code cannot call AppM functions.
 ```
 
+### Scoped cleanup
+
+For a temporary directory, `IO.FS.withTempDir` removes the directory after the callback finishes or throws. For custom acquisition and release, put `try`/`finally` after successful acquisition. The owner can pass a single write operation to its client. Keep uses of that operation inside the callback, including any child tasks. Lean does not enforce that lifetime. [Scoped writer](../examples/ScopedWriter.lean) · [Cleanup client](../examples/CleanupClient.lean)
+
 ## Tradeoffs
 
 | Pattern | Strength | Weakness |
 |---------|----------|----------|
 | Plain IO | Simple; sufficient for scripts | No distinction between "reads" and "writes" |
 | StateT | Explicit state threading; testable | Transformer stacking adds complexity |
-| ExceptT | Typed error handling; no exceptions | Must handle errors at every boundary |
+| ExceptT | Explicit domain error channel | Underlying IO errors can still escape |
 | Full stack | Maximum precision in effect tracking | Verbose types; `MonadLift` ceremony |
 
 ## When to use which feature

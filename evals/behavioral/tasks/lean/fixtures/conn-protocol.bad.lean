@@ -7,7 +7,7 @@ inductive ConnState
   | established
 
 structure Conn where
-  state : ConnState
+  state : ConnState := .closed
 
 def Conn.closed : Conn := { state := .closed }
 

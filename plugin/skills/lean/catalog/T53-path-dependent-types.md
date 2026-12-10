@@ -34,7 +34,8 @@ def store (k : Key) (v : k.ValueType) : String :=
 #check store username "alice"  -- OK: username.ValueType = String
 
 -- The mismatch is reported against the *unreduced* projection, not against `Nat`:
--- error: Application type mismatch: "thirty" has type String but is expected to have type age.ValueType
+-- Application type mismatch: "thirty" has type String but is expected to have type age.ValueType
+-- error: but is expected to have type age.ValueType
 #check store age "thirty"
 ```
 
@@ -130,7 +131,8 @@ def ageEntry : Entry age := ⟨30⟩
 def emailEntry : Entry email := ⟨"alice@example.com"⟩
 
 -- The entry type depends on the key — compiler rejects mismatches
--- error: Application type mismatch: "thirty" has type String but is expected to have type age.ValType
+-- Application type mismatch: "thirty" has type String but is expected to have type age.ValType
+-- error: but is expected to have type age.ValType
 def badEntry : Entry age := ⟨"thirty"⟩
 
 -- A function whose argument type depends on the key parameter

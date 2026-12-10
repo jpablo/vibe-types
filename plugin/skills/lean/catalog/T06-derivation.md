@@ -36,9 +36,9 @@ structure Point where
   y : Int
   deriving Repr, BEq, Hashable, Inhabited
 
-#eval (⟨1, 2⟩ : Point)            -- { x := 1, y := 2 }
+#eval (⟨1, 2⟩ : Point)  -- => { x := 1, y := 2 }
 #eval (⟨1, 2⟩ : Point) == ⟨1, 3⟩  -- false
-#eval (default : Point)            -- { x := 0, y := 0 }
+#eval (default : Point)  -- => { x := 0, y := 0 }
 ```
 
 ```lean
@@ -47,8 +47,9 @@ inductive Color where | red | green | blue
 
 -- Deriving Monad fails: Color is a plain type, not a `Type → Type` functor,
 -- and there is no deriving handler for Monad anyway.
-deriving instance Monad for Color
 -- error: No deriving handlers have been implemented for class `Monad`
+deriving instance Monad for Color
+-- No deriving handlers have been implemented for class `Monad`
 ```
 
 ## Interaction with other features
@@ -87,7 +88,7 @@ inductive Suit where
   deriving Repr, BEq, Ord, DecidableEq
 
 -- `Ord` provides `compare`; the ordering follows constructor declaration order.
-#eval compare Suit.hearts Suit.spades  -- Ordering.lt
+#eval compare Suit.hearts Suit.spades  -- => Ordering.lt
 #eval Suit.hearts == Suit.hearts       -- true
 ```
 

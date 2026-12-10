@@ -30,7 +30,7 @@ More specifically:
 def List.second? (xs : List α) : Option α :=
   xs.drop 1 |>.head?
 
-#eval [1, 2, 3].second?   -- some 2
+#eval [1, 2, 3].second?  -- => some 2
 #eval ([] : List Nat).second?  -- none
 ```
 
@@ -42,7 +42,8 @@ namespace MyModule
 end MyModule
 
 open MyModule in
-#eval toString (42 : Nat)   -- "#42" (scoped instance active)
+-- scoped instance active
+#eval toString (42 : Nat)  -- "#42"
 ```
 
 ## Interaction with other features
@@ -66,7 +67,8 @@ open MyModule in
 def List.tagAll (sep : String) (xs : List String) : String :=
   sep.intercalate xs
 
-#eval ["a", "b", "c"].tagAll "-"   -- "a-b-c" -- the receiver filled `xs`, not `sep`
+-- the receiver filled `xs`, not `sep`
+#eval ["a", "b", "c"].tagAll "-"  -- "a-b-c"
 ```
 
 3. **Fields and namespace functions cannot collide.** The situation "a field `foo` and also a function `S.foo`" cannot arise: the field projection *is* the declaration `S.foo`, so a later `def S.foo` is rejected outright rather than shadowed.
@@ -75,8 +77,9 @@ def List.tagAll (sep : String) (xs : List String) : String :=
 structure S where
   foo : Nat
 
-def S.foo (s : S) : Nat := 99
 -- error: invalid declaration name `foo`, structure `S` has field `foo`
+def S.foo (s : S) : Nat := 99
+-- invalid declaration name `foo`, structure `S` has field `foo`
 ```
 
 4. **Scoped instances conflict silently.** Opening two namespaces with competing scoped instances produces **no** ambiguity error — the most recently opened (or highest-priority) one quietly wins, and swapping the order in `open` swaps the result. Use `instance (priority := ...)` to make the winner deliberate rather than incidental. This mirrors the same "silently picks, never complains" behaviour that overlapping `Coe` instances have [→ T18](T18-conversions-coercions.md).
@@ -90,10 +93,12 @@ namespace Star
 end Star
 
 open Hash Star in
-#eval toString (42 : Nat)   -- "*42" -- Star opened last, Star wins
+-- Star opened last, Star wins
+#eval toString (42 : Nat)  -- "*42"
 
 open Star Hash in
-#eval toString (42 : Nat)   -- "#42" -- order reversed, so is the answer
+-- order reversed, so is the answer
+#eval toString (42 : Nat)  -- "#42"
 ```
 
 5. **You *do* need the import — but not `open`.** Unlike Kotlin, where an extension function must be imported *by name* to be callable, in Lean the requirement runs the other way round: you must `import` the module that defines the function (nothing is visible without it), but once imported, dot notation needs neither `open` nor qualification. `xs.myHelper` resolves through the namespace of `xs`'s type on its own.

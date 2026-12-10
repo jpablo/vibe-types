@@ -147,7 +147,8 @@ Dependent types are the core of the Curry-Howard correspondence in Lean. A Pi ty
 -- Sigma type: a value paired with a second value whose *type* depends on the first
 def sigmaExample : (n : Nat) × Fin n := ⟨3, ⟨2, by omega⟩⟩
 
-#eval sigmaExample.fst   -- 3 — the witness is data and projects computably
+-- the witness is data and projects computably
+#eval sigmaExample.fst  -- 3
 
 -- The existential is a different type: `∃ n, n > 0` is a `Prop`, and its witness
 -- can only be recovered through `Classical.choice`, hence `noncomputable`.
@@ -167,7 +168,7 @@ Coming from Scala: Sigma types are what Scala encodes with path-dependent types 
 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Dependent types enforce invariants (e.g., non-empty vectors) at the type level.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Model domain constraints as type indices.
-- [→ UC-04](../usecases/UC12-compile-time.md) — Attach proof obligations to data construction.
+- [→ UC-12](../usecases/UC12-compile-time.md) — Attach proof obligations to data construction.
 
 ## Source anchors
 

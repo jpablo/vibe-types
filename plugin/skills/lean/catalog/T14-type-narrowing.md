@@ -108,9 +108,10 @@ inductive Color where
   | red | green | blue
 
 def toHex : Color → String
+  -- error: Missing cases:
   | .red   => "#FF0000"
   | .green => "#00FF00"
-  -- error: missing cases: `Color.blue`
+  -- missing cases: `Color.blue`
 ```
 
 Adding `.blue` makes it compile. If a new constructor is added to `Color` later, all downstream matches break — the compiler forces you to handle it.

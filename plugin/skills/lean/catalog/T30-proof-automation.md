@@ -56,7 +56,8 @@ example (a b : Nat) (h : a < b) : a + 1 ≤ b := by omega  -- OK
    ```lean
    opaque secret : Nat
 
-   -- error: Tactic `decide` failed — the Decidable instance did not reduce to isTrue/isFalse
+   -- Tactic `decide` failed — the Decidable instance did not reduce to isTrue/isFalse
+   -- error: Tactic `decide` failed for proposition
    example : secret = secret := by decide
    ```
 
@@ -92,7 +93,8 @@ def sum (a b : PosNat) : PosNat :=
   -- bring the positivity proofs into scope so omega can see a.val, b.val > 0
   ⟨a.val + b.val, by have := a.property; have := b.property; omega⟩
 
--- error: omega could not prove the goal — 0 > 0 is false
+-- omega could not prove the goal — 0 > 0 is false
+-- error: omega could not prove the goal:
 def zero : PosNat := ⟨0, by omega⟩
 ```
 
@@ -148,8 +150,8 @@ These tactics are the front line of Lean's proof automation. `simp` is a conditi
 
 ## Use-case cross-references
 
-- [→ UC-04](../usecases/UC12-compile-time.md) — Proof automation discharges invariant proofs at construction sites.
-- [→ UC-07](../usecases/UC24-termination.md) — `omega` and `simp` are the standard tools for termination proofs.
+- [→ UC-12](../usecases/UC12-compile-time.md) — Proof automation discharges invariant proofs at construction sites.
+- [→ UC-24](../usecases/UC24-termination.md) — `omega` and `simp` are the standard tools for termination proofs.
 
 ## Source anchors
 

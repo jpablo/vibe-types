@@ -36,12 +36,14 @@ example : JsonType "number" = Float := rfl
 -- arbitrary strings, and it fails in two separate places.
 def parse (tag : String) : JsonType tag :=
   match tag with
+  -- error[lean.synthInstanceFailed]
   | "number" => 3.14
-  -- error: failed to synthesize instance of type class OfScientific (JsonType "number")
+  -- failed to synthesize instance of type class OfScientific (JsonType "number")
   | "string" => "hello"
   | "bool"   => true
+  -- error: but is expected to have type JsonType x✝
   | _        => ()
-  -- error: Type mismatch: `()` has type `Unit` but is expected to have type `JsonType x✝`
+  -- Type mismatch: `()` has type `Unit` but is expected to have type `JsonType x✝`
 ```
 
 Each branch of `parse` returns a different type, and the compiler checks that each branch's value matches `JsonType tag` after substitution — but the *literal* branch fails first, before the catch-all is ever reached. Elaborating `3.14` needs an `OfScientific (JsonType "number")` instance, and instance synthesis runs at `instances` (reducible-only) transparency, where the `String.decEq` comparison of the two string literals is stuck; the `example` above succeeds only because `rfl` gets default transparency. The catch-all then fails for a genuinely different reason: `JsonType x✝` cannot reduce for an opaque variable at any transparency. For a version that type-checks, key the match type on an inductive tag — constructor patterns reduce even at reducible transparency — see Example A.

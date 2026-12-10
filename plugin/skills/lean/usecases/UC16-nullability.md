@@ -61,8 +61,9 @@ def addStrings (a b : String) : Option Int := do
   let y ← parseInt b
   return x + y
 
-#eval addStrings "10" "20"    -- some 30
-#eval addStrings "10" "abc"   -- none (short-circuits at parseInt b)
+#eval addStrings "10" "20"  -- => some 30
+-- short-circuits at parseInt b
+#eval addStrings "10" "abc"  -- none
 ```
 
 ### Pattern D -- getD and map for concise defaults
@@ -78,7 +79,7 @@ def lookup (key : String) (store : List (String × Nat)) : Option Nat :=
 #eval (lookup "c" [("a", 1), ("b", 2)]).getD 0   -- 0
 
 -- Map over the contents:
-#eval (some 5).map (· * 2)    -- some 10
+#eval (some 5).map (· * 2)  -- => some 10
 #eval (none : Option Nat).map (· * 2)   -- none
 ```
 
@@ -92,11 +93,11 @@ def validateAge (age : Nat) : Option Nat := do
   guard (age >= 18)
   return age
 
-#eval validateAge 20   -- some 20
+#eval validateAge 20  -- => some 20
 #eval validateAge 15   -- none
 
 -- filter: keep the value only if a predicate holds
-#eval (some 10).filter (· > 5)    -- some 10
+#eval (some 10).filter (· > 5)  -- => some 10
 #eval (some 3).filter (· > 5)     -- none
 ```
 

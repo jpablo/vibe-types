@@ -56,7 +56,9 @@ def posNat : { n : Nat // n > 0 } := ⟨42, by omega⟩
    ```lean
    def fromAnd (h : True ∧ True) : Nat := h.rec (fun _ _ => 5)   -- OK: And large-eliminates
 
-   -- error: failed to elaborate eliminator, invalid motive — Or.rec cannot land in Type
+   -- failed to elaborate eliminator, invalid motive — Or.rec cannot land in Type
+   -- error: failed to elaborate eliminator, invalid motive
+   -- error: numerals are data in Lean, but the expected type is a proposition
    def fromOr (h : True ∨ True) : Nat := h.rec (fun _ => 1) (fun _ => 2)
    ```
 

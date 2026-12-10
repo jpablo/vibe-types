@@ -15,7 +15,7 @@ Everything in Lean 4 is immutable by default. There is no mutable variable bindi
 
 ### Pattern A -- Immutable bindings everywhere
 
-All `let` and `def` bindings are immutable. There is no reassignment.
+An ordinary `let` binding is immutable. Within a `do` block, `let mut` permits local reassignment. `Id.run` can keep the resulting function pure.
 
 ```lean
 def increment : Nat :=
@@ -27,6 +27,15 @@ def increment : Nat :=
 def double (n : Nat) : Nat :=
   -- n := n * 2    -- error: cannot assign to a parameter
   n * 2
+```
+
+```lean
+def localSum (xs : List Nat) : Nat := Id.run do
+  let mut total := 0
+  for x in xs do total := total + x
+  return total
+
+#guard localSum [1, 2, 3] == 6
 ```
 
 ### Pattern B -- Functional updates on structures
@@ -61,7 +70,7 @@ def buildList : List Nat :=
   let zs := xs ++ [4, 5]  -- new list
   zs
 
-#eval buildList   -- [1, 2, 3, 4, 5]
+#eval buildList  -- => [1, 2, 3, 4, 5]
 ```
 
 ### Pattern D -- IO.Ref for controlled mutation

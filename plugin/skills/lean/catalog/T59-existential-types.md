@@ -30,7 +30,8 @@ theorem exists_large_even : ∃ n : Nat, n > 10 ∧ n % 2 = 0 :=
 def positivePair : (n : Nat) ×' (n > 0) :=
   ⟨42, by omega⟩
 
-#eval positivePair.1   -- 42 (accessible at runtime)
+-- accessible at runtime
+#eval positivePair.1  -- 42
 ```
 
 ## Interaction with other features
@@ -107,7 +108,7 @@ def display (d : DynValue) : String :=
 
 -- Heterogeneous list
 def dynList : List DynValue := [mkDyn 42, mkDyn "hello", mkDyn true]
-#eval dynList.map display      -- ["42", "hello", "true"]
+#eval dynList.map display  -- => ["42", "hello", "true"]
 ```
 
 ## Use-case cross-references

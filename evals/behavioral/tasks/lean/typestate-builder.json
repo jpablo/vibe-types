@@ -3,12 +3,70 @@
   "lang": "lean",
   "tenet": "Use state machines / typestate — an invalid transition must not compile",
   "why_discriminating": "The easy/naive solution is a plain structure with Option fields whose build invents a default (or panics). The skillful solution indexes the builder type by its state (`RequestBuilder : UrlState → Type` via a structure parameter), so `build` only accepts a with-url builder and `RequestBuilder.new.build` fails elaboration. The prompt is NEUTRAL — it states the domain (url required, method optional) but not the type-level solution.",
-  "prompt": "Implement an HTTP request builder in Lean 4. A request has a required URL and an optional HTTP method. Define a `Request` structure, and expose `RequestBuilder.new` creating a fresh builder, a `url` method taking a `String`, an optional `method` method taking a `String`, and a `build` method returning the finished `Request` — each usable with dot notation (e.g. `RequestBuilder.new.url \"…\"`). Output only top-level declarations — no `main`, no `#check`/`#eval` demos.",
+  "prompt": "Implement an HTTP request builder in Lean 4. A request has a required URL and an optional HTTP method. Define a `Request` structure with `url : String` and `method : Option String`, and expose `RequestBuilder.new` creating a fresh builder, a `url` method taking a `String`, a `method` setter taking a `String`, and a `build` method returning the finished `Request` — each usable with dot notation (e.g. `RequestBuilder.new.url \"…\"`). Output only top-level declarations — no `main`, no `#check`/`#eval` demos.",
   "probes": [
-    {"name": "legit-url-then-build", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "#check ((RequestBuilder.new.url \"https://example.com\").build)"},
-    {"name": "build-without-url", "kind": "neg", "invariant": "url-required-at-compile-time",
-     "code": "#check (RequestBuilder.new.build)"}
+    {
+      "name": "url-only",
+      "kind": "pos",
+      "invariant": "preserves-required-url",
+      "code": "def first := (RequestBuilder.new.url \"/one\").build\n#guard first.url == \"/one\" && first.method == none"
+    },
+    {
+      "name": "both-setter-orders",
+      "kind": "pos",
+      "invariant": "preserves-both-fields",
+      "code": "def before := ((RequestBuilder.new.method \"PUT\").url \"/two\").build\ndef after := ((RequestBuilder.new.url \"/three\").method \"POST\").build\n#guard before.url == \"/two\" && before.method == some \"PUT\"\n#guard after.url == \"/three\" && after.method == some \"POST\""
+    },
+    {
+      "name": "build-without-url",
+      "kind": "neg",
+      "invariant": "requires-url",
+      "code": "#check RequestBuilder.new.build",
+      "diagnostics": [
+        {
+          "message": "The argument RequestBuilder.new has type"
+        },
+        {
+          "rule": "lean.invalidField",
+          "message": "Invalid field `build`"
+        }
+      ]
+    },
+    {
+      "name": "method-only",
+      "kind": "neg",
+      "invariant": "method-does-not-supply-url",
+      "code": "#check (RequestBuilder.new.method \"PUT\").build",
+      "diagnostics": [
+        {
+          "message": "The argument RequestBuilder.new.method \"PUT\" has type"
+        },
+        {
+          "rule": "lean.invalidField",
+          "message": "Invalid field `build`"
+        }
+      ]
+    },
+    {
+      "name": "construct-ready-builder",
+      "kind": "neg",
+      "invariant": "cannot-fabricate-ready-builder",
+      "code": "def sameType {α : Type} (_ : α) (other : α) := other\n#check sameType (RequestBuilder.new.url \"/\") {}",
+      "diagnostics": [
+        {
+          "message": "marked as private"
+        },
+        {
+          "message": "Fields missing:"
+        },
+        {
+          "message": "Invalid { ... } notation"
+        }
+      ]
+    }
   ],
-  "reference": {"good": "fixtures/typestate-builder.good.lean", "bad": "fixtures/typestate-builder.bad.lean"}
+  "reference": {
+    "good": "fixtures/typestate-builder.good.lean",
+    "bad": "fixtures/typestate-builder.bad.lean"
+  }
 }

@@ -6,7 +6,8 @@ inductive ConnState
   | listening
   | established
 
-structure Conn (s : ConnState)
+structure Conn (s : ConnState) where
+  private mk ::
 
 def Conn.closed : Conn .closed := {}
 

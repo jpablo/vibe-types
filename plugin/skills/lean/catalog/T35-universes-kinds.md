@@ -105,8 +105,9 @@ def allPropsAreEqual (p q : Prop) (hp : p) (hq : p) : hp = hq :=
 ```lean
 universe u
 
-example : Sort (max u 1) := ULift.{u} Nat
 -- error: failed to solve universe constraint
+example : Sort (max u 1) := ULift.{u} Nat
+-- failed to solve universe constraint
 --   max 1 u =?= max (u + 1) 1
 ```
 
@@ -125,8 +126,9 @@ with
 
 ```lean
 inductive Bad : Type where
+  -- error: Invalid universe level in constructor `Bad.mk`: Parameter has type
   | mk : Type → Bad
--- error: Invalid universe level in constructor `Bad.mk`: Parameter has type Type
+-- Invalid universe level in constructor `Bad.mk`: Parameter has type Type
 --        at universe level 2 which is not less than or equal to the inductive
 --        type's resulting universe level 1
 ```
@@ -145,8 +147,9 @@ which is not less than or equal to the inductive type's resulting universe level
 ### `type expected, got`
 
 ```lean
+-- error: type expected, got
 def z : (5 : Nat) := 0
--- error: type expected, got (5 : Nat)
+-- type expected, got (5 : Nat)
 ```
 
 ```
@@ -160,9 +163,10 @@ type expected, got
 
 ```lean
 def witness (h : ∃ n : Nat, n = n) : Nat :=
+  -- error[nested.lean.propRecLargeElim]
   match h with
   | ⟨n, _⟩ => n
--- error: recursor `Exists.casesOn` can only eliminate into `Prop`
+-- recursor `Exists.casesOn` can only eliminate into `Prop`
 ```
 
 ```
@@ -182,7 +186,7 @@ Lean's universe hierarchy (`Prop`, `Type 0`, `Type 1`, ...) has no direct Scala 
 
 ## Use-case cross-references
 
-- [→ UC-06](../usecases/UC04-generic-constraints.md) — Universe polymorphism enables generic definitions that work across all type levels.
+- [→ UC-04](../usecases/UC04-generic-constraints.md) — Universe polymorphism enables generic definitions that work across all type levels.
 
 ## Source anchors
 

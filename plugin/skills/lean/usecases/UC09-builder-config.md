@@ -2,7 +2,7 @@
 
 ## The constraint
 
-Define configuration with sensible defaults, ensure required fields are populated, and let callers override only what they need. Lean's structures with default values, `Inhabited` derivation, and partial field application replace builder patterns from object-oriented languages.
+Define configuration with sensible defaults, ensure required fields are populated, and let callers override only what they need. Lean's structures with default values, `Inhabited` derivation, and functions with explicit parameters replace builder patterns from object-oriented languages.
 
 ## Feature toolkit
 
@@ -73,7 +73,6 @@ def stagingHighPool : AppConfig :=
 ```lean
 structure Retry where
   maxAttempts : Nat := 3
-  backoffMs   : Nat := 100
   deriving Inhabited
 
 -- Use default anywhere an instance is needed:
@@ -97,10 +96,11 @@ def withRetry (cfg : Retry := default) (action : IO α) : IO α := do
 
 ### Pattern D — Validated configuration
 
-Combine default values with validation to ensure configs are well-formed at construction time.
+Validate host and port in the defining module. Other modules call the smart constructor.
 
 ```lean
 structure ListenConfig where
+  private mk ::
   host : String
   port : Nat
   deriving Repr
@@ -119,9 +119,9 @@ def mkListenConfig (host : String := "localhost") (port : Nat := 8080)
 -- mkListenConfig (port := 0)  → .error "invalid port: 0"
 ```
 
-### Pattern E — Partial application of structure fields
+### Pattern E — Named arguments and partial application
 
-Use functions with default arguments to simulate builder-style partial application.
+Lean supplies omitted defaults at the call site. Expose an explicit parameter to leave a choice open.
 
 ```lean
 def configureLogger
@@ -130,9 +130,12 @@ def configureLogger
     (output : String := "stdout") : String :=
   s!"Logger(level={level}, format={format}, output={output})"
 
--- Partial application:
-def debugLogger := configureLogger (level := "debug")
-def fileLogger := configureLogger (output := "/var/log/app.log")
+-- This call fills all remaining defaults and produces a String.
+def defaultDebug := configureLogger (level := "debug")
+
+-- Bind the remaining parameter explicitly to obtain a function.
+def debugLogger (output : String) := configureLogger (level := "debug") (output := output)
+#guard debugLogger "stderr" == "Logger(level=debug, format=json, output=stderr)"
 ```
 
 ## Tradeoffs

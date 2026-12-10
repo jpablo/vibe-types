@@ -24,8 +24,8 @@ Probe units per language (`task["lang"]`):
     modules in basic mode. Negative probes specify the rule at the misuse.
   * scala3 — a separate caller imports sol.*. Negative probes identify the
     diagnostic at the misuse. A disposable JVM executes the value probes.
-  * lean — solution + probe commands (`#check …`) concatenated; Lean elaborates
-    every command, so an ill-typed probe term is a compile error.
+  * lean — a separate module imports the solution. #guard checks values and
+    negative probes identify the diagnostic at the rejected call.
 
 Positive runtime probes check Rust values in WebAssembly and Python and TypeScript
 values in disposable containers. An exception, failed assertion, or timeout fails that probe.
@@ -213,14 +213,31 @@ def compile_unit_scala(solution: str, probe: str) -> tuple[bool, list]:
 
 
 def compile_unit_lean(solution: str, probe: str) -> tuple[bool, list]:
-    """Elaborate `solution` + `probe` (top-level commands, e.g. `#check`) as one
-    Lean file with the pinned toolchain. True iff no errors."""
-    src = solution.rstrip() + "\n" + (f"\n{probe.rstrip()}\n" if probe.strip() else "")
-    res = verify_lean.verify(src)["lean"]
-    errors = res["errors"] or []
-    if not res["ran"] or (not errors and res.get("raw_stderr")):
-        raise RuntimeError(f"lean failed to run: {res.get('raw_stderr') or 'not available'}")
-    return (bool(res["ok"]) and not errors), errors
+    """Build the solution, then check a separate client with the project's Lean toolchain."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        module = folder / "Solution.lean"
+        module.write_text(solution, encoding="utf-8")
+        result = verify_lean.check_file(module, build=bool(probe))
+        if result["ok"] and probe:
+            caller = folder / "Probe.lean"
+            caller.write_text("import Solution\n" + probe + "\n", encoding="utf-8")
+            result = verify_lean.check_file(caller)
+        if not result["ran"]:
+            raise RuntimeError(f"Lean verifier failed: {result['raw_stderr']}")
+        errors = result["errors"] + [{"check_failure": True, "message": message}
+                                     for message in result.get("checks", [])]
+        return result["ok"], errors
+
+
+def lean_rejects_misuse(probe: dict, errors: list) -> bool:
+    line = 1 + probe.get("line", len(probe["code"].splitlines()))  # import Solution
+    return bool(errors) and all(
+        not e.get("check_failure") and Path(e["file"]).name == "Probe.lean" and any(
+            verify_lean.diagnostic_matches(e, line, reason.get("rule"), reason.get("message", ""))
+            for reason in probe.get("diagnostics", [])
+        ) for e in errors
+    )
 
 
 COMPILERS = {
@@ -264,6 +281,8 @@ def score_solution(task: dict, solution: str) -> dict:
             compiled, errors = compile_unit(task, solution, p["code"])
             if p["kind"] == "neg" and task["lang"] == "python":
                 correct = impl_compiles and python_rejects_misuse(p, errors)
+            elif p["kind"] == "neg" and task["lang"] == "lean":
+                correct = impl_compiles and not compiled and lean_rejects_misuse(p, errors)
             elif p["kind"] == "neg" and task["lang"] == "scala3":
                 correct = impl_compiles and scala_runtime.rejects_misuse(p, errors)
             elif p["kind"] == "neg" and task["lang"] == "typescript":
@@ -334,9 +353,9 @@ def main() -> int:
             runtime = f" runtime_passed={p['runtime_passed']}" if "runtime_passed" in p else ""
             print(f"      {mark}{p['kind']:3} {p['name']:28} compiled={p['compiled']}{runtime} ({p['invariant']})")
     ok = (gr["usable"] and gr["score"] > br["score"])
-    if task["lang"] in {"python", "typescript", "scala3"}:
+    if task["lang"] in {"python", "typescript", "scala3", "lean"}:
         ok = gr["score"] == 1.0 and br["score"] == 0.0
-    if task["lang"] == "scala3":
+    if task["lang"] in {"scala3", "lean"}:
         ok = ok and br["impl_compiles"]
     if task["lang"] == "typescript":
         strict = verify_typescript.run_tsc(good)

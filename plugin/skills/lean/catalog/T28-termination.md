@@ -92,7 +92,8 @@ def sum : List Nat → Nat
 ## Example B — Well-founded recursion with a measure
 
 ```lean
-def collatz (n : Nat) : List Nat := -- error: fail to show termination for collatz
+-- error: fail to show termination for
+def collatz (n : Nat) : List Nat := -- fail to show termination for collatz
   if n ≤ 1 then [n]
   else if n % 2 = 0 then n :: collatz (n / 2)
   else n :: collatz (3 * n + 1)
@@ -168,7 +169,8 @@ partial def countdown : Nat → Nat
 theorem cd_self (n : Nat) : countdown n = countdown n := rfl   -- OK: partial defs are fine in proofs
 #print axioms cd_self   -- 'cd_self' does not depend on any axioms
 
--- error: Tactic `rfl` failed — countdown 0 is not definitionally equal to 0
+-- Tactic `rfl` failed — countdown 0 is not definitionally equal to 0
+-- error: Tactic `rfl` failed: The left-hand side
 example : countdown 0 = 0 := by rfl
 ```
 
@@ -179,7 +181,7 @@ Termination is essential for logical consistency. In Lean's type theory, every w
 ## Use-case cross-references
 
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Termination is one half of totality (the other is exhaustiveness).
-- [→ UC-07](../usecases/UC24-termination.md) — Patterns for writing recursive functions that pass the checker.
+- [→ UC-24](../usecases/UC24-termination.md) — Patterns for writing recursive functions that pass the checker.
 
 ## Source anchors
 

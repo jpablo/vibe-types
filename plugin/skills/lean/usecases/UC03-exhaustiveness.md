@@ -85,7 +85,7 @@ partial def gameLoop (state : GameState) : IO GameState := do
 | Exhaustive matching | Zero effort if all cases listed; compiler catches missing branches | Adding a constructor breaks all existing matches |
 | Structural recursion | Automatic; no proofs needed | Only works when argument visibly shrinks |
 | Well-founded recursion | Handles complex recursion patterns | Requires termination proof (can be tedious) |
-| `partial` | No proof burden | Cannot use in proofs; taints the result |
+| `partial` | No proof burden | Proofs may mention the function. Kernel reduction stops at its definition. |
 
 ## When to use which feature
 

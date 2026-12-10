@@ -2,7 +2,7 @@
 
 ## The constraint
 
-All recursion terminates. Every recursive function must either satisfy structural recursion automatically or provide a well-founded termination proof.
+Lean checks termination for total recursive definitions. Use a structural argument or a decreasing measure. A `partial` definition can run without such a proof.
 
 ## Feature toolkit
 
@@ -28,18 +28,31 @@ def depth : Tree α → Nat
   | .node l _ r => 1 + max (depth l) (depth r)  -- OK: l, r are sub-terms
 ```
 
-### Pattern B — Well-founded recursion with omega
+### Pattern B — Bounded binary search
+
+The caller supplies an array sorted in ascending order. The public function sets the initial bounds. The recursive proof keeps the upper bound within the array. The return type carries the index bound. Sorting is a separate precondition.
 
 ```lean
-def binarySearch (xs : Array Nat) (target lo hi : Nat) : Option Nat :=
-  if h : lo < hi then
-    let mid := (lo + hi) / 2
-    if xs[mid]! = target then some mid
-    else if xs[mid]! < target then binarySearch xs target (mid + 1) hi
-    else binarySearch xs target lo mid
-  else none
-termination_by hi - lo
-decreasing_by all_goals omega
+-- The input must be sorted in ascending order.
+def binarySearch (xs : Array Nat) (target : Nat) : Option (Fin xs.size) :=
+  search 0 xs.size (Nat.le_refl _)
+where
+  search (lo hi : Nat) (bound : hi ≤ xs.size) : Option (Fin xs.size) :=
+    if h : lo < hi then
+      let mid := (lo + hi) / 2
+      have inRange : mid < hi := by dsimp [mid]; omega
+      let i : Fin xs.size := ⟨mid, Nat.lt_of_lt_of_le inRange bound⟩
+      if xs[i] = target then some i
+      else if xs[i] < target then search (mid + 1) hi bound
+      else search lo mid (Nat.le_trans (Nat.le_of_lt inRange) bound)
+    else none
+  termination_by hi - lo
+  decreasing_by all_goals dsimp [mid] at * <;> omega
+
+#guard (binarySearch #[] 0).isNone
+#guard (binarySearch #[2, 4, 9] 2).map Fin.val == some 0
+#guard (binarySearch #[2, 4, 9] 9).map Fin.val == some 2
+#guard (binarySearch #[2, 4, 9] 5).isNone
 ```
 
 ### Pattern C — Fuel-based recursion (workaround)
@@ -77,7 +90,8 @@ partial def repl : IO Unit := do
   IO.println s!"You said: {line.trim}"
   repl
 -- Cannot prove termination (depends on user input)
--- partial is the correct choice here
+-- The proof uses the same opaque action on both sides.
+example : repl = repl := rfl
 ```
 
 ## Tradeoffs
@@ -87,7 +101,7 @@ partial def repl : IO Unit := do
 | Structural recursion | Automatic; zero proof effort | Only works with visibly shrinking arguments |
 | Well-founded + omega | Handles complex patterns | Requires writing termination_by and decreasing_by |
 | Fuel-based | Always structurally recursive | Changes semantics; arbitrary fuel limit |
-| `partial` | No proof needed | Cannot be used in proofs; taints the definition |
+| `partial` | No proof needed | The kernel cannot reduce through the recursive implementation |
 
 ## When to use which feature
 

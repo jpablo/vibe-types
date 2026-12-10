@@ -42,7 +42,7 @@ def add (a b : Nat) : Nat := a + b
 def add5 : Nat → Nat := add 5
 
 #eval add5 3            -- 8
-#eval List.map (add 10) [1, 2, 3]   -- [11, 12, 13]
+#eval List.map (add 10) [1, 2, 3]  -- => [11, 12, 13]
 ```
 
 ### Pattern C -- Dependent function types
@@ -74,7 +74,7 @@ def sortBy [Ord β] (f : α → β) (xs : List α) : List α :=
   xs.mergeSort (fun a b => compare (f a) (f b) == .lt)
 
 -- The caller must provide a type with an Ord instance:
-#eval sortBy (·.length) ["hello", "hi", "hey"]   -- ["hi", "hey", "hello"]
+#eval sortBy (·.length) ["hello", "hi", "hey"]  -- => ["hi", "hey", "hello"]
 
 -- Works with any Ord:
 #eval sortBy (fun p : Nat × Nat => p.1) [(3, 1), (1, 2), (2, 3)]
@@ -86,10 +86,10 @@ Lean supports multiple anonymous function styles for concise callable expression
 
 ```lean
 -- Lambda with fun:
-#eval List.map (fun x => x * 2) [1, 2, 3]   -- [2, 4, 6]
+#eval List.map (fun x => x * 2) [1, 2, 3]  -- => [2, 4, 6]
 
 -- Placeholder syntax:
-#eval List.map (· * 2) [1, 2, 3]             -- [2, 4, 6]
+#eval List.map (· * 2) [1, 2, 3]  -- => [2, 4, 6]
 
 -- Pattern-matching lambda:
 #eval List.map (fun | 0 => "zero" | _ => "nonzero") [0, 1, 2]

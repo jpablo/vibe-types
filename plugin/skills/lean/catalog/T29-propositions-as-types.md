@@ -45,13 +45,17 @@ def safeDiv (a b : Nat) (h : b ≠ 0) : Nat :=
 
 2. **`decide` only works for `Decidable` propositions.** The `decide` tactic evaluates the proposition and produces a proof, but only if the proposition has a `Decidable` instance. For `Nat` comparisons, `Bool` operations, and finite types, this works. For arbitrary propositions over infinite domains, it doesn't.
 
-3. **`sorry` is the escape hatch — and it does not fail the build.** Writing `sorry` fills in any proof obligation. Lean emits a **warning**, not an error: the file still compiles and `lake build` exits 0, so a stray `sorry` will sail through CI unless you look for it. The reliable detector is `#print axioms`, which reports `sorryAx`. Use it during development, never in production [→ UC-10].
+3. **`sorry` is the escape hatch — and it does not fail the build.** Writing `sorry` fills in any proof obligation. Lean emits a **warning**, not an error: the file still compiles and `lake build` exits 0, so a stray `sorry` will sail through CI unless you look for it. The reliable detector is `#print axioms`, which reports `sorryAx`. Check the final theorem before relying on its invariant. [UC12](../usecases/UC12-compile-time.md)
 
    ```lean
+   /-- warning: declaration uses `sorry` -/
+   #guard_msgs in
    theorem broken : 1 = 2 := by sorry
    -- warning (not an error): declaration uses `sorry` — the file still compiles
 
-   #print axioms broken   -- 'broken' depends on axioms: [sorryAx]
+   /-- info: 'broken' depends on axioms: [sorryAx] -/
+   #guard_msgs in
+   #print axioms broken
    ```
 
 4. **`Prop` vs `Bool`.** `Prop` is a logical assertion checked at compile time; `Bool` is a runtime boolean. They are connected via `Decidable`: if `P : Prop` has a `Decidable P` instance, you can use `if P then ... else ...` in code, and the compiler inserts the decision procedure.
@@ -85,8 +89,9 @@ def mkPosNat (n : Nat) (h : n > 0) : PosNat :=
 
 #eval (mkPosNat 5 (by omega)).val  -- OK: omega proves 5 > 0
 
+-- error: omega could not prove the goal:
 def zero : PosNat := mkPosNat 0 (by omega)
--- error: omega fails to prove 0 > 0
+-- omega fails to prove 0 > 0
 ```
 
 ## Example B — Using Decidable for runtime decisions
@@ -157,7 +162,7 @@ Propositions-as-types *is* the proof perspective. In Lean, `p : P` means "p is a
 ## Use-case cross-references
 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Prop-based preconditions make invalid states unconstructable.
-- [→ UC-04](../usecases/UC12-compile-time.md) — Compile-time invariants are propositions that must be proved at construction.
+- [→ UC-12](../usecases/UC12-compile-time.md) — Compile-time invariants are propositions that must be proved at construction.
 
 ## Source anchors
 

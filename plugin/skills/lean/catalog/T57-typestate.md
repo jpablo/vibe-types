@@ -169,7 +169,8 @@ inductive Process : Phase → Type where
   | start : {p : Phase} → Process p → p.canStart → Process .running
   | finish : Process .running → Process .done
 
--- error: application type mismatch: `trivial : True` is not a `Phase.init.canStart`
+-- application type mismatch: `trivial : True` is not a `Phase.init.canStart`
+-- error: but is expected to have type Phase.init.canStart
 #check Process.start Process.create trivial
 ```
 

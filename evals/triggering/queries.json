@@ -64,6 +64,7 @@
     {"id": "neg-09", "expected": "none", "note": "python testing tooling, not type system", "query": "should i use pytest fixtures or factory_boy to set up test data for my django models"},
     {"id": "neg-10", "expected": "none", "note": "plain javascript + regex, no static types", "query": "help me write a regex in javascript to pull all the @mentions out of a comment string"},
     {"id": "neg-11", "expected": "none", "note": "scala but a library/logging choice, not types", "query": "which logging library should i use in my scala play app, logback or scribe? just want json logs to stdout"},
-    {"id": "neg-12", "expected": "none", "note": "rust but project layout, not type system", "query": "whats the conventional way to lay out folders and crates in a large rust workspace with a shared core and several binaries"}
+    {"id": "neg-12", "expected": "none", "note": "rust but project layout, not type system", "query": "whats the conventional way to lay out folders and crates in a large rust workspace with a shared core and several binaries"},
+    {"id": "neg-13", "expected": "none", "note": "Lean build cache, no type-system question", "query": "our Lean project rebuilds all dependencies in CI. which Lake directories should i cache between builds?"}
   ]
 }

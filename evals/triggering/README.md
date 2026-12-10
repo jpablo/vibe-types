@@ -37,7 +37,7 @@ From the repo root:
 # Quick smoke (a few queries, 1 run) — sanity check the pipeline:
 python3 evals/triggering/run_triggering.py --only rust,none --limit 4 --runs-per-query 1 --verbose
 
-# Full baseline sweep of the installed skills (52 queries x 3 runs):
+# Full baseline sweep of the installed skills (three runs per query):
 make eval-triggering
 # or directly, pinning the model to the one you actually run:
 python3 evals/triggering/run_triggering.py --runs-per-query 3 --model claude-opus-4-8 --verbose
@@ -156,5 +156,4 @@ to re-verify the winner at `runs=3` before you paste it into `SKILL.md`.
   competition rather than a bad description.
 - **Cost.** Triggering queries are detected early and killed (fast). `none` /
   under-triggering queries run a full turn before we can be sure nothing fired,
-  so they dominate runtime and token cost. A full 52×3 sweep is ~150 short
-  `claude -p` calls.
+  so they dominate runtime and token cost. A full sweep starts one `claude -p` call per query per run.

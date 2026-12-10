@@ -76,8 +76,9 @@ def contains [BEq α] (xs : List α) (x : α) : Bool :=
 
    ```lean
    set_option autoImplicit false in
+   -- error[lean.unknownIdentifier]
    def bad [Ord α] (x : α) : List α := [x]
-   -- error: Unknown identifier `α`
+   -- Unknown identifier `α`
    --   Note: It is not possible to treat `α` as an implicitly bound variable here
    --   because the `autoImplicit` option is set to `false`.
    ```
@@ -135,8 +136,9 @@ context:
 structure MyCustomType where
   x : Nat
 
+-- error[lean.synthInstanceFailed]
 #eval (MyCustomType.mk 1) == (MyCustomType.mk 2)
--- error: failed to synthesize instance of type class BEq MyCustomType
+-- failed to synthesize instance of type class BEq MyCustomType
 ```
 
 ```
@@ -166,7 +168,7 @@ Instance arguments are the mechanism behind Lean's automation. When a tactic lik
 
 ## Use-case cross-references
 
-- [→ UC-06](../usecases/UC04-generic-constraints.md) — Instance arguments constrain generic code to types with required capabilities.
+- [→ UC-04](../usecases/UC04-generic-constraints.md) — Instance arguments constrain generic code to types with required capabilities.
 
 ## Source anchors
 

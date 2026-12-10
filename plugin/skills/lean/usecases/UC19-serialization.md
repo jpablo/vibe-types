@@ -15,7 +15,7 @@ Convert values to and from external representations (strings, JSON, binary). Lea
 
 ### Pattern A -- Repr and ToString for display
 
-`Repr` produces a Lean-syntax representation (for `#eval` output). `ToString` produces a human-readable string. Both can be derived.
+`Repr` produces a Lean-syntax representation (for `#eval` output). `ToString` produces a human-readable string. Core Lean can derive `Repr`. Implement `ToString` for the desired display.
 
 ```lean
 structure Point where
@@ -23,7 +23,7 @@ structure Point where
   y : Float
   deriving Repr
 
-#eval Point.mk 1.0 2.0   -- { x := 1.000000, y := 2.000000 }
+#eval Point.mk 1.0 2.0  -- => { x := 1.000000, y := 2.000000 }
 
 instance : ToString Point where
   toString p := s!"({p.x}, {p.y})"
@@ -58,9 +58,21 @@ def runConfig : IO Unit := do
   | .error e => IO.println s!"parse error: {e}"
 ```
 
+```lean
+import Lean.Data.Json
+
+inductive JobState where
+  | queued (name : String)
+  | done
+  deriving BEq, Lean.ToJson, Lean.FromJson
+
+def roundTrip (s : JobState) := (Lean.fromJson? (α := JobState) (Lean.toJson s)).toOption == some s
+#guard roundTrip (.queued "build") && roundTrip .done
+```
+
 ### Pattern C -- Custom serializers for inductive types
 
-For inductive types (sum types), write explicit `ToJson`/`FromJson` instances.
+Lean can derive codecs for structures and sum types. Use a custom instance for a wire schema with a fixed `tag` field.
 
 ```lean
 import Lean.Data.Json
@@ -69,21 +81,29 @@ inductive Status where
   | active
   | suspended (reason : String)
   | deleted
+  deriving BEq
 
 instance : Lean.ToJson Status where
   toJson
-    | .active        => Lean.Json.mkObj [("tag", "active")]
-    | .suspended r   => Lean.Json.mkObj [("tag", "suspended"), ("reason", r)]
-    | .deleted       => Lean.Json.mkObj [("tag", "deleted")]
+    | .active      => .mkObj [("tag", "active")]
+    | .suspended r => .mkObj [("tag", "suspended"), ("reason", r)]
+    | .deleted     => .mkObj [("tag", "deleted")]
+
+private def requiredString (obj : Lean.Json) (field : String) : Except String String := do
+  let value ← (obj.getObjVal? field).mapError fun _ => s!"missing field '{field}'"
+  value.getStr?.mapError fun _ => s!"field '{field}' must be a string"
 
 instance : Lean.FromJson Status where
   fromJson? j := do
-    let tag ← j.getObjValAs? String "tag"
-    match tag with
+    let _ ← j.getObj?.mapError fun _ => "status must be an object"
+    match ← requiredString j "tag" with
     | "active"    => return .active
-    | "suspended" => return .suspended (← j.getObjValAs? String "reason")
+    | "suspended" => return .suspended (← requiredString j "reason")
     | "deleted"   => return .deleted
     | other       => throw s!"unknown tag: {other}"
+
+#guard (Lean.fromJson? (α := Status) (Lean.toJson (.suspended "wait" : Status))).toOption
+  == some (.suspended "wait")
 ```
 
 ### Pattern D -- Binary-style serialization via ByteArray
@@ -120,8 +140,8 @@ def Header.decode (bs : ByteArray) : Option Header := do
 
 | Pattern | Strength | Weakness |
 |---------|----------|----------|
-| `Repr` / `ToString` | Trivial to derive; good for debugging | Not round-trippable; not a serialization format |
-| `Lean.Json` | Ships with Lean; derivable for structures | No automatic derivation for sum types; limited format options |
+| `Repr` / `ToString` | Derived `Repr` or custom `ToString` for display | Not round-trippable; not a serialization format |
+| `Lean.Json` | Ships with Lean; derivable for structures and sum types | Derived field and constructor names determine the wire format |
 | Custom serializers | Full control over format and error handling | Boilerplate; manual sync between encode and decode |
 | `ByteArray` | Compact; suitable for binary protocols | Entirely manual; no schema evolution support |
 
@@ -129,9 +149,9 @@ def Header.decode (bs : ByteArray) : Option Header := do
 
 - **Debugging and REPL output** -> `deriving Repr` and custom `ToString`.
 - **JSON APIs and config files** -> `Lean.Json` with `FromJson`/`ToJson`.
-- **Sum types** -> manual `ToJson`/`FromJson` instances with a tag field.
+- **Sum types** -> derive the codecs for the default representation. Define explicit instances for a published schema.
 - **Binary protocols** -> manual `ByteArray` encode/decode; consider a codec combinator library if complexity grows.
-- **Production serialization needs** -> evaluate community libraries (e.g., `Aesop`, `ProtoLean`) as the ecosystem matures.
+- **Job queue input** -> decode the wire state and validate each step before constructing a job. [Queue API](../examples/JobQueue.lean) · [Consumer and round trips](../examples/QueueClient.lean)
 
 ## Source anchors
 

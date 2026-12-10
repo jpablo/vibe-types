@@ -93,7 +93,8 @@ def double (n : Nat) : Nat := n * 2
 def addOne (n : Nat) : Nat := n + 1
 
 #eval compose addOne double 5   -- 11
-#eval (addOne ∘ double) 5        -- 11 (using built-in ∘)
+-- using built-in ∘
+#eval (addOne ∘ double) 5  -- 11
 ```
 
 ## Example B — Dependent function enforcing bounds
@@ -105,7 +106,8 @@ def safeGet (xs : Array α) (i : Fin xs.size) : α :=
 #eval safeGet #[10, 20, 30] ⟨1, by decide⟩   -- 20
 
 -- Out of bounds is caught while elaborating the proof argument:
-example : Nat := safeGet #[10, 20, 30] ⟨5, by decide⟩  -- error: `decide` proved that the proposition 5 < #[10, 20, 30].size is false
+-- error: Tactic `decide` proved that the proposition
+example : Nat := safeGet #[10, 20, 30] ⟨5, by decide⟩  -- `decide` proved that the proposition 5 < #[10, 20, 30].size is false
 ```
 
 Use `decide`, not `omega`, for the bound here: `omega` treats `#[10, 20, 30].size` as an opaque atom rather than evaluating it to `3`, so it fails on the *in*-bounds index too.

@@ -86,8 +86,9 @@ def safeGet (xs : Array α) (i : Fin xs.size) : α :=
 #eval safeGet #[10, 20, 30] ⟨1, by decide⟩   -- 20
 
 -- Out of range: `decide` computes the bound and reports it is *false*.
+-- error: Tactic `decide` proved that the proposition
 #eval safeGet #[10, 20, 30] ⟨5, by decide⟩
--- error: Tactic `decide` proved that the proposition 5 < #[10, 20, 30].size is false
+-- Tactic `decide` proved that the proposition 5 < #[10, 20, 30].size is false
 ```
 
 Note that `omega` fails on **both** calls: it does not evaluate `Array.size`, so it

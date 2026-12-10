@@ -64,12 +64,20 @@ EXPECTED_ERROR = re.compile(
         \s*
         (?:type\s+)?
         (?:error|TypeError)
-        (?:\[(?P<code>TS\d+|[A-Za-z]\d+|report[A-Za-z]+)\])?
+        (?:\[(?P<code>TS\d+|[A-Za-z]\d+|report[A-Za-z]+|(?:[\w]+\.)+\w+)\])?
         (?:\s*:\s*(?P<msg>.+))?                # optional : description
         \s*$
     """,
     re.IGNORECASE | re.VERBOSE,
 )
+
+
+# A string may contain the same characters as a Lean line comment.
+_LEAN_TOKENS = re.compile(r'r(?P<hash>#+)".*?"(?P=hash)|"(?:\\.|[^"\\])*"|/\-.*?\-/|--.*')
+
+
+def lean_comment_start(line: str) -> int | None:
+    return next((m.start() for m in _LEAN_TOKENS.finditer(line) if m[0].startswith("--")), None)
 
 
 def _has_expect_error(body_lines: list[str]) -> bool:
@@ -93,7 +101,11 @@ def _extract_expected_errors(body_lines: list[str], language: str | None) -> lis
     errors: list[dict] = []
     for i, line in enumerate(body_lines):
         stripped = line.lstrip()
-        m = EXPECTED_ERROR.search(stripped)
+        if language == "lean":
+            start = lean_comment_start(stripped)
+            m = EXPECTED_ERROR.match(stripped, start) if start is not None else None
+        else:
+            m = EXPECTED_ERROR.search(stripped)
         if not m:
             continue
         # When the line is itself a comment, decide between two patterns:
@@ -124,6 +136,8 @@ def _extract_expected_errors(body_lines: list[str], language: str | None) -> lis
         if language in {"ts", "typescript"} and _covered_by_ts_directive(body_lines, i):
             continue
         code = m.group("code")
+        if code and "." in code and language != "lean":
+            continue
         msg = (m.group("msg") or "").strip()
         # Require either a diagnostic code or a description — bare "// error" with
         # nothing else is too ambiguous to act on.

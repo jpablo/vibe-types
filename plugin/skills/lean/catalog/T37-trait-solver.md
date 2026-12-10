@@ -29,7 +29,8 @@ More specifically:
 
 ```lean
 -- The compiler resolves [Add Nat] automatically
-#eval (3 : Nat) + 5   -- 8: compiler finds Add Nat instance
+-- compiler finds Add Nat instance
+#eval (3 : Nat) + 5  -- 8
 
 -- outParam tells resolution to determine the output type
 class Convert (α : Type) (β : outParam Type) where
@@ -68,7 +69,8 @@ instance : Convert Nat Int where
    #eval Describe.describe (0 : Nat)   -- "B"
 
    instance (priority := 2000) instC : Describe Nat where describe _ := "C"
-   #eval Describe.describe (0 : Nat)   -- "C" — higher priority now wins
+   -- higher priority now wins
+   #eval Describe.describe (0 : Nat)  -- "C"
    ```
 
    Because of this, behavior depends on instance import order and priority assignments — the same search, run in a file with a different `import` list, can silently pick a different implementation.

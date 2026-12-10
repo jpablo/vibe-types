@@ -33,7 +33,8 @@ def Score := Nat               -- semireducible: unfolds at `default` transparen
 
 example : UserId = Nat := rfl     -- OK: abbrev unfolds immediately
 example : Score = Nat := rfl      -- OK: def unfolds during checking
-example : Secret = Nat := rfl     -- error: type mismatch, Secret and Nat are not definitionally equal
+-- error: but is expected to have type Secret = Nat
+example : Secret = Nat := rfl     -- type mismatch, Secret and Nat are not definitionally equal
 
 -- ...but the *kernel* never cared about the attribute. Tell the elaborator to
 -- drop transparency limits and the same `rfl` term goes through, axiom-free:
@@ -84,7 +85,8 @@ abbrev Ints := List Int
 def Scores := List Nat                 -- a *plain* def, no attribute
 
 -- Instance search does not unfold it, so synthesis fails:
-example : Append Scores := inferInstance  -- error: failed to synthesize Append Scores
+-- error[lean.synthInstanceFailed]
+example : Append Scores := inferInstance  -- failed to synthesize Append Scores
 ```
 
 An `@[irreducible] def Points := List Nat` behaves identically here — `example : Append Points := inferInstance` fails with the same message. If you want the underlying instances, you need `abbrev`; if you want them blocked, a plain `def` already blocks them.

@@ -50,7 +50,7 @@ partial def repl : IO Unit := do
 
 2. **`partial` functions still need exhaustive matches.** `partial` only relaxes termination, not pattern coverage. You still get "missing cases" errors if you skip constructors.
 
-3. **`partial` vs `unsafe`.** `partial` opts out of termination; `unsafe` opts out of type safety entirely (e.g., for FFI). They are independent escape hatches with different consequences [→ UC-10].
+3. **`partial` vs `unsafe`.** A `partial` recursive definition can execute without a termination proof. An `unsafe` definition can use operations such as `unsafeCast`. Lean restricts the use of unsafe declarations from safe code. [UC24](../usecases/UC24-termination.md)
 
 4. **Nested `partial` in structures.** A `partial def` returning a structure works fine, but you cannot use the result in a type-level computation — the kernel refuses to unfold it.
 
@@ -103,7 +103,8 @@ partial def collatzLen (n : Nat) : Nat :=
   else if n % 2 == 0 then 1 + collatzLen (n / 2)
   else 1 + collatzLen (3 * n + 1)
 
-#eval collatzLen 27         -- 111 — fully compiled, runs normally
+-- fully compiled, runs normally
+#eval collatzLen 27  -- 111
 #print collatzLen           -- opaque collatzLen : Nat → Nat
 #print axioms collatzLen    -- 'collatzLen' does not depend on any axioms
 
@@ -119,10 +120,12 @@ What you lose is reduction, not admissibility:
 ```lean
 partial def dbl (n : Nat) : Nat := if n == 0 then 0 else 2 + dbl (n - 1)
 
-#eval dbl 2   -- 4, at runtime
+-- at runtime
+#eval dbl 2  -- 4
 
 -- The constant is opaque, so `dbl 2` never computes to `4` for the kernel.
--- error: Type mismatch: rfl has type ?m = ?m but is expected to have type dbl 2 = 4
+-- Type mismatch: rfl has type ?m = ?m but is expected to have type dbl 2 = 4
+-- error: but is expected to have type dbl 2 = 4
 example : dbl 2 = 4 := rfl
 ```
 
@@ -176,7 +179,7 @@ Totality is the cornerstone of Lean's logical soundness. In type theory, a total
 ## Use-case cross-references
 
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Totality ensures every function handles all inputs.
-- [→ UC-07](../usecases/UC24-termination.md) — Patterns for making recursive functions total.
+- [→ UC-24](../usecases/UC24-termination.md) — Patterns for making recursive functions total.
 
 ## Source anchors
 

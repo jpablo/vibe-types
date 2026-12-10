@@ -131,8 +131,9 @@ open Lean Elab Term
 -- elaborator stops it. The kernel is what refuses the declaration.
 elab "bogus" : term => return mkApp (mkConst ``Nat.succ) (mkConst ``Bool.true)
 
+-- error: (kernel) application type mismatch
 def oops : Nat := bogus
--- error: (kernel) application type mismatch: Nat.succ true — argument has type Bool but function has type Nat → Nat
+-- (kernel) application type mismatch: Nat.succ true — argument has type Bool but function has type Nat → Nat
 ```
 
 **Meaning:** The `(kernel)` prefix tells you elaboration finished and the *kernel* rejected the result. This is the safety net behind "metaprogramming cannot break type safety": bad output is possible, but unaccepted.

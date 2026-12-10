@@ -31,6 +31,7 @@ def origin : Point := { x := 0.0, y := 0.0 }  -- OK: all fields provided
 def dist (p : Point) : Float :=
   Float.sqrt (p.x * p.x + p.y * p.y)  -- OK: dot notation
 
+-- Fields missing: `y`
 -- error: Fields missing: `y`
 def bad : Point := { x := 0.0 }
 ```
@@ -58,7 +59,8 @@ def bad : Point := { x := 0.0 }
    def rex : Dog := { name := "Rex", breed := "Labrador" }
    def greet (a : Animal) : String := s!"Hello, {a.name}!"
 
-   -- error: Application type mismatch — rex has type Dog but Animal is expected
+   -- Application type mismatch — rex has type Dog but Animal is expected
+   -- error: but is expected to have type Animal
    #eval greet rex
    ```
 
@@ -170,7 +172,7 @@ Structures are single-constructor inductive types, which in type theory are *pro
 ## Use-case cross-references
 
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Structures model domain entities with named fields and compile-time field requirements.
-- [→ UC-08](../usecases/UC10-encapsulation.md) — `private` fields (and `private structure`) control what leaks across file boundaries; there is no `opaque structure`.
+- [→ UC-10](../usecases/UC10-encapsulation.md) — `private` fields (and `private structure`) control what leaks across file boundaries; there is no `opaque structure`.
 
 ## Source anchors
 

@@ -28,7 +28,8 @@ def mkPosNat (n : Nat) (h : n > 0) : PosNat := ⟨n, h⟩
 def double (p : PosNat) : PosNat :=
   ⟨p.val * 2, by have := p.property; omega⟩  -- OK: p.property gives p.val > 0, so omega proves p.val * 2 > 0
 
--- error: omega could not prove the goal — 0 > 0 is false, so the proof obligation is unmet
+-- omega could not prove the goal — 0 > 0 is false, so the proof obligation is unmet
+-- error: omega could not prove the goal:
 def zero : PosNat := ⟨0, by omega⟩
 ```
 
@@ -57,8 +58,10 @@ def zero : PosNat := ⟨0, by omega⟩
 
    def useNat (n : Nat) : Nat := n + 1
 
-   #eval useNat fiveA        -- 6   — coercion fires through the abbrev
-   #eval useNat fiveD.val    -- 6   — must project by hand
+   -- coercion fires through the abbrev
+   #eval useNat fiveA  -- 6
+   -- must project by hand
+   #eval useNat fiveD.val  -- 6
    ```
 
    Going the other way (`Nat` → `PosNat`) always requires a proof; there is no coercion in that direction.
@@ -153,7 +156,7 @@ Subtypes correspond to *subset types* in type theory — `{ x : α // P x }` is 
 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Subtypes make invalid values unconstructable by requiring proof.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Model domain constraints (positive, bounded, non-empty) as subtype predicates.
-- [→ UC-04](../usecases/UC12-compile-time.md) — Attach compile-time invariants directly to data.
+- [→ UC-12](../usecases/UC12-compile-time.md) — Attach compile-time invariants directly to data.
 
 ## Source anchors
 

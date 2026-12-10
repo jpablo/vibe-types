@@ -69,7 +69,7 @@ def counter : IO Nat := do
      acc := acc + x
      return acc
 
-   #eval optDemo   -- some 42
+   #eval optDemo  -- => some 42
    ```
 
    The one thing you cannot do is reassign a binding that was not declared `mut`:
@@ -77,7 +77,8 @@ def counter : IO Nat := do
    ```lean
    def wrong : Id Nat := do
      let y := 5
-     -- error: `y` cannot be mutated, only variables declared using `let mut` can be mutated
+     -- `y` cannot be mutated, only variables declared using `let mut` can be mutated
+     -- error: `y` cannot be mutated, only variables declared using `let mut` can be mutated. If you did not intend to mutate but define `y`, consider using `let y` instead
      y := 6
      return y
    ```

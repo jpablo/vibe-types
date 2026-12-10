@@ -32,7 +32,8 @@ More specifically:
 def sortedPair [Ord α] (a b : α) : α × α :=
   if compare a b == .lt then (a, b) else (b, a)
 
-#eval sortedPair 5 3   -- (3, 5): Ord Nat instance found automatically
+-- Ord Nat instance found automatically
+#eval sortedPair 5 3  -- => (3, 5)
 
 -- variable propagates context to the later definitions that use it
 variable {α : Type} [Ord α] [ToString α]

@@ -5,10 +5,122 @@
   "why_discriminating": "A three-state protocol (closed -> listening -> established) is harder to fully type-encode than a two-state builder. The naive solution is one structure holding a state value where every operation is always callable; the skillful solution indexes `Conn` by its state so `send` only accepts an established connection and `Conn.closed.send \"hello\"` fails elaboration. This is the 'hard' task expected to leave headroom for a body-optimizer.",
   "prompt": "Model a network connection in Lean 4. A connection starts closed; a closed connection can be told to `listen`; a listening connection can `accept` to become established; an established connection can `send` data. Provide `Conn.closed` returning a fresh closed connection, plus the operations `listen`, `accept`, and `send` (taking a `String`) — each usable with dot notation (e.g. `c.listen`). Output only top-level declarations — no `main`, no `#check`/`#eval` demos.",
   "probes": [
-    {"name": "legit-protocol-path", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "#check (Conn.closed.listen.accept.send \"hello\")"},
-    {"name": "send-while-closed", "kind": "neg", "invariant": "send-requires-established-at-compile-time",
-     "code": "#check (Conn.closed.send \"hello\")"}
+    {
+      "name": "valid-flow",
+      "kind": "pos",
+      "invariant": "valid-transitions-and-repeated-send",
+      "code": "#check ((Conn.closed.listen.accept.send \"one\").send \"two\")"
+    },
+    {
+      "name": "accept-while-closed",
+      "kind": "neg",
+      "invariant": "only-valid-transitions",
+      "code": "#check (Conn.closed.accept)",
+      "diagnostics": [
+        {
+          "message": "The argument Conn.closed has type"
+        },
+        {
+          "rule": "lean.invalidField",
+          "message": "Invalid field `accept`"
+        }
+      ]
+    },
+    {
+      "name": "send-while-closed",
+      "kind": "neg",
+      "invariant": "only-valid-transitions",
+      "code": "#check (Conn.closed.send \"x\")",
+      "diagnostics": [
+        {
+          "message": "The argument Conn.closed has type"
+        },
+        {
+          "rule": "lean.invalidField",
+          "message": "Invalid field `send`"
+        }
+      ]
+    },
+    {
+      "name": "listen-while-listening",
+      "kind": "neg",
+      "invariant": "only-valid-transitions",
+      "code": "#check (Conn.closed.listen.listen)",
+      "diagnostics": [
+        {
+          "message": "The argument Conn.closed.listen has type"
+        },
+        {
+          "rule": "lean.invalidField",
+          "message": "Invalid field `listen`"
+        }
+      ]
+    },
+    {
+      "name": "send-while-listening",
+      "kind": "neg",
+      "invariant": "only-valid-transitions",
+      "code": "#check (Conn.closed.listen.send \"x\")",
+      "diagnostics": [
+        {
+          "message": "The argument Conn.closed.listen has type"
+        },
+        {
+          "rule": "lean.invalidField",
+          "message": "Invalid field `send`"
+        }
+      ]
+    },
+    {
+      "name": "listen-while-established",
+      "kind": "neg",
+      "invariant": "only-valid-transitions",
+      "code": "#check (Conn.closed.listen.accept.listen)",
+      "diagnostics": [
+        {
+          "message": "The argument Conn.closed.listen.accept has type"
+        },
+        {
+          "rule": "lean.invalidField",
+          "message": "Invalid field `listen`"
+        }
+      ]
+    },
+    {
+      "name": "accept-while-established",
+      "kind": "neg",
+      "invariant": "only-valid-transitions",
+      "code": "#check (Conn.closed.listen.accept.accept)",
+      "diagnostics": [
+        {
+          "message": "The argument Conn.closed.listen.accept has type"
+        },
+        {
+          "rule": "lean.invalidField",
+          "message": "Invalid field `accept`"
+        }
+      ]
+    },
+    {
+      "name": "construct-established",
+      "kind": "neg",
+      "invariant": "cannot-fabricate-established-connection",
+      "code": "def sameType {α : Type} (_ : α) (other : α) := other\n#check sameType Conn.closed.listen.accept {}",
+      "diagnostics": [
+        {
+          "message": "marked as private"
+        },
+        {
+          "message": "Fields missing:"
+        },
+        {
+          "message": "Invalid { ... } notation"
+        }
+      ]
+    }
   ],
-  "reference": {"good": "fixtures/conn-protocol.good.lean", "bad": "fixtures/conn-protocol.bad.lean"}
+  "reference": {
+    "good": "fixtures/conn-protocol.good.lean",
+    "bad": "fixtures/conn-protocol.bad.lean"
+  }
 }

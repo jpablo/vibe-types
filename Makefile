@@ -11,7 +11,7 @@ PROBE_FLAGS := plugin/skills/verify-markdown-snippets/scripts/probe_flags.py
 VERIFY      := plugin/skills/verify-markdown-snippets/scripts/verify_markdown.py
 VERIFY_DOCS := bash plugin/skills/verify-markdown-snippets/scripts/verify_docs.sh
 
-.PHONY: help setup verify scala-probe verify-python verify-python-evals verify-rust verify-rust-evals verify-scala verify-scala-evals verify-typescript verify-typescript-evals verify-lean tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
+.PHONY: help setup verify scala-probe verify-python verify-python-evals verify-rust verify-rust-evals verify-scala verify-scala-evals verify-typescript verify-typescript-evals verify-lean verify-lean-evals tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) \
@@ -53,6 +53,10 @@ verify-typescript: ## Verify every TypeScript doc snippet (run `make setup` firs
 verify-typescript-evals: ## Check TypeScript task fixtures, scorer regressions, and executable guide examples
 	@for task in evals/behavioral/tasks/typescript/*.json; do python3 evals/behavioral/score.py "$$task" --validate || exit $$?; done
 	uv run --with pytest pytest -q evals/behavioral/test_typescript_probes.py $(TS_PROJECT)/test_skill_examples.py
+
+verify-lean-evals: ## Check all Lean fixtures, scorer regressions, and executable skill examples
+	@for task in evals/behavioral/tasks/lean/*.json; do python3 evals/behavioral/score.py "$$task" --validate || exit $$?; done
+	uv run --with pytest pytest -q evals/behavioral/test_lean_probes.py projects/lean-project/test_skill_examples.py
 
 scala-probe: ## Compile an ad-hoc Scala file with the exact config the doc checker uses: make scala-probe FILE=path/to.scala
 	@if [ -z "$(FILE)" ]; then echo "usage: make scala-probe FILE=<scala file>"; exit 2; fi; \
@@ -113,7 +117,7 @@ test: ## Run the snippet extractor and verifier tests
 
 check: tenets-check test ## Run the fast, dependency-light checks (tenets sync + extractor tests)
 
-release-check: check verify-scala verify-scala-evals verify-python verify-python-evals verify-rust verify-rust-evals verify-typescript verify-typescript-evals ## Verify Scala, Python, Rust, and TypeScript, portable skill installs, and Claude commands
+release-check: check verify-scala verify-scala-evals verify-python verify-python-evals verify-rust verify-rust-evals verify-typescript verify-typescript-evals verify-lean verify-lean-evals ## Verify all five language guides, evaluations, portable skill installs, and Claude commands
 	uv run --script scripts/check_release.py
 
 clean: ## Remove caches and generated snippet reports

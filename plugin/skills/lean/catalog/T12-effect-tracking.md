@@ -32,7 +32,8 @@ def actions : List (IO Unit) := [IO.println "a", IO.println "b"]
 def howMany : Nat := actions.length        -- pure: evaluates to 2, prints nothing
 def runAll : IO Unit := actions.forM id    -- running them is itself an IO action
 
-def pureGreet : String := IO.println "hi"  -- error: type mismatch, IO Unit is not String
+-- error: but is expected to have type String
+def pureGreet : String := IO.println "hi"  -- type mismatch, IO Unit is not String
 ```
 
 ## Interaction with other features
@@ -132,7 +133,7 @@ From the proof perspective, monads are algebraic structures with laws (left iden
 
 ## Use-case cross-references
 
-- [→ UC-05](../usecases/UC11-effect-tracking.md) — Track side effects via IO and monads; prevent untracked mutation.
+- [→ UC-11](../usecases/UC11-effect-tracking.md) — Track side effects via IO and monads; prevent untracked mutation.
 
 ## Source anchors
 

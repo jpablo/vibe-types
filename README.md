@@ -115,7 +115,9 @@ Technique files use stable IDs (`T01-algebraic-data-types.md`) shared across lan
 
 ## Release checks
 
-Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or later, rustup, Scala CLI, JDK 21, and the Codex, OpenCode, and Claude Code CLIs on your path. The Rust project pins its toolchain and WebAssembly target.
+Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or later, rustup, Scala CLI, JDK 21, elan with Lake, and the Codex, OpenCode, and Claude Code CLIs on your path. The Rust project pins its toolchain and WebAssembly target.
+
+For Lean changes, `make verify-lean` checks the catalog and use cases with the toolchain in `projects/lean-project/lean-toolchain`. `make verify-lean-evals` runs all four fixture pairs, scorer regressions, the queue client, and cleanup tests. Both targets run during `make release-check`.
 
 For Scala changes, `make verify-scala` compiles the guide with the Scala version and dependencies from `projects/scala-project/build.sbt`. `make verify-scala-evals` scores all four fixture pairs and runs the scorer regressions and runnable guide examples. The examples run with the reference build’s strict compiler options. The first value probe pulls the pinned JRE 21 image.
 

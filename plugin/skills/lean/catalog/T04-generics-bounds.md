@@ -37,8 +37,9 @@ def maximum [Ord α] [Inhabited α] (xs : List α) : α :=
 -- Annotate the element type so the missing instance is concrete. Without the
 -- annotation the element type stays a metavariable and Lean reports the goal
 -- as `Ord (?m → ?m)` instead.
+-- error[lean.synthInstanceFailed]
 #eval maximum [(fun x => x : Nat → Nat)]
--- error: failed to synthesize instance of type class `Ord (Nat → Nat)`
+-- failed to synthesize instance of type class `Ord (Nat → Nat)`
 ```
 
 ## Interaction with other features

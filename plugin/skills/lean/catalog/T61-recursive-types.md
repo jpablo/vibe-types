@@ -49,6 +49,7 @@ def sample := Tree.branch (Tree.leaf 1) (Tree.branch (Tree.leaf 2) (Tree.leaf 3)
 1. **Strict positivity is strict.** This prevents defining types that would make the logic inconsistent. Workarounds include using an index or restructuring the type. Note the `(kernel)` prefix on the diagnostic — unlike termination, positivity is rejected by the kernel itself, so no elaborator trick can route around it:
 
    ```lean
+   -- (kernel) arg #1 of 'Bad.mk' has a non positive occurrence of the datatypes being declared
    -- error: (kernel) arg #1 of 'Bad.mk' has a non positive occurrence of the datatypes being declared
    inductive Bad where
      | mk : (Bad → Bool) → Bad

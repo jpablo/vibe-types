@@ -25,16 +25,17 @@ instance : Monad List where
   pure a     := [a]
   bind xs f  := xs.flatMap f
 
-#eval addOpt (some 3) (some 4)           -- some 7
+#eval addOpt (some 3) (some 4)  -- => some 7
 #eval addOpt (some 3) (none : Option Nat) -- none
-#eval addOpt [1, 2] [10, 20]             -- [11, 21, 12, 22]
+#eval addOpt [1, 2] [10, 20]  -- => [11, 21, 12, 22]
 ```
 
 Why the extra instance is needed — core stops at `Functor` for `List`:
 
 ```lean
 #synth Functor List   -- List.instFunctor
--- error: failed to synthesize Monad List
+-- failed to synthesize Monad List
+-- error: failed to synthesize
 #synth Monad List
 ```
 
@@ -100,9 +101,11 @@ def pipeline [Monad m] (step1 : α → m β) (step2 : β → m γ) (x : α) : m 
 def parseNat (s : String) : Option Nat := s.toNat?
 def halve (n : Nat) : Option Nat := if n % 2 == 0 then some (n / 2) else none
 
-#eval pipeline parseNat halve "42"   -- some 21
-#eval pipeline parseNat halve "7"    -- none (odd)
-#eval pipeline parseNat halve "abc"  -- none (parse failure)
+#eval pipeline parseNat halve "42"  -- => some 21
+-- odd
+#eval pipeline parseNat halve "7"  -- none
+-- parse failure
+#eval pipeline parseNat halve "abc"  -- none
 ```
 
 ## Do-notation

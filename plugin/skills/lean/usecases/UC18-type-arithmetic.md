@@ -49,8 +49,19 @@ def firstThree : List (Fin 5) :=
 def next (i : Fin n) (h : i.val + 1 < n) : Fin n :=
   ⟨i.val + 1, h⟩
 
--- Out-of-bounds is a type error:
+-- An explicit constructor must preserve the supplied value and prove the bound:
 -- def bad : Fin 3 := ⟨5, by omega⟩   -- error: omega can't prove 5 < 3
+```
+
+A `Fin` literal wraps modulo the bound. Validate a runtime input before converting it when the original value must be preserved.
+
+```lean
+def checkedFin (limit value : Nat) : Option (Fin limit) :=
+  if h : value < limit then some ⟨value, h⟩ else none
+
+#guard (5 : Fin 3).val == 2
+#guard (checkedFin 3 5).isNone
+#guard (checkedFin 3 2).map Fin.val == some 2
 ```
 
 ### Pattern C -- Arithmetic constraints via subtypes
@@ -78,18 +89,17 @@ def mkPort (n : Nat) (h : n > 0 ∧ n < 65536) : BoundedPort := ⟨n, h⟩
 Track matrix dimensions to prevent incompatible operations.
 
 ```lean
-structure Matrix (m n : Nat) where
-  data : Array (Array Float)
-  -- In production, add proofs: data.size = m, ∀ row, row.size = n
+abbrev Matrix (m n : Nat) := Fin m → Fin n → Nat
+
+def transpose (a : Matrix m n) : Matrix n m := fun row col => a col row
 
 def multiply (a : Matrix m k) (b : Matrix k n) : Matrix m n :=
-  { data := #[] }  -- shape placeholder; the key point is the types (shared `k`)
+  fun row col => (List.finRange k).foldl (fun sum i => sum + a row i * b i col) 0
 
--- The shared dimension k must match:
--- multiply (Matrix 2 3) (Matrix 4 5) — type error: k=3 ≠ k=4
-
-def transpose (a : Matrix m n) : Matrix n m :=
-  { data := #[] }  -- shape placeholder; the return type swaps the dimensions
+def sample : Matrix 2 3 := fun row col => 3 * row.val + col.val
+#guard transpose sample 2 1 == 5
+#guard transpose (transpose sample) 1 0 == 3
+#guard multiply sample (transpose sample) 1 0 == 14
 ```
 
 ### Pattern E -- Compile-time arithmetic proofs

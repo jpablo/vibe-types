@@ -34,43 +34,34 @@ inductive Step : ConnState → ConnState → Type where
 
 ### Pattern B — Dependent functions for valid transitions
 
-Use the state index to restrict which operations are available. The return type depends on the current state.
+The state index restricts each operation. A private constructor makes importing clients enter an authenticated state through the credential check. Lean permits reuse of an earlier immutable connection value.
 
 ```lean
 inductive ConnState where
-  | disconnected
-  | connected
-  | authenticated
+  | disconnected | connected | authenticated
 
 structure Connection (s : ConnState) where
+  private mk ::
   host : String
 
-def connect (host : String) : Connection .connected :=
-  { host }
+def connect (host : String) : Connection .connected := ⟨host⟩
 
+-- This example uses a fixed credential. A service performs its real check here.
 def authenticate (c : Connection .connected) (token : String)
-    : Connection .authenticated :=
-  { host := c.host }
+    : Option (Connection .authenticated) :=
+  if token == "demo" then some ⟨c.host⟩ else none
 
 def runQuery (c : Connection .authenticated) (sql : String) : String :=
   s!"result from {c.host}: {sql}"
 
-def disconnect (c : Connection .authenticated) : Connection .disconnected :=
-  { host := c.host }
+def disconnect (c : Connection .authenticated) : Connection .disconnected := ⟨c.host⟩
 
--- Valid sequence:
-def session : String :=
-  let c := connect "db.example.com"
-  let c := authenticate c "secret"
-  let r := runQuery c "SELECT 1"
-  let _ := disconnect c
-  r
+def session (token : String) : Option String := do
+  let c ← authenticate (connect "db") token
+  return runQuery c "SELECT 1"
 
--- Invalid: skip authentication
--- def bad :=
---   let c := connect "db.example.com"
---   runQuery c "SELECT 1"  -- error: expected Connection .authenticated,
---                          --        got Connection .connected
+#guard session "demo" == some "result from db: SELECT 1"
+#guard session "" == none
 ```
 
 ### Pattern C — Protocol sequences as lists of steps
@@ -103,7 +94,8 @@ def fullSession : Protocol .disconnected .disconnected :=
 -- Steps that don't chain are a type error: `auth` expects `.connected`, but
 -- a protocol starting from `.disconnected` hands it the wrong input state.
 def badSession : Protocol .disconnected .authenticated :=
-  .step (.auth "token") .done   -- error: ConnState mismatch — auth needs .connected, not .disconnected
+  -- error: Application type mismatch: The argument
+  .step (.auth "token") .done   -- ConnState mismatch — auth needs .connected, not .disconnected
 ```
 
 ### Pattern D — Propositions as transition guards

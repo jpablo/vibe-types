@@ -60,51 +60,36 @@ def parsePort (s : String) : Except String Nat := do
 
 ### Pattern C — MonadExcept for polymorphic error handling
 
-`MonadExcept` abstracts over the error-handling monad, letting functions work with `IO`, `Except`, `EStateM`, or any monad that supports `throw`/`tryCatch`.
+Let the monad determine its error type. `IO` uses `IO.Error` and `Except String` uses `String`. This caller deliberately converts a failure into the supplied fallback.
 
 ```lean
-def fetchOrDefault [MonadExcept String m] [Monad m]
-    (fetch : String → m Nat) (key : String) (default : Nat) : m Nat := do
-  try
-    fetch key
-  catch
-    | _ => return default
+def fetchOrDefault [Monad m] [MonadExcept ε m]
+    (fetch : String → m Nat) (key : String) (fallback : Nat) : m Nat := do
+  try fetch key
+  catch _ => return fallback
 
--- Works with IO:
 def ioFetch (key : String) : IO Nat :=
-  if key == "a" then return 42
-  else throw (IO.userError s!"missing: {key}")
+  if key == "a" then pure 42 else throw (IO.userError s!"missing: {key}")
 
--- Works with Except:
 def pureFetch (key : String) : Except String Nat :=
-  if key == "a" then .ok 42
-  else .error s!"missing: {key}"
+  if key == "a" then .ok 42 else .error s!"missing: {key}"
+
+#eval fetchOrDefault ioFetch "a" 0     -- 42
+#eval fetchOrDefault ioFetch "b" 0     -- 0
+#guard (fetchOrDefault pureFetch "b" 7).toOption == some 7
 ```
 
 ### Pattern D — try/catch in do blocks
 
-`do` blocks support `try`/`catch` for monads with `MonadExcept`. The catch branch handles specific error patterns.
+Read the bytes directly to get the file size. Return the original IO error when the file cannot be read.
 
 ```lean
-def processFile (path : String) : IO String := do
+def processFile (path : System.FilePath) : IO (Except IO.Error Nat) := do
   try
-    let contents ← IO.FS.readFile path
-    return s!"read {contents.length} bytes"
-  catch
-    | e => return s!"failed: {e}"
-
--- Stub steps — each throws on failure:
-def validate (input : String) : IO String := return input
-def fetch (key : String) : IO String := return s!"data:{key}"
-def transform (raw : String) : IO String := return raw.toUpper
-
--- Multiple operations with early exit on error:
-def pipeline (input : String) : IO String := do
-  let validated ← validate input   -- throws on bad input
-  let fetched ← fetch validated    -- throws on network error
-  let result ← transform fetched   -- throws on parse error
-  return result
--- Each step's error propagates automatically via MonadExcept
+    let bytes ← IO.FS.readBinFile path
+    return .ok bytes.size
+  catch e =>
+    return .error e
 ```
 
 ### Pattern E — Custom error hierarchies

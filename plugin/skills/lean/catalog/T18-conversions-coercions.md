@@ -56,11 +56,13 @@ A real `Nat → Int` conversion, from a bound variable, goes through core's
 -- Core's built-in silent conversions — no user declaration anywhere:
 def n : Nat := 3
 def addInt (a b : Int) : Int := a + b
-#eval addInt n n              -- 6   -- Nat → Int via `NatCast` (`Nat.cast`)
+-- Nat → Int via `NatCast` (`Nat.cast`)
+#eval addInt n n  -- 6
 
 def p : { k : Nat // k > 0 } := ⟨5, by decide⟩
 def dbl (k : Nat) : Nat := k * 2
-#eval dbl p                   -- 10  -- Subtype → base via `CoeOut` instance `subtypeCoe`
+-- Subtype → base via `CoeOut` instance `subtypeCoe`
+#eval dbl p  -- 10
 
 def flag : Bool := 3 < 5      -- decidable Prop → Bool via `decPropToBool`
 #eval flag                    -- true
@@ -95,7 +97,8 @@ instance : Coe Wrap Nat where coe w := w.v      -- the "obvious" one
 instance : Coe Wrap Nat where coe _ := 999      -- declared later
 
 def use (n : Nat) : Nat := n
-#eval use (Wrap.mk 7)   -- 999, with no warning
+-- with no warning
+#eval use (Wrap.mk 7)  -- 999
 ```
 
 This is easy to miss, and it is a pattern worth internalizing across this whole
@@ -119,12 +122,15 @@ structure Dog extends Animal where
 def speak (a : Animal) : String := a.name
 def rex : Dog := { name := "Rex", breed := "lab" }
 
-#eval speak rex.toAnimal   -- "Rex" -- the generated projection, used explicitly
-#eval rex.name             -- "Rex" -- dot notation does walk the parent chain
+-- the generated projection, used explicitly
+#eval speak rex.toAnimal  -- "Rex"
+-- dot notation does walk the parent chain
+#eval rex.name  -- "Rex"
 
 -- but the child is not accepted where the parent is expected:
+-- error: but is expected to have type Animal
 #eval speak rex
--- error: Application type mismatch: the argument rex has type Dog but is expected to have type Animal
+-- Application type mismatch: the argument rex has type Dog but is expected to have type Animal
 ```
 
 ## Beginner mental model
@@ -191,7 +197,7 @@ In the proof world, coercions enable smooth mathematical notation. Mathlib uses 
 ## Use-case cross-references
 
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Coercions provide smooth conversions between domain types and their underlying representations.
-- [→ UC-06](../usecases/UC04-generic-constraints.md) — Coercions participate in type class resolution, enabling flexible generic code.
+- [→ UC-04](../usecases/UC04-generic-constraints.md) — Coercions participate in type class resolution, enabling flexible generic code.
 
 ## Source anchors
 
