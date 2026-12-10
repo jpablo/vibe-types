@@ -1,18 +1,36 @@
 # T35 · Kinds and universes
 
-A list constructor needs an element type before a term can have that list type. A universe system also records the level in which a type lives. These are two separate formation checks.
+A **kind** classifies a type or type constructor. The kind of a parameter specifies which types or constructors can fill it. A **universe** classifies types at a level. A universe hierarchy can assign a universe itself a type at a higher level.
+
+## Apply a type constructor
 
 ```text
-F : Type → Type       A : Type
-───────────────────────────────────────────────────────────────────
+F : Type → Type
+A : Type
+──────────────────────────────────────────────────────────  Type constructor application
 F(A) : Type
-
-Type u : Type (u + 1)                              (universe level)
 ```
 
-The first rule checks the input to a type constructor. The second places a universe in a higher universe, as in Lean. A language can check constructor arity without exposing a hierarchy of universes.
+The constructor needs an argument of its domain kind. An application with all required arguments can form a type for values.
 
-## Does a parameter expect a type or a type constructor?
+## Check universe levels
+
+Write `Type u` for the universe at level `u`. A constructor can take an input type in one universe and return a type in another.
+
+```text
+F : Type u → Type v
+A : Type u
+──────────────────────────────────────────────────────────  Application at specified levels
+F(A) : Type v
+
+u is a universe level
+──────────────────────────────────────────────────────────  Universe formation in Lean
+Type u : Type (u + 1)
+```
+
+## Example of selecting an element type
+
+Suppose a generic declaration chooses the element type for a container. It needs a constructor it can apply to that choice. It can take `List` and form `List(Nat)`. A plain `Nat` cannot fill the constructor parameter. Conversely, a use that needs a concrete value type must supply the element type when required. Rust and TypeScript reject the omitted argument in their examples.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -52,6 +70,8 @@ fn bad(_: Vec) {} // error[E0107]
 universe u v
 def atType (F : Type u → Type v) (A : Type u) : Type v := F A
 example : atType List Nat = List Nat := rfl
+example : Type (u + 1) := Type u
+def wrong := atType Nat Nat -- error: application type mismatch
 ```
 
 ### TypeScript

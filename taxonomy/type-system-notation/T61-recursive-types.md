@@ -1,17 +1,30 @@
 # T61 · Recursive types
 
-A tree contains a leaf or a branch with two subtrees. Its type refers back to itself. An implementation must also choose a representation that can store finite nodes.
+A **recursive type** refers to itself in its definition. The definition describes one layer of data and the places where the same type occurs again.
+
+## Construct and inspect one layer
+
+Let `L[X]` describe a layer whose recursive parts have type `X`. Write `T = μ X. L[X]` for the recursive type. Here `μ` binds the recursive occurrence, so one layer has type `L[T]`.
 
 ```text
-Tree ≅ Leaf(Nat) + Branch(Tree × Tree)
-Γ ⊢ l : Tree       Γ ⊢ r : Tree
-──────────────────────────────────────
-Γ ⊢ Branch(l, r) : Tree
+T is a valid recursive type with layer L[T]
+Γ ⊢ layer : L[T]
+──────────────────────────────────────────────────────────  Construct one layer
+Γ ⊢ roll(layer) : T
+
+T is a valid recursive type with layer L[T]
+Γ ⊢ t : T
+──────────────────────────────────────────────────────────  Inspect one layer
+Γ ⊢ unroll(t) : L[T]
 ```
 
-`+` denotes a tagged choice and `×` a pair. Unfolding the equation exposes one layer. A pointer or managed reference can connect layers. Lean also checks positivity for recursive occurrences in an inductive declaration.
+Constructors and a case analysis can express these operations. Inspecting one layer exposes the children without traversing them. The language can require a finite layout or impose restrictions on where recursive occurrences appear. See [T28](T28-termination.md) for recursive evaluation.
 
-## How can a node contain children of its own type?
+## Example of a tree with two children per branch
+
+Suppose a tree stores a number at each leaf and two subtrees at each branch. The tags are `Leaf` and `Branch`. One layer has the shape `Nat + (Tree × Tree)`. Construction of a branch requires two values of type `Tree`. Matching a branch gives two subtrees on which a size function can recurse.
+
+Rust places each child behind a `Box` so the parent has a finite layout. Lean checks strict positivity for recursive constructors. Its `BadTree` declaration puts the recursive type in the input position of a function, which fails that check.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -62,6 +75,8 @@ enum Tree {
     Branch(Box<Tree>, Box<Tree>),
 }
 let tree = Tree::Branch(Box::new(Tree::Leaf(1)), Box::new(Tree::Leaf(2)));
+
+enum Unboxed { Leaf(u32), Branch(Unboxed) } // error[E0072]
 ```
 
 ### Lean 4

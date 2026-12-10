@@ -1,15 +1,38 @@
 # T10 · Ownership and moves
 
-Pass a handle to an identity function, keep the returned handle, then read the original binding. The return type alone does not tell the caller whether the original binding is still usable.
+**Ownership** assigns responsibility for an owned value to a binding or storage location. A **move** transfers the value out of its original place. Type checking must track the availability of that place as well as the type of the result.
+
+## Move an argument
+
+Let `Γ` record the available bindings and `Γ'` record their state after the call.
 
 ```text
-Γ, h : Handle ⊢ transfer(h) : Handle ⊣ Γ              (move)
-Γ, h : Handle ⊢ transfer(h) : Handle ⊣ Γ, h : Handle  (reuse)
+x : A is available in Γ
+f takes ownership of an argument of type A and returns B
+the call passes x by value with move semantics
+──────────────────────────────────────────────────────────  Move at a call
+Γ ⊢ f(x) : B     Γ' marks x as moved
+
+x is still marked as moved in Γ'
+──────────────────────────────────────────────────────────  Use after a move
+Γ' rejects a read of x
 ```
 
-The output context after `⊣` lists the input bindings that remain usable. The move rule concerns a by-value call with an owned, non-copyable input. Sharing an ordinary object reference allows both bindings to survive.
+## Pass a copy or reference value
 
-## Can the caller use a binding after handing it over?
+```text
+x : A is available in Γ
+f takes an argument of type A by value and returns B
+the call may copy that value
+──────────────────────────────────────────────────────────  Copy at a call
+Γ ⊢ f(x) : B     x remains available
+```
+
+Copying a reference can leave two paths to the same object. Keeping the original binding available gives no guarantee of independent storage.
+
+## Example of handing off a value
+
+Suppose a caller gives a stored string to a function that returns the same string. The caller then tries to read both the result and the original binding. In Rust, `transfer` moves the owned `String`. The returned binding can be read and the original binding fails. Passing a `u32` copies it and both reads work. With an ordinary object reference, as in the TypeScript array call, both names remain usable and can refer to the same object.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -51,6 +74,10 @@ let first = String::from("ready");
 let second = transfer(first);
 let _size = second.len();
 let _old = first.len(); // error[E0382]
+
+fn copy_value(x: u32) -> u32 { x }
+let count = 3_u32;
+let _both = (copy_value(count), count);
 ```
 
 ### Lean 4

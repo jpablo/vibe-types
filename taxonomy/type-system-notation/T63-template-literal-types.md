@@ -1,17 +1,23 @@
 # T63 · Template literal types
 
-Generate an event name by appending “Changed” to either “open” or “closed”. A consumer that requires one of the two results should reject an unrelated name.
+A **template literal type** computes a string type by substituting types into a string template. A finite union of literal choices can produce a union of the resulting strings.
+
+## Expand a finite set of strings
+
+Let `Lit[k]` denote the type of one literal string. This rule puts a fixed prefix `p` and suffix `s` around one inserted string.
 
 ```text
-Keys = {"open", "closed"}
-Events = { concat(k, "Changed") | k ∈ Keys }
-──────────────────────────────────────────────
-"openChanged" ∈ Events       "opened" ∉ Events
+Keys = Lit[k₁] ∪ … ∪ Lit[kₙ]
+p, s, and each kᵢ are admitted string literals
+──────────────────────────────────────────────────────────  Template expansion
+Template[p, Keys, s] = Lit[p + k₁ + s] ∪ … ∪ Lit[p + kₙ + s]
 ```
 
-The set expression maps string concatenation over the allowed keys. A finite list of event names, a closed enum, or a checked constructor can describe a corresponding domain. Only a mapping derives all the names from the input domain.
+Here `+` concatenates strings in the type. An argument satisfies the result if its type fits the computed domain. A runtime string can need a check before the checker admits it at the narrower type.
 
-## Which event names can the checker derive from a key?
+## Example of naming events
+
+Suppose a program sends an event when a door opens or closes. The event name uses the state word followed by `"Changed"`. Substituting the keys `"open"` and `"closed"` gives `"openChanged"` and `"closedChanged"`. The literal `"opened"` fails. A general `string` also fails without evidence that it matches the allowed spellings. TypeScript distributes the template over both keys. Scala computes the two literal names before forming the union. The other examples list the names, select them by an enum, or carry evidence of the naming rule.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -31,6 +37,7 @@ import scala.compiletime.ops.string.+
 type Changed[K <: String] = K + "Changed"
 type Event = Changed["open"] | Changed["closed"]
 val name: Event = "openChanged"
+val invalid: Event = "opened" // error[E007]
 ```
 
 ### Python
@@ -72,6 +79,15 @@ type Key = "open" | "closed";
 type EventName = `${Key}Changed`;
 const good: EventName = "openChanged";
 const bad: EventName = "opened"; // error[TS2322]
+function fromString(value: string): EventName {
+  return value; // error[TS2322]
+}
+function isEvent(value: string): value is EventName {
+  return value === "openChanged" || value === "closedChanged";
+}
+function checked(value: string): EventName | undefined {
+  return isEvent(value) ? value : undefined;
+}
 ```
 
 </details>

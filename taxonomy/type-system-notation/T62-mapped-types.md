@@ -1,16 +1,23 @@
 # T62 · Mapped types
 
-Derive a patch that can omit any field of a configuration. A supplied field must retain its original value type. Test a text host and a numeric port.
+A **mapped type** computes a record's members by applying a rule to a set of keys. That rule can use the source field type and can change whether a field is required or optional.
+
+## Map the input fields
+
+Let `Transform(k, A)` specify the field type and presence requirement for a key `k` with source field type `A`.
 
 ```text
-for each k ∈ keys(Config):   Patch(Config)[k] = optional field of type Config[k]
-────────────────────────────────────────────────────────────────────────────────
-{port = n} fits Patch(Config) if n fits Config[port]
+T has a known set of keys K
+for each k in K, T[k] gives the source field type
+──────────────────────────────────────────────────────────  Map fields
+Mapped[T] has field specification Transform(k, T[k]) for each k in K
 ```
 
-The mapping ranges over the source keys. Making a field optional concerns presence. A separately declared patch can enforce the same example but must be updated when the source schema changes.
+A literal checked against the result must supply the required fields and satisfy the resulting type for each supplied field. A separate declaration needs to repeat any fields it wants to expose. See [T31](T31-record-types.md) for extra fields in structural assignments.
 
-## Does a patch follow the fields of its source record?
+## Example of a partial update
+
+Suppose a configuration has a host name and a port. An update can change either field and leave the other alone. Map each field of `Config` to an optional field of the same value type in `Patch[Config]`. An empty patch passes. A supplied `port` can be `81` and cannot be `"81"`. With the project's `exactOptionalPropertyTypes` setting, a supplied `undefined` also fails the value check. Adding a field to the source type adds its optional form to the mapped patch.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -77,6 +84,11 @@ type Config = typeof defaults;
 type Patch<T> = { [K in keyof T]?: T[K] };
 const good: Patch<Config> = { port: 81 };
 const bad: Patch<Config> = { port: "81" }; // error[TS2322]
+const empty: Patch<Config> = {};
+const unknownField: Patch<Config> = { tls: true }; // error[TS2353]
+const undefinedPort: Patch<Config> = { port: undefined }; // error[TS2375]
+type Extended = Config & { tls: boolean };
+const fromNewField: Patch<Extended> = { tls: true };
 ```
 
 </details>

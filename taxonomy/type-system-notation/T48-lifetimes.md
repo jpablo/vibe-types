@@ -1,16 +1,32 @@
 # T48 · Lifetimes and reference validity
 
-Return something that reads data created inside a function. A borrowed result needs an owner that lives long enough. A returned value or a closure that retains its data can meet the contract another way.
+A **lifetime** describes where a reference can remain valid. A reference needs a source that stays valid for that period. A function signature can relate the lifetime of a borrowed result to one of its inputs.
+
+## Form a borrow
 
 ```text
-Γ ⊢ p : A       storage(p) lives throughout r
-─────────────────────────────────────────────
+p is a place of type A
+access to p permits a shared borrow
+the owner keeps storage(p) valid throughout r
+──────────────────────────────────────────────────────────  Borrow
 Γ ⊢ borrow(p, r) : Ref[r, A]
 ```
 
-`r` is the lifetime promised for the reference. Local storage that ends on return cannot justify a longer borrow. The other examples keep data reachable or return it as part of an ordinary value.
+## Relate a returned reference to its source
 
-## Can a result refer to a local after the call returns?
+```text
+Γ ⊢ input : Ref[r, A]
+the signature promises a result valid for r
+the body returns a reference derived from input and valid for r
+──────────────────────────────────────────────────────────  Return a borrow from an input
+Γ ⊢ f(input) : Ref[r, A]
+```
+
+A function cannot derive a longer reference from an owner destroyed before the promised lifetime ends. A different interface can return a closure that retains captured values so it can read them later.
+
+## Example of reading text after a call returns
+
+Suppose a caller wants to read text after a function returns. In Rust a function can return a borrow of the caller's string. With two inputs, `first` ties the result to the first input, so the caller can still read it after the second input goes out of scope. A string created and destroyed inside the function cannot supply the escaped borrow. The closure examples keep captured data available through the returned function instead.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -48,6 +64,18 @@ size = reader()()
 
 ```rust
 fn from_input(s: &str) -> &str { s }
+fn first<'a>(s: &'a str, _: &str) -> &'a str { s }
+
+fn read_after_second_drops() -> usize {
+    let owner = String::from("ready");
+    let r;
+    {
+        let other = String::from("short");
+        r = first(&owner, &other);
+    }
+    r.len()
+}
+
 fn escaped<'a>() -> &'a str {
     let local = String::from("ready");
     local.as_str() // error[E0515]

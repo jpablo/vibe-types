@@ -1,16 +1,32 @@
 # T59 · Existential types
 
-Store a value together with a function that can render it. A caller can invoke the supplied function without learning which type the producer chose.
+An **existential type** hides a type chosen by the producer. Write `∃ X. T[X]` for a package containing a value of type `T[X]` for some choice of `X`. The consumer uses the relationships described by `T` under an abstract `X`.
+
+## Construct the package
 
 ```text
-Γ ⊢ x : A       Γ ⊢ f : A → Text
-─────────────────────────────────────
-pack(A, x, f) : ∃ X. (X × (X → Text))
+A is an admissible witness type
+Γ ⊢ v : T[A]
+──────────────────────────────────────────────────────────  Existential introduction
+Γ ⊢ pack(A, v) : ∃ X. T[X]
 ```
 
-The producer chooses `A`. After opening the package, the consumer receives a fresh abstract type `X`, a value of that type, and its matching function. The shared `X` permits `f(x)`. It gives no general conversion from `X` to a particular concrete type.
+## Open the package
 
-## Which operations survive hiding the concrete type?
+```text
+Γ ⊢ p : ∃ X. T[X]
+X is a fresh abstract type for this opening
+Γ, X : Type, v : T[X] ⊢ body : R
+R is well-formed outside the scope of X
+──────────────────────────────────────────────────────────  Existential elimination
+Γ ⊢ open p as (X, v) in body : R
+```
+
+The result can leave the scope of the opening if its type is independent of the hidden choice. Opening two packages gives two abstract types. A relation between them requires separate evidence.
+
+## Example of carrying a value and its renderer
+
+Suppose a display receives items of different kinds. Each item comes with a function that can render it as text. Package them at type `∃ X. (X × (X → Text))`. Opening one package supplies a value and a renderer that share `X`, so the caller can apply the renderer and return text. It cannot assume that the value is a natural number or pass it to a renderer from another abstract package. A closure can expose only the render operation and keep the matching value and function captured.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -31,6 +47,8 @@ trait Packed:
   val value: A
   def show(x: A): String
 def render(p: Packed): String = p.show(p.value)
+def mixed(a: Packed, b: Packed): String =
+  a.show(b.value) // error[E007]
 ```
 
 ### Python

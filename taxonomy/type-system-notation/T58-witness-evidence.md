@@ -1,16 +1,28 @@
 # T58 · Witness and evidence types
 
-A bounds check has already succeeded. To reuse that fact, keep evidence tied to this collection and index, or return the checked element itself.
+A **witness** supplies evidence for a fact. Its type can tie the fact to a value, an index, or a particular resource. An operation can then require a witness for the exact fact it needs.
+
+## Produce and use evidence
+
+Let `P(x)` be a property of `x`. Write `Witness[P(x)]` for evidence of that property.
 
 ```text
-Γ ⊢ xs : Vec[A, n]       Γ ⊢ i : Nat       Γ ⊢ h : i < n
-────────────────────────────────────────────────────────
-Γ ⊢ at(xs, i, h) : A
+Γ ⊢ x : A
+Γ ⊢ proof : P(x)
+──────────────────────────────────────────────────────────  Produce a witness
+Γ ⊢ certify(x, proof) : Witness[P(x)]
+
+Γ ⊢ x : A     Γ ⊢ w : Witness[P(x)]
+op takes x and requires evidence of P(x)
+──────────────────────────────────────────────────────────  Use a witness
+Γ admits op(x, w)
 ```
 
-`h` witnesses the bound for this particular length. A witness for another collection needs an additional relation between the lengths. Returning an element or a reference directly avoids repeating the indexing operation.
+A proof can supply the evidence. A checked factory can also supply it when a runtime check succeeds. A witness for another value only works if the checker can relate its fact to the required fact.
 
-## What ties a checked index to the collection it can read?
+## Example of reading a checked index
+
+Suppose a caller checks an index before reading an element and wants to reuse that check. In Lean, `Fin[n]` holds a natural number and evidence that it is less than `n`. An index for length `2` does not supply evidence for length `1`. Two collections can use the same bound when the checker can establish that their lengths are equal. The Scala example instead makes the index type specific to a buffer. Returning the checked element or a borrow of it gives the caller the result directly.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -31,6 +43,9 @@ final class Buffer(values: Vector[String]):
   def checked(n: Int): Option[Index] =
     Option.when(0 <= n && n < values.size)(new Index(n))
   def at(i: Index): String = values(i.n)
+
+def local(buffer: Buffer): Option[String] =
+  buffer.checked(0).map(buffer.at)
 
 def wrong(a: Buffer, b: Buffer)(i: a.Index): String = b.at(i) // error[E007]
 ```
@@ -60,6 +75,10 @@ fn size(xs: &[String], i: usize) -> Option<usize> {
 ```lean
 def atIndex (xs : Array String) (i : Fin xs.size) : String :=
   xs[i.val]'i.isLt
+
+#guard atIndex #["go"] ⟨0, by decide⟩ == "go"
+def wrongLength (i : Fin 2) : String :=
+  atIndex #["go"] i -- error: application type mismatch
 ```
 
 ### TypeScript

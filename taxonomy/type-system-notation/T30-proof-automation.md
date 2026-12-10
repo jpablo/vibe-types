@@ -1,16 +1,22 @@
 # T30 · Proof automation
 
-Assume that one natural number is at most another. Adding one to both should preserve the ordering. A proof-producing tactic can discharge this whole obligation. An assertion checks a particular execution.
+**Proof automation** searches for or constructs a proof for a stated goal. A **tactic** operates on that goal and the assumptions in scope. The resulting term must pass the proof check.
+
+## Produce and check a proof
 
 ```text
-a b : Nat       h : a ≤ b       tactic(goal, h) produces p
-─────────────────────────────────────────────────────────────
-accept the declaration if the kernel checks p : a + 1 ≤ b + 1
+G is a well-formed proposition in Γ
+the tactic produces term p for goal G under Γ
+the kernel verifies Γ ⊢ p : G
+──────────────────────────────────────────────────────────  Close a goal
+p proves G under Γ
 ```
 
-The goal is the proposition below the assumptions. The kernel checks the proof term produced by automation. In the other examples, an assertion remains an instruction to evaluate when the function runs.
+A declaration that abstracts over its inputs and assumptions applies to every admitted input. A tactic can fail on a false goal or leave a true goal unsolved. A runtime assertion checks the values in one execution.
 
-## Who checks a claim over all admitted inputs?
+## Example of preserving an ordering
+
+Suppose two counts are in increasing order and both increase by one. We want the order to hold after the increase. With `h : a ≤ b` in scope, Lean's `omega` proves `a + 1 ≤ b + 1` for natural numbers. Without `h`, the goal can fail, as it does for `a = 1` and `b = 0`. The other examples check the assumption and evaluate the assertion during a call.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -52,6 +58,9 @@ fn check(a: u16, b: u16) {
 import Std.Tactic
 example (a b : Nat) (h : a ≤ b) : a + 1 ≤ b + 1 := by
   omega
+
+example (a b : Nat) : a + 1 ≤ b + 1 := by
+  omega -- error: omega could not prove
 
 example (a : Nat) : a + 1 ≤ a := by
   omega -- error: omega could not prove

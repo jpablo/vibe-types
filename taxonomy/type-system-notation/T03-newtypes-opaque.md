@@ -1,17 +1,32 @@
 # T03 · Newtypes and opaque types
 
-Two IDs can have the same representation and different meanings. The following rule applies at the public interface, where the caller sees the ID types.
+A **newtype** gives values a distinct static type with a chosen representation. A constructor can introduce the new type from a representation value. An **opaque type alias** also controls the scope in which the checker can use equality with its representation.
+
+## Introduce and use a distinct type
+
+Let `N` be a new type represented by `R`. The interface can expose a constructor `wrap` and an operation `use`.
 
 ```text
-takeUser : UserId → Unit       u : UserId       o : OrderId
-OrderId is not assignable to UserId at the public interface
-───────────────────────────────────────────────────────────
-Γ ⊢ takeUser(u) : Unit          Γ ⊬ takeUser(o) : Unit
+wrap : R → N is available in Γ
+Γ ⊢ r : R
+──────────────────────────────────────────────────────────  Construction
+Γ ⊢ wrap(r) : N
+
+use : N → B is available in Γ
+Γ ⊢ n : N
+──────────────────────────────────────────────────────────  Use
+Γ ⊢ use(n) : B
 ```
 
-`⊬` means the call has no typing derivation under these assumptions. Giving each ID a distinct type allows the checker to detect a swap. The constructor or an explicit conversion can still create an ID. Runtime representation is a separate property of each implementation.
+The call to `use` checks compatibility with `N`. If the checker has no equality, subtype relation, or inserted conversion from another type to `N`, a value of that type fails the argument check.
 
-## Can an order ID take the place of a user ID?
+## Check representation equality at a use site
+
+In a system with opaque aliases, the declaration can make `N ≡ R` available inside a defining scope. A client outside that scope uses the public interface. A transparent alias makes its expansion available at client type checks as well. See [T23](T23-type-aliases.md).
+
+## Example of distinct identifiers
+
+A service looks up users by numeric ID and also stores numeric order IDs. Both IDs carry an integer, so give them distinct types `UserId` and `OrderId`. Construct a user ID from a number before passing it to `takeUser`. A raw number or an order ID fails the client argument check. The static check can distinguish the IDs even when they share a runtime representation. A factory that must also ensure the number is positive needs a check or proof of that property.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -36,6 +51,7 @@ object Ids:
 def takeUser(x: Ids.User): Unit = ()
 val good = takeUser(Ids.user(1))
 val bad = takeUser(Ids.order(1)) // error[E007]
+val raw = takeUser(1) // error[E007]
 ```
 
 ### Python

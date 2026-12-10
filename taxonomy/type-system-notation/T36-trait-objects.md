@@ -1,16 +1,34 @@
 # T36 · Trait objects and dynamic dispatch
 
-Store a collection of values that share a rendering operation. The caller can invoke the operation without naming each concrete implementation.
+A **trait object** makes methods available through an interface while hiding the concrete implementation type. With **dynamic dispatch**, a call selects the implementation associated with the object at runtime.
+
+## Hide the concrete type
+
+An existential package can model a value and an operation that accepts that value's type.
 
 ```text
-Γ ⊢ v : A       renderA : A → Text
-───────────────────────────────────────────
-pack(A, v, renderA) : ∃ X. (X × (X → Text))
+Γ ⊢ v : A
+Γ ⊢ opA : A → B
+──────────────────────────────────────────────────────────  Pack a value and operation
+Γ ⊢ pack(A, v, opA) : ∃ X. (X × (X → B))
 ```
 
-`∃ X` hides the concrete type. The package keeps enough information to call its renderer. Objects, protocol values, and closures can expose this operation with different representations.
+The package exposes the common result type `B` and keeps the selected type `X` abstract. A language can represent the operation with methods, a closure, or a pointer with metadata.
 
-## Can one collection call an operation on different implementations?
+## Call through the interface
+
+```text
+Γ ⊢ p : ∃ X. (X × (X → B))
+opening p gives a fresh X, v : X, and opX : X → B
+──────────────────────────────────────────────────────────  Call the stored operation
+Γ ⊢ open p as (X, v, opX) in opX(v) : B
+```
+
+The caller has the operations in the interface. To form a trait object, the language can also place restrictions on the methods that the object must support. See [T59](T59-existential-types.md) for the scope of the hidden type.
+
+## Example of displaying different kinds of items
+
+Suppose a list contains numbers and words and a display needs a text label for each item. Pack each value with a renderer for its own type. The list can expose just the `Render` interface. Rust then dispatches `text` on the concrete item. Its separate `Convert` trait cannot form a trait object because the example's generic method must be callable through that object.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -58,6 +76,10 @@ impl Render for String { fn text(&self) -> String { self.clone() } }
 fn labels(xs: &[&dyn Render]) -> Vec<String> {
     xs.iter().map(|x| x.text()).collect()
 }
+let n = 1_u32;
+let word = String::from("go");
+let _labels = labels(&[&n, &word]);
+
 trait Convert { fn convert<T>(&self, value: T) -> T; }
 fn unsupported(_: &dyn Convert) {} // error[E0038]
 ```

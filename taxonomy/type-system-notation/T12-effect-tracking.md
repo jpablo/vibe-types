@@ -1,26 +1,41 @@
 # T12 · Effect tracking and capabilities
 
-A function emits one message. Its signature can identify an effect or require an argument that supplies the write operation.
+An **effect** is an action a computation can perform, such as writing a file. An **effect type** records actions the checker must account for. A **capability** is a value that supplies access to an operation. A result type can separately describe success and failure.
+
+## Call an operation through a capability
 
 ```text
-Γ ⊢ out : Sink       Γ ⊢ msg : Text       Sink.write : Text → Unit
-──────────────────────────────────────────────────────────────────
-Γ ⊢ emit(out, msg) : Unit     with access to out.write
-
-Γ ⊢ e : T ! ε       ε ⊆ allowed
-──────────────────────────────────────────────────────────────────
-e satisfies the caller's effect bound
+Γ ⊢ c : C
+C exposes op : A → B
+Γ ⊢ x : A
+──────────────────────────────────────────────────────────  Capability use
+Γ ⊢ c.op(x) : B
 ```
 
-A capability supplies an operation. In the second rule, `ε` is the set of effects that expression `e` may perform. The caller admits the expression if that set fits its effect bound. Lean's `IO` marks a broader class of actions. Passing a writer restricts that dependency. It establishes no general claim that the body is otherwise pure.
+The capability supplies the operation at that use site. The body can also use other operations available in its context.
 
-## Where does permission to write appear?
+## Check an effect bound
+
+For a type system with effect sets, `Γ ⊢ e : T ! ε` means that `e` returns `T` and may perform effects in `ε`.
+
+```text
+Γ ⊢ e : T ! ε
+every effect in ε is permitted by the context
+──────────────────────────────────────────────────────────  Effect checking
+the context admits the computation e
+```
+
+A result type `Result[E, T]` can carry a successful `T` or an error `E`. If a caller propagates the error, its own return type must also admit that outcome.
+
+## Example of writing a message
+
+Suppose a function sends text to a destination provided by the caller. The destination can supply `write : Text → Unit` through a `Sink` or callback. Lean describes printing as an action of type `IO Unit`. A plain `Unit` result cannot stand for that action. Rust's writer can fail, so the example returns `io::Result<()>`. A caller may propagate that error with `?` when its signature admits it. A caller that returns only `()` fails the propagation check.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
 | Scala 3 | Context parameter | The caller supplies a `Sink` in the context before it can call `emit`. | [Scala 3 T12](../../plugin/skills/scala3/catalog/T12-effect-tracking.md) |
 | Python | Callable argument | The writer's parameter type is checked at the call. | [Python T12](../../plugin/skills/python/catalog/T12-effect-tracking.md) |
-| Rust | `Write` bound and `Result` | The writer grants access. The result type carries the possible I/O error. | [Rust T12](../../plugin/skills/rust/catalog/T12-effect-tracking.md) |
+| Rust | `Write` bound and `Result` | The writer grants access. The caller can propagate the I/O error only through a compatible return type. | [Rust T12](../../plugin/skills/rust/catalog/T12-effect-tracking.md) |
 | Lean 4 | `IO` result | The body can call `IO.println`. A pure `Unit` annotation rejects the resulting `IO Unit` action. | [Lean 4 T12](../../plugin/skills/lean/catalog/T12-effect-tracking.md) |
 | TypeScript | Structural capability | The body can call the supplied `write` member with a string. | [TypeScript T12](../../plugin/skills/typescript/catalog/T12-effect-tracking.md) |
 
@@ -51,6 +66,15 @@ def emit(out: Callable[[str], None], message: str) -> None:
 use std::io::{self, Write};
 fn emit(out: &mut impl Write, text: &str) -> io::Result<()> {
     out.write_all(text.as_bytes())
+}
+
+fn forward(out: &mut impl Write) -> io::Result<()> {
+    emit(out, "ok")?;
+    Ok(())
+}
+
+fn no_error_result(out: &mut impl Write) {
+    emit(out, "ok")?; // error[E0277]
 }
 ```
 

@@ -1,16 +1,33 @@
 # T23 · Transparent type aliases
 
-Give text two names, `UserName` and `FileName`. A transparent alias lets a caller pass a value from either name to the same function.
+A **transparent type alias** gives a type another spelling. A checker can expand the alias when it compares types. This applies to aliases with or without parameters.
+
+## Expand an alias
 
 ```text
-UserName ≡ Text       FileName ≡ Text
-─────────────────────────────────────
-UserName ≡ FileName
+F[X] is a transparent alias for T
+A is an admissible argument for X
+──────────────────────────────────────────────────────────  Alias expansion
+F[A] ≡ T with A substituted for X
 ```
 
-`≡` means equality after expanding these aliases. The checker retains the underlying operations. Use the separate newtype rule when the names must denote incompatible domain values.
+Here `≡` is equality for type checking. It allows a value typed through the alias to be used through its expansion.
 
-## Does changing an alias name create a new type?
+## Use the expanded type
+
+```text
+Γ ⊢ x : A
+A ≡ B
+Γ ⊢ f : B → R
+──────────────────────────────────────────────────────────  Call through a type equality
+Γ ⊢ f(x) : R
+```
+
+For a distinct domain type with its own construction rule, see [T03](T03-newtypes-opaque.md).
+
+## Example of two names for text
+
+Suppose a program stores user names and file names as strings and gives each a name in the source code. If `UserName` and `FileName` are transparent aliases for `Text`, a file name still satisfies a user-name parameter. A numeric `FileSize` value fails the same check because that alias expands to a number type.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -71,6 +88,11 @@ type UserName = string;
 type FileName = string;
 function use(x: UserName): number { return x.length; }
 function fromFile(x: FileName): number { return use(x); }
+
+type FileSize = number;
+function fromSize(x: FileSize): number {
+  return use(x); // error[TS2345]
+}
 ```
 
 </details>

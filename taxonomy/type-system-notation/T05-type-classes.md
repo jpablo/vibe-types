@@ -1,20 +1,37 @@
 # T05 · Type classes and capability evidence
 
-A generic caller wants text for a value. The required operation can come from a separate instance, a method on the value, or an explicit argument.
+A **type class** specifies operations or facts associated with a type. An **instance** provides the evidence required at a particular type. In a language with instance search, a call can leave the evidence argument for the checker to supply.
+
+## Supply and apply evidence
+
+Let `C[A]` require an operation `op : A → B`. An instance `d : C[A]` supplies this operation at `A`.
 
 ```text
-renderFor(A) : A → Text       Γ ⊢ x : A
-───────────────────────────────────────
-Γ ⊢ renderFor(A)(x) : Text
+Γ ⊢ x : A     Γ ⊢ d : C[A]
+C[A] provides op : A → B
+──────────────────────────────────────────────────────────  Explicit evidence
+Γ ⊢ d.op(x) : B
 ```
 
-`renderFor(A)` stands for evidence that a renderer exists. Instance search, method selection, and passing a function are three ways to obtain it. The last two do not perform a search for a separate instance.
+## Resolve an omitted argument
 
-## Who supplies the rendering operation?
+```text
+f requires x : A and evidence of C[A] and returns B
+Γ ⊢ x : A
+instance search in Γ selects d : C[A]
+──────────────────────────────────────────────────────────  Implicit evidence argument
+Γ ⊢ f(x) : B     the checked call supplies d
+```
+
+Search uses the language's scope and selection rules. An omitted evidence argument fails when there is no applicable instance or the applicable candidates remain ambiguous. See [T37](T37-trait-solver.md) for conditional instances.
+
+## Example of rendering a value
+
+Suppose a display function needs text for the value it receives. It can use a rendering instance, a method on the value, or a renderer passed by the caller. In the instance-based examples, `Render[A]` supplies `text : A → Text`. An integer instance supports `show(3)`. The Scala call on a boolean fails because it has no matching instance. In the explicit encoding the caller can pass a renderer even when the value has no rendering method.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
-| Scala 3 | Type class and `given` | The compiler supplies the `Render[Int]` argument at the call. | [Scala 3 T05](../../plugin/skills/scala3/catalog/T05-type-classes.md) |
+| Scala 3 | Type class and `given` | The compiler supplies `Render[Int]` at the first call and finds no `Render[Boolean]` at the second. | [Scala 3 T05](../../plugin/skills/scala3/catalog/T05-type-classes.md) |
 | Python | Protocol | The object supplies `text`. Pyright rejects a plain integer. | [Python T05](../../plugin/skills/python/catalog/T05-type-classes.md) |
 | Rust | Trait implementation | The `Render` implementation for `u32` supplies the method. | [Rust T05](../../plugin/skills/rust/catalog/T05-type-classes.md) |
 | Lean 4 | Type class instance | Instance synthesis selects the renderer for `Nat`. | [Lean 4 T05](../../plugin/skills/lean/catalog/T05-type-classes.md) |
@@ -32,6 +49,7 @@ given Render[Int] with
 
 def show[A](x: A)(using r: Render[A]): String = r.text(x)
 val shown = show(3)
+val missing = show(true) // error[E172]
 ```
 
 ### Python

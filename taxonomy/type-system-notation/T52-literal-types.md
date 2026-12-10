@@ -1,16 +1,28 @@
 # T52 · Literal and singleton types
 
-An operation requires the literal mode “read”. A plain string type includes other strings. A singleton or a dedicated constructor can narrow what callers may pass.
+A **singleton type** has exactly one possible value. A **literal type** can name that value in a type annotation. The checker can preserve the singleton type of an expression or widen it to a more general type.
+
+## Check and widen a literal
+
+Write `Lit[ℓ]` for the singleton type of literal `ℓ`.
 
 ```text
-Γ ⊢ mode : {"read"}       {"read"} <: Text
-───────────────────────────────────────────────────────────────
-readOnly(mode) satisfies a parameter of singleton type {"read"}
+the expression is the literal ℓ
+the checker retains the singleton type at this occurrence
+──────────────────────────────────────────────────────────  Literal typing
+Γ ⊢ ℓ : Lit[ℓ]
+
+Γ ⊢ x : Lit[ℓ]
+Lit[ℓ] <: A
+──────────────────────────────────────────────────────────  Widening
+Γ may use x at A
 ```
 
-Braces here denote the type of a single literal value. A marker type can encode a single alternative without making the string itself a type. A value-indexed predicate can require a proof about the actual string.
+A value known only at the wider type needs additional evidence to satisfy the singleton type. Alternative encodings can require a marker constructor or a proof that the supplied value equals the literal.
 
-## Can a parameter admit just one value?
+## Example of a read-only mode
+
+Suppose an operation takes a mode and accepts only the read mode. Give its parameter type `Lit["read"]`. The literal `"read"` passes and `"write"` fails. A mutable TypeScript variable can widen to `string` even if its initializer is `"read"`. The constant in the example retains the literal type. Rust instead takes a `Read` marker, and Lean checks a proof that the input string equals `"read"`.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -66,6 +78,10 @@ def good := readOnly ⟨"read", rfl⟩
 function readOnly(mode: "read"): void {}
 readOnly("read");
 readOnly("write"); // error[TS2345]
+const fixed = "read";
+readOnly(fixed);
+let widened = "read";
+readOnly(widened); // error[TS2345]
 ```
 
 </details>

@@ -1,17 +1,36 @@
 # T44 · Changed and removed features
 
-A migration can replace a formerly accepted form or add a stronger checking condition. Compare the old contract with a form admitted by the repository's current toolchain.
+A **language migration** adapts code to new syntax, declarations, or checking rules. To preserve a caller's operation, identify the part of the old interface that the caller uses. Then check whether the new interface still supplies it.
+
+## Preserve an operation when syntax changes
+
+Different forms can express the same type relationship. For an input that hides a type argument, a client can perform an operation that works uniformly for that hidden type.
 
 ```text
-Scala 2:   List[T] forSome { type T }   denotes ∃ A. List[A]
-Scala 3:   List[?]                      denotes ∃ A. List[A]
-────────────────────────────────────────────────────────────
-xs : ∃ A. List[A] ⊢ size(xs) : Int
+Γ ⊢ x : ∃ A. F[A]
+op : F[A] → R is available for every admitted A
+R is independent of the hidden A
+──────────────────────────────────────────────────────────  Operation on a hidden type
+Γ admits opening x and applying op to obtain R
 ```
 
-In this example, `∃ A` hides the list's element type. Reading its size works under both forms. The compiler examples exercise the current environment. Each row identifies the old syntax, import, or checking rule involved.
+## Establish a stronger premise after a change
 
-## How does a language change affect a declaration?
+A new checker rule can give an input a broader type than the operation needs. Establish the more precise type at the use site.
+
+```text
+under the new rules, Γ ⊢ x : S
+a test in this branch establishes that x can be used as T
+T exposes member k : A
+──────────────────────────────────────────────────────────  Checked access
+Γ ⊢ x.k : A in this branch
+```
+
+## Example of adapting clients to new rules
+
+Suppose a program counts the entries in a list without knowing their element type. Scala 2 can hide the type with `List[T] forSome { type T }`. Scala 3 uses `List[?]` for this case. Both let the caller read the size. In Rust, a rendering function uses `&dyn Render` to call through a trait object. The project edition rejects a bare trait in that type position.
+
+A handler that displays a caught error also needs a usable type for the error. Under the strict catch-variable option, TypeScript starts with `unknown`. The handler can test for `Error` before reading `message`. Direct access fails.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -61,6 +80,12 @@ example (n : Nat) : n = n := by
 function message(): string {
   try { throw new Error("failed"); }
   catch (e) { return e instanceof Error ? e.message : "unknown"; }
+}
+function unchecked(): string {
+  try { throw new Error("failed"); }
+  catch (e) {
+    return e.message; // error[TS18046]
+  }
 }
 ```
 

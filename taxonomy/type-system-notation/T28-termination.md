@@ -1,16 +1,27 @@
 # T28 · Termination checking
 
-A countdown can recurse on the predecessor of a positive number. Compare that call with a call on the same input. The examples check the definitions without running a nonterminating function.
+A **termination check** establishes that evaluation cannot continue indefinitely by recursion. A recursive call can satisfy the check by using a structurally smaller input or by decreasing a well-founded measure.
+
+## Check a decreasing call
+
+Let `m` map an input to a measure in a well-founded order. Such an order has no infinite descending chain.
 
 ```text
-measure(next) < measure(current)       < is well-founded
-────────────────────────────────────────────────────────────
-the recursive call on next satisfies the decrease obligation
+the current branch has input x
+the branch calls the function recursively on y
+the branch assumptions establish m(y) < m(x)
+< is well-founded on the range of m
+──────────────────────────────────────────────────────────  Decrease at a recursive call
+the call on y satisfies the termination obligation
 ```
 
-A well-founded order has no infinite descending chain. Lean checks structural recursion or a supplied decreasing measure for an ordinary recursive definition. Checking the argument and result types alone permits recursion on an unchanged argument.
+This method needs the decrease for every recursive call. A base case returns without recursion. Structural checking can establish the decrease from a constructor pattern. If the relation is not evident from the structure, a definition can supply a measure and a proof.
 
-## Must a recursive call make progress?
+## Example of a countdown
+
+Suppose a function counts down from a natural number to zero. The pattern `n + 1` exposes a smaller input `n` for the next step. The zero branch returns directly. For a definition that subtracts instead, the branch assumption `n ≠ 0` establishes `n - 1 < n`. The Lean examples show both forms and reject a recursive call on the same input.
+
+The other examples define the unchanged recursive call without running it. Scala's `@tailrec` checks whether the call is in tail position and can be compiled as a loop. A call can satisfy that condition and keep using the same input.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -46,9 +57,18 @@ fn repeat(n: u32) -> u32 { repeat(n) }
 ### Lean 4
 
 ```lean
+import Std.Tactic
+
 def count : Nat → Nat
   | 0 => 0
   | n + 1 => count n
+
+def countByMeasure (n : Nat) : Nat :=
+  if n = 0 then 0 else countByMeasure (n - 1)
+termination_by n
+decreasing_by omega
+
+#guard countByMeasure 3 == 0
 def stuck (n : Nat) : Nat := stuck n -- error: fail to show termination
 ```
 

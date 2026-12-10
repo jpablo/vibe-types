@@ -1,22 +1,35 @@
 # T15 · Constant parameters and fixed sizes
 
-A function accepts exactly two elements. A length index can enforce this at the call. An ordinary list length requires a separate check.
+A **constant parameter** is a value argument that takes part in forming a type. A length index can make the number of elements part of a container's type. A tuple gives another way to require a fixed number of positions.
+
+## Form and compare indexed types
+
+Let `Vec[A, n]` have elements of type `A` and length `n`.
 
 ```text
-Γ ⊢ v : Vec[A, n]       n = 2
-─────────────────────────────
-Γ ⊢ takePair(v) : Unit
+A is a type
+n is a natural-number index admitted by the language
+──────────────────────────────────────────────────────────  Formation
+Vec[A, n] is a type
+
+Γ ⊢ f : Vec[A, k] → B
+Γ ⊢ v : Vec[A, n]
+the type checker establishes n ≡ k
+──────────────────────────────────────────────────────────  Call at a fixed length
+Γ ⊢ f(v) : B
 ```
 
-`n` is an index in the type. A two-field tuple also states a fixed shape. A phantom index only protects a length invariant if its construction path checks or preserves that invariant.
+A checked constructor must establish that the elements have the promised length. A tuple constructor instead checks the type of each position and the number of positions.
 
-## Does the length take part in type checking?
+## Example of an input with two elements
+
+Suppose a function needs exactly two elements. A two-slot tuple gives the caller two positions to fill. An indexed container can require length `2` and reject a value of length `3`. Rust requires an admissible compile-time `usize` for its array length. A runtime number fails as a const argument. Lean can also use a natural-number parameter as an index when the types relate it to the value.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
 | Scala 3 | Fixed tuple | A pair supplies two positions. This example expresses one arity. | [Scala 3 T15](../../plugin/skills/scala3/catalog/T15-const-generics.md) |
 | Python | Tuple shape | Pyright rejects a third element where the annotation requires two. | [Python T45](../../plugin/skills/python/catalog/T45-paramspec-variadic.md) |
-| Rust | Const generic array | `N` is part of the array type. Selecting `N = 2` rejects an array of length three. | [Rust T15](../../plugin/skills/rust/catalog/T15-const-generics.md) |
+| Rust | Const generic array | `N` is part of the array type. The checker rejects an array of the wrong length and a runtime const argument. | [Rust T15](../../plugin/skills/rust/catalog/T15-const-generics.md) |
 | Lean 4 | Indexed vector | The length is a natural-number index. A `Vector Nat 3` fails the parameter check. | [Lean 4 T15](../../plugin/skills/lean/catalog/T15-const-generics.md) |
 | TypeScript | Tuple type | The checker distinguishes a pair from a general numeric array. | [TypeScript T45](../../plugin/skills/typescript/catalog/T45-paramspec-variadic.md) |
 
@@ -47,6 +60,10 @@ take_pair((1, 2, 3))  # error[reportArgumentType]
 fn take<const N: usize>(_: [u8; N]) {}
 take::<2>([1, 2]);
 take::<2>([1, 2, 3]); // error[E0308]
+
+fn from_count(n: usize) {
+    take::<{ n }>([1, 2]); // error[E0435]
+}
 ```
 
 ### Lean 4

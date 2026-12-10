@@ -1,16 +1,34 @@
 # T22 · Callable types and signatures
 
-A caller promises to give a callback text and to receive a number. A function that requires a numeric argument cannot satisfy that promise.
+A **callable type** describes the permitted forms of a call and the type of its result. A higher-order function can use a callable type to specify what it needs from a callback.
+
+## Apply a callable
 
 ```text
-Γ ⊢ callback : Text → Number       Γ ⊢ arg : Text
-─────────────────────────────────────────────────
-Γ ⊢ callback(arg) : Number
+Γ ⊢ f : A → B
+Γ ⊢ arg : A
+──────────────────────────────────────────────────────────  Call
+Γ ⊢ f(arg) : B
 ```
 
-The signature constrains input and output separately. The examples pass ordinary functions through a higher-order parameter. Rust's bound also admits closures of the specified call kind.
+A signature can include argument names, optional parameters, or other restrictions on a call. For whole parameter lists, see [T45](T45-paramspec-variadic.md).
 
-## Does the callback accept the argument the caller will pass?
+## Check a replacement callable
+
+For ordinary unary function subtyping, the provided function must handle every allowed input and produce a permitted result.
+
+```text
+ExpectedIn <: ActualIn
+ActualOut <: ExpectedOut
+──────────────────────────────────────────────────────────  Function subtyping
+(ActualIn → ActualOut) <: (ExpectedIn → ExpectedOut)
+```
+
+A language can also check how the callable uses its captured values. In Rust, a closure that consumes a capture can implement `FnOnce` and fail an `Fn` bound. See [T08](T08-variance-subtyping.md) for variance.
+
+## Example of a callback that measures text
+
+Suppose a caller supplies a callback to compute a number from a string. The wrapper calls it with `"abc"`. A callback of type `Text → Number` fits. A callback that requires a number or returns text fails the interface. The Python example also accepts a function that takes any `object` and returns an `int` because that function can handle the supplied string.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -44,6 +62,15 @@ def increment(n: int) -> int:
 
 length = run(len)
 bad = run(increment)  # error[reportArgumentType]
+
+def accepts_object(value: object) -> int:
+    return len(str(value))
+
+def returns_text(value: str) -> str:
+    return value
+
+wide_input = run(accepts_object)
+wrong_result = run(returns_text)  # error[reportArgumentType]
 ```
 
 ### Rust

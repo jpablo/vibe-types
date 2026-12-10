@@ -1,16 +1,33 @@
 # T45 · Parameter specifications and variadic types
 
-A wrapper forwards arguments to a callable. The argument sequence can include different types. For Python, a parameter specification can also preserve keyword conventions, while a type-variable tuple describes a sequence of types.
+A **parameter specification** describes a callable's call shape. It can preserve positional and keyword conventions as well as the argument types. A **variadic type parameter** ranges over an ordered sequence of types of variable length.
+
+## Forward a parameter list
+
+Let `P` describe the callable's parameters and `R` its result type.
 
 ```text
-f : (P) → R       args match P
-──────────────────────────────
-forward(f, args) : R
+Γ ⊢ f : Callable[P, R]
+the supplied positional and keyword arguments form a valid call for P
+the wrapper forwards those arguments to f
+──────────────────────────────────────────────────────────  Forwarded call
+Γ ⊢ forward(f, args, kwargs) : R
 ```
 
-`P` stands for the complete parameter list. A variadic generic can preserve an arbitrary arity. A fixed pair of generic parameters covers only calls with two arguments.
+## Preserve a sequence of types
 
-## Does forwarding preserve the full argument list?
+```text
+Γ ⊢ x₁ : A₁     …     Γ ⊢ xₙ : Aₙ
+the variadic parameter receives the sequence (A₁, …, Aₙ)
+──────────────────────────────────────────────────────────  Variadic packing
+Γ ⊢ packed(x₁, …, xₙ) : Tuple[A₁, …, Aₙ]
+```
+
+A tuple can describe the positional types in a rest argument list. A fixed-arity wrapper specifies the arguments for one arity.
+
+## Example of forwarding a text operation
+
+Suppose a wrapper calls a function that takes a string and a count of characters to keep. In the Python example, `cut` requires the count as a keyword named `n` of type `int`. Omitting it or supplying text fails the forwarded call. A correct call preserves the string result. A separate tuple function preserves both the string type and the integer type in order. TypeScript uses a rest-argument tuple, and the Scala, Rust, and Lean wrappers specify two arguments directly.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -45,6 +62,8 @@ def cut(s: str, *, n: int) -> str:
     return s[:n]
 
 text = forward(cut, "abc", n=2)
+missing = forward(cut, "abc")  # error[reportCallIssue]
+wrong_type = forward(cut, "abc", n="two")  # error[reportArgumentType]
 values: tuple[str, int] = packed("abc", 2)
 ```
 

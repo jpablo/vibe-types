@@ -1,16 +1,33 @@
 # T49 · Associated types
 
-A source can fix the type of item it yields. A generic reader should preserve that type in its return signature.
+An **associated type** is a type member of an interface. A selected implementation fixes its value. A generic signature can refer to that choice before it knows which implementation a caller will use.
+
+## Check the implementation
 
 ```text
-Γ ⊢ s : S       S implements Source       Item(S) = A
-─────────────────────────────────────────────────────
+C declares an associated type Item and read with result Item
+the selected implementation for S chooses Item = A
+A meets the bounds on Item
+the implementation of read returns A
+──────────────────────────────────────────────────────────  Implementation
+S implements C with Item = A
+```
+
+## Project an associated type
+
+```text
+Γ ⊢ s : S
+the selected C implementation exposes read with result Item(S)
+that implementation establishes Item(S) = A
+──────────────────────────────────────────────────────────  Projection through a call
 Γ ⊢ read(s) : A
 ```
 
-`Item(S)` projects a type chosen by the implementation. An ordinary generic interface can also carry the element type as a parameter. In that encoding the reader must connect the parameter to its result.
+The projection refers to the type chosen by the implementation. A language can also relate a result to a type member on a particular value. See [T53](T53-path-dependent-types.md).
 
-## Who selects the item type of a source?
+## Example of reading an item from a source
+
+Suppose a generic reader asks a source for its next item. Some sources produce counts and others could produce text. For the count source, the Rust implementation fixes `Item = u32` and its method must return that type. An implementation that returns `String` fails, as does a client that expects a string from the count source. Scala and Lean project a type from a particular source value. The Python example carries the item type as a protocol parameter. TypeScript projects the type of a property.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -57,6 +74,12 @@ impl Source for Counts { type Item = u32; fn read(&self) -> u32 { 3 } }
 fn first<S: Source>(s: &S) -> S::Item { s.read() }
 let n: u32 = first(&Counts);
 let bad: String = first(&Counts); // error[E0308]
+
+struct Wrong;
+impl Source for Wrong {
+    type Item = u32;
+    fn read(&self) -> String { String::new() } // error[E0053]
+}
 ```
 
 ### Lean 4

@@ -1,16 +1,33 @@
 # T21 · Encapsulation and visibility
 
-An account exposes a balance through an operation. The representation can be visible inside the defining scope and hidden at a client call site.
+**Encapsulation** exposes an interface while restricting access to the implementation. **Visibility** determines where a name can be used. Fields, constructors, and methods can have separate access rules.
+
+## Check access to a member
 
 ```text
-member balance is private to M       client ∉ M
-───────────────────────────────────────────────
-lookup(client, Account, balance) fails
+Γ ⊢ x : T
+T declares member k : A with access restricted to M
+the use site is in an allowed scope for M
+──────────────────────────────────────────────────────────  Restricted access
+Γ ⊢ x.k : A
 ```
 
-The lookup rule concerns access to a name. It is separate from validation of the value. Privacy can come from a module, a class boundary, a checker convention, or a runtime field mechanism.
+A public method can read a private field from an allowed scope. Its caller can use the result through the public method. A direct field access from a client fails the scope premise.
 
-## Who can construct or inspect a representation?
+## Control construction
+
+```text
+the interface exposes make : A → Option[T]
+Γ ⊢ a : A
+──────────────────────────────────────────────────────────  Public construction interface
+Γ ⊢ make(a) : Option[T]
+```
+
+A restricted constructor can require clients to use such a factory. The factory must still perform any required validation. A language can also hide a definition from type reduction while exposing its name.
+
+## Example of an account balance
+
+Suppose an account supplies a way to read its balance. The account should also be opened through an operation that checks the starting amount. In Scala, `open` checks for a nonnegative balance before it calls the private constructor. The public `read` method can access the field and a direct client access fails. The separate Lean example exports `balance` as an opaque value. A proof by reflexivity cannot unfold it to `10`.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -26,8 +43,13 @@ The lookup rule concerns access to a name. It is separate from validation of the
 ### Scala 3
 
 ```scala
-class Account(private val balance: Int):
+class Account private (private val balance: Int):
   def read: Int = balance
+object Account:
+  def open(n: Int): Option[Account] =
+    Option.when(n >= 0)(new Account(n))
+val valid = Account.open(10).map(_.read)
+val invalid = new Account(-1) // error[E173]
 def client(a: Account): Int = a.balance // error[E173]
 ```
 

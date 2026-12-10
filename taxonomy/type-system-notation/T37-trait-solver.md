@@ -1,16 +1,25 @@
 # T37 · Trait and instance resolution
 
-A collection can render its contents if its elements can render themselves. Solving the collection obligation can create a smaller obligation for the element type.
+**Instance resolution** finds evidence for a type-class or trait obligation. A conditional instance can supply that evidence if the checker also resolves the obligations in its premises.
+
+## Apply a conditional instance
+
+Let `resolve(Γ, G)` ask for evidence of goal `G` in context `Γ`. A substitution `σ` replaces the type variables of an instance with the types found by matching.
 
 ```text
-known(Render, A)       instance: Render(A) ⇒ Render(List[A])
-────────────────────────────────────────────────────────────
-resolve(Render, List[A]) succeeds
+Γ contains instance i with premises P₁, …, Pₙ and conclusion Q
+substitution σ makes Q match goal G
+resolve(Γ, σ(Pⱼ)) supplies evidence for every premise Pⱼ
+the resolution rules select i
+──────────────────────────────────────────────────────────  Solve an obligation
+resolve(Γ, G) supplies evidence from i and the premise evidence
 ```
 
-`resolve` searches for applicable evidence. It must solve the premises of the selected instance. A program can also compose renderers explicitly or require a method on each element.
+The language's rules determine candidate visibility, matching, and selection. See [T25](T25-coherence-orphan.md) for conflicts and priorities. When an API instead accepts an operation as an explicit argument or a member of the input, the checker verifies that operation where it is used.
 
-## How does the checker solve a nested obligation?
+## Example of rendering a list
+
+Suppose a display prints a list by rendering its items and joining the resulting text. A list renderer therefore needs a renderer for its element type. With `Render[A] ⇒ Render[List[A]]`, a goal for `List[List[Nat]]` creates obligations first for `List[Nat]` and then for `Nat`. A missing element renderer leaves the list obligation unsolved. The examples that pass a function directly or require a `text` method provide the element operation through that interface.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -70,6 +79,8 @@ instance : Render Nat where text := toString
 instance [Render α] : Render (List α) where
   text xs := String.intercalate "," (xs.map Render.text)
 #guard Render.text [1, 2] == "1,2"
+#guard Render.text [[1, 2], [3]] == "1,2,3"
+#synth Render (List Bool) -- error: failed to synthesize
 ```
 
 ### TypeScript

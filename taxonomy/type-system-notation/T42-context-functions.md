@@ -1,16 +1,29 @@
 # T42 · Context functions
 
-Build a greeting that requires a configuration. A context function records the dependency in its type. A normal function can also defer that dependency with an explicit parameter.
+A **context function** waits for a context argument. Its type records the requirement. A caller can supply that argument explicitly or let the language search for it.
+
+## Form a context function
 
 ```text
-Γ, implicit c : Config ⊢ body : Text
-─────────────────────────────────────
-Γ ⊢ contextual(body) : Config ?→ Text
+Γ extended with context c : C ⊢ body : R
+──────────────────────────────────────────────────────────  Context abstraction
+Γ ⊢ contextual(c, body) : C ?→ R
 ```
 
-`?→` marks a function whose context argument can be supplied by search. In the explicit encodings a caller must pass the configuration. The examples place the dependency in a callable value.
+The binder supplies `c` to the body. The function can be passed as a value while the requirement remains in its type.
 
-## Can a value defer its context requirement until use?
+## Apply a context function
+
+```text
+Γ ⊢ f : C ?→ R
+the call supplies c : C explicitly or search in Γ selects it
+──────────────────────────────────────────────────────────  Context application
+Γ ⊢ applyContext(f, c) : R
+```
+
+## Example of deferring a greeting
+
+Suppose a greeting needs a recipient's name from a configuration. A program can prepare the greeting function before it has the configuration. Its type `Config ?→ Text` records that dependency. In Scala, the two successful calls supply a configuration explicitly and by search. The call with neither source fails when it tries to obtain a string. Python, Rust, and TypeScript pass the configuration as an ordinary parameter. Lean uses an instance parameter.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -29,7 +42,11 @@ Build a greeting that requires a configuration. A context function records the d
 case class Config(name: String)
 type Greeting = Config ?=> String
 def greeting: Greeting = summon[Config].name
-val result = greeting(using Config("Ada"))
+val deferred: Greeting = greeting
+val result = deferred(using Config("Ada"))
+def bySearch: String =
+  given Config = Config("Ada")
+  deferred
 val missing: String = greeting // error[E172]
 ```
 

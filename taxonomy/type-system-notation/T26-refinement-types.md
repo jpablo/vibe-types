@@ -1,16 +1,25 @@
 # T26 · Refinement types and validated values
 
-A client needs a number greater than zero. A refinement carries the predicate in the type. An API can also check the predicate in a factory and restrict construction.
+A **refinement type** restricts a base type to values that satisfy a predicate. Write `{x : A | P(x)}` for values of type `A` that satisfy `P`. A proof-carrying representation pairs the value with evidence for that predicate.
+
+## Construct and use a refinement
 
 ```text
-Γ ⊢ n : Nat       Γ ⊢ p : n > 0
-───────────────────────────────
-Γ ⊢ ⟨n, p⟩ : {x : Nat | x > 0}
+Γ ⊢ a : A
+Γ ⊢ p : P(a)
+──────────────────────────────────────────────────────────  Refinement introduction
+Γ ⊢ ⟨a, p⟩ : {x : A | P(x)}
+
+Γ ⊢ v : {x : A | P(x)}
+──────────────────────────────────────────────────────────  Refinement elimination
+Γ ⊢ v.value : A     Γ ⊢ v.evidence : P(v.value)
 ```
 
-`p` is evidence for the predicate on this value. A checked wrapper centralizes the test. An annotation consisting only of metadata requires a consumer that interprets that metadata.
+A factory can also test the predicate during execution and return a restricted wrapper on success. Every construction path and supported update must preserve the condition. Metadata can describe an intended condition for a separate tool to check.
 
-## What admits a number to the positive subtype?
+## Example of requiring a positive count
+
+Suppose a function needs a count greater than zero. Let `Positive` denote `{n : Nat | n > 0}`. A proof for `3 > 0` admits `3`. The proof for zero fails. Rust's checked wrapper returns no value for zero, and the TypeScript factory tests the predicate before asserting the brand. Python's `Annotated` stores the condition as metadata in this example, so Pyright accepts zero.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -47,6 +56,8 @@ zero: Positive = 0
 use std::num::NonZeroU32;
 let zero: Option<NonZeroU32> = NonZeroU32::new(0);
 assert!(zero.is_none());
+let three = NonZeroU32::new(3).unwrap();
+assert_eq!(three.get(), 3);
 ```
 
 ### Lean 4
@@ -55,6 +66,7 @@ assert!(zero.is_none());
 abbrev Positive := { n : Nat // n > 0 }
 def three : Positive := ⟨3, by decide⟩
 example : three.val > 0 := three.property
+def zero : Positive := ⟨0, by decide⟩ -- error: decide
 ```
 
 ### TypeScript

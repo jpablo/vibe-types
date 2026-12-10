@@ -1,17 +1,26 @@
 # T11 · Borrowing and mutability
 
-Keep one writable handle live, obtain another handle to the same storage, and write through both. This checks a restriction on aliases, beyond the type of the stored value.
+A **borrow** grants temporary access to a storage location without moving its value. A **place** is a location such as a variable or a field. A **loan** records access to a place for a limited time. The checker considers whether two places overlap and whether their access periods overlap.
+
+## Check shared and exclusive loans
 
 ```text
+p is an initialized place of type A
+no live exclusive loan overlaps p
+──────────────────────────────────────────────────────────  Shared borrow
+borrowShared(p) can produce a shared reference to A
+
 p is an initialized, writable place of type A
-no live loan conflicts with an exclusive borrow of p
-────────────────────────────────────────────────────
-borrowMut(p) may produce an exclusive reference to A
+no live loan overlaps p
+──────────────────────────────────────────────────────────  Exclusive borrow
+borrowMut(p) can produce an exclusive reference to A
 ```
 
-A loan is permission to access a place for a limited time. A second exclusive loan of the same place conflicts while the first remains live. Two names for a mutable object can instead refer to the same storage without a loan check.
+These rules describe fresh loans from an owned place. A reborrow through an existing exclusive reference uses that reference as its source. See [T48](T48-lifetimes.md) for lifetime constraints.
 
-## May a second writer overlap the first?
+## Example of two writes to one location
+
+Suppose a function plans to write to one cell through two references. It takes the second reference before it finishes using the first. The second exclusive loan fails because both loans would cover the same location at the same time. A shared loan of the cell would also fail during the exclusive loan. In the Rust examples, a new exclusive loan after the last use of the first reference passes. Two simultaneous loans of distinct fields pass because their places do not overlap. Ordinary mutable object aliases permit both writes without these loan checks.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -53,6 +62,19 @@ let a = &mut cell;
 let b = &mut cell; // error[E0499]
 *a = 1;
 *b = 2;
+
+let mut value = 0;
+let first = &mut value;
+*first = 1;
+let next = &mut value;
+*next = 2;
+
+struct Pair { left: i32, right: i32 }
+let mut pair = Pair { left: 0, right: 0 };
+let left = &mut pair.left;
+let right = &mut pair.right;
+*left = 1;
+*right = 2;
 ```
 
 ### Lean 4

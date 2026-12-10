@@ -1,16 +1,25 @@
 # T51 · Totality and partial functions
 
-Return the first element of a sequence, if present. The empty case must have an outcome. A totality claim also requires that computation finishes for every admitted input.
+A **total function** returns a result for every admitted input. A **partial function** can fail to return a result for some of its inputs. To check totality, establish coverage and successful termination.
+
+## Check a total result
+
+Write `e ⇓ r` when evaluating expression `e` finishes with result `r`.
 
 ```text
-head?([]) ⇓ None       head?(x :: xs) ⇓ Some(x)
-───────────────────────────────────────────────
-∀ xs : List[A]. ∃ r : Option[A]. head?(xs) ⇓ r
+the cases of f cover all inputs of type A
+in each covered case, f(x) finishes with an r : B
+──────────────────────────────────────────────────────────  Total function
+for every x : A, there is an r : B with f(x) ⇓ r
 ```
 
-`⇓` means evaluation finishes with the result on the right. The two equations cover all list values and return immediately. An option makes the empty outcome expressible. Its presence in a signature alone does not prove termination or rule out an exception in the body.
+A recursive case needs a reason why its evaluation finishes. See [T28](T28-termination.md). An optional result can express absence as a value. Its type alone does not establish that the body returns.
 
-## What happens for an empty input?
+## Example of finding the first list element
+
+Suppose a caller wants the first item in a list that may be empty. The operation returns `None` on the empty list and `Some(x)` on a list beginning with `x`. These cases cover all lists and finish directly. To return an element without an option, Lean's `List.head` takes evidence that the list is nonempty. Without that restriction, covering only the nonempty pattern fails.
+
+The functions called `broken` have the same optional result types as their successful counterparts and throw or panic instead of returning normally.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -55,6 +64,7 @@ def headOpt {α : Type} : List α → Option α
   | x :: _ => some x
 example : headOpt ([] : List Nat) = none := rfl
 example : headOpt [3] = some 3 := rfl
+example : ([3] : List Nat).head (by decide) = 3 := rfl
 
 def badHead (xs : List Nat) : Nat :=
   match xs with -- error: Missing cases

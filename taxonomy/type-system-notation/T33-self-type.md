@@ -1,16 +1,24 @@
 # T33 · Self types and fluent returns
 
-Call an operation defined on a base interface with a more specific receiver. A receiver-dependent return permits the next operation to use the specific type.
+A **receiver-dependent return type** refers to the type of the value on which the method is called. A method can use `Self` to preserve the receiver's static type through a fluent call. A singleton return type can also specify the receiver value itself.
+
+## Select the result type
 
 ```text
-Γ ⊢ r : S       keep : (self : S) → S
-─────────────────────────────────────
-Γ ⊢ keep(r) : S
+Γ ⊢ r : S
+member lookup finds m with result Self
+on this receiver, the language binds Self to S
+──────────────────────────────────────────────────────────  Receiver-dependent call
+Γ ⊢ r.m() : S
 ```
 
-The result follows the receiver chosen at the call site. Returning only the base interface loses this information. Some forms additionally promise the very same object.
+## Check the implementation
 
-## Does a fluent call retain the receiver's type?
+Check a method body with a `Self` result for each permitted receiver type. Returning the receiver satisfies the requirement. A more general result can omit operations that are available on the receiver's type.
+
+## Example of calling a subclass method after a fluent call
+
+Suppose a base class offers a method that returns its receiver so the caller can continue calling methods. Its subclass offers an additional method. Giving `keep` a receiver-dependent return lets `Child().keep` expose `extra`. Widening the result to `Base` removes the subclass operation from the visible type. In Python, creating a new `Base` fails the check for a `Self` result because the receiver might be a `Child`. Scala's `this.type` can require the same receiver object. Lean preserves the concrete type through a polymorphic identity function.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -43,6 +51,9 @@ from typing import Self
 class Base:
     def keep(self) -> Self:
         return self
+
+    def replace(self) -> Self:
+        return Base()  # error[reportReturnType]
 
 class Child(Base):
     def extra(self) -> int:

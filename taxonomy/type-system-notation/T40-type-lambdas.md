@@ -1,16 +1,34 @@
 # T40 · Type lambdas and higher-kinded parameters
 
-Fix the error type of a two-argument result constructor to text. The remaining input is the success type. A higher-kinded parameter can accept that unary constructor.
+A **type lambda** binds a parameter in a type-level expression. Applying the lambda produces a type by substituting the argument for that parameter. A **higher-kinded parameter** can take a type constructor as its argument.
+
+## Form and apply a type lambda
 
 ```text
-F = λ A. Result[Text, A]       T : Type
-───────────────────────────────────────
-F(T) ≡ Result[Text, T]
+under X : Type, T is a type
+──────────────────────────────────────────────────────────  Type lambda
+(λ X. T) : Type → Type
+
+F = (λ X. T)
+A : Type
+──────────────────────────────────────────────────────────  Type lambda application
+F(A) ≡ T with A substituted for X
 ```
 
-`λ A` binds a type parameter and leaves a constructor that takes one type. Naming a unary alias can express the specialization even when a language cannot pass that alias as a general higher-kinded argument.
+## Pass a constructor as an argument
 
-## Can a caller pass a partially applied type constructor?
+```text
+H expects a constructor of kind Type → Type
+F has kind Type → Type
+──────────────────────────────────────────────────────────  Higher-kinded argument
+F meets the constructor requirement for H[F]
+```
+
+The argument must itself accept a type. A generic alias can express the specialization even in a language that restricts where a constructor can be passed.
+
+## Example of fixing the error type
+
+Suppose a group of operations reports errors as text and can succeed with different types of values. Fix the error type with `λ A. Result[Text, A]`. The remaining argument selects the success type. Scala's `AtInt` accepts the lambda and applies it at `Int`. A plain `Int` fails as an argument to `AtInt` because it has no type parameter to fill. Python and Rust name the specialization and then apply it to a concrete success type.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -46,6 +64,8 @@ value: Result[int] = ("ok", 3)
 ```rust
 type TextResult<T> = Result<T, String>;
 let result: TextResult<u32> = Ok(3);
+let error: TextResult<u32> = Err(String::from("missing"));
+let wrong: TextResult<u32> = Err(3); // error[E0308]
 ```
 
 ### Lean 4

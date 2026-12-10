@@ -1,16 +1,37 @@
 # T24 · Shared pointers and interior mutability
 
-Two handles can name the same mutable cell. A runtime borrowing API can admit shared ownership while checking that at most one exclusive loan is active.
+A **shared pointer** lets multiple owners keep one allocation alive. **Interior mutability** allows access to change the contents through a shared handle when the contents' API permits it. That API can enforce borrowing rules during execution.
+
+## Share ownership
 
 ```text
-shares(a, b, cell)       liveExclusive(cell) = true
-───────────────────────────────────────────────────
+a is a live shared owner of allocation p
+its pointer type supports cloning the owner
+──────────────────────────────────────────────────────────  Clone the owner
+b = clone(a) is another live owner of p
+```
+
+Dropping one of these two owners leaves the allocation available through the other.
+
+## Check a loan at runtime
+
+```text
+b reaches place p
+p has no conflicting active loans
+──────────────────────────────────────────────────────────  Acquire an exclusive guard
+tryBorrowMut(b) succeeds and creates a guard for p
+
+b reaches place p
+an active loan overlaps the requested exclusive access
+──────────────────────────────────────────────────────────  Reject a conflict
 tryBorrowMut(b) returns failure
 ```
 
-`shares` means that both handles reach the same cell. The conclusion is a runtime result of a checked borrow. An ordinary mutable reference can share storage without exposing this loan operation.
+A shared guard requires that no exclusive guard overlap the requested access. Releasing a guard ends its loan. See [T11](T11-borrowing-mutability.md) for static borrowing checks.
 
-## What happens when two handles write to one cell?
+## Example of sharing a mutable cell
+
+Suppose two handles refer to the same counter. One caller tries to update it while the other still holds access. In Rust, `Rc::clone` gives a second owner of the same `RefCell`. While an exclusive guard is active, a second borrow request fails. A shared guard also prevents an exclusive borrow. After the guards are released, a write through one handle is visible through the other. The ordinary mutable aliases in the other examples can share the counter without a guard check.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -54,8 +75,15 @@ let a = Rc::new(RefCell::new(0));
 let b = Rc::clone(&a);
 let guard = a.borrow_mut();
 assert!(b.try_borrow_mut().is_err());
+assert!(b.try_borrow().is_err());
 drop(guard);
-assert!(b.try_borrow_mut().is_ok());
+
+let reader = b.borrow();
+assert!(a.try_borrow_mut().is_err());
+drop(reader);
+
+*b.borrow_mut() = 3;
+assert_eq!(*a.borrow(), 3);
 ```
 
 ### Lean 4

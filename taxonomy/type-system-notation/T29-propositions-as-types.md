@@ -1,16 +1,34 @@
 # T29 · Propositions as types
 
-If two values are equal, a proof can transport a fact from one to the other. A boolean equality test can instead control a runtime branch.
+In a system with **propositions as types**, a proposition is a type and a term of that type is a proof. Equality can supply evidence for replacing one value with another in a proposition.
+
+## Construct equality evidence
 
 ```text
-Γ ⊢ h : x = y       Γ ⊢ p : P(x)
-────────────────────────────────
+Γ ⊢ x : A
+──────────────────────────────────────────────────────────  Reflexivity
+Γ ⊢ refl : x = x
+```
+
+Reflexivity also works when the two endpoints are equal under the checker’s rules for definitional equality.
+
+## Use equality evidence
+
+Let `P` be a family of propositions indexed by values of type `A`.
+
+```text
+Γ ⊢ x : A     Γ ⊢ y : A
+Γ ⊢ h : x = y
+Γ ⊢ p : P(x)
+──────────────────────────────────────────────────────────  Equality elimination
 Γ ⊢ transport(h, p) : P(y)
 ```
 
-`P` is a family of propositions indexed by a value. `transport` substitutes equals. Some languages provide evidence for equality of types. An ordinary boolean carries a truth value and a static checker need not replay a mathematical proof from it.
+Transport supplies a proof of the same property with the new index. A Boolean test supplies a result that can guide a branch. Its type alone does not prove an equality.
 
-## What can a caller do with evidence of equality?
+## Example of transferring a fact about a number
+
+Suppose one part of a program knows that a count of three is positive. Another part refers to the same count by a variable. If `h : 3 = y`, the proof of `3 > 0` can give a proof of `y > 0`. The Lean example also rejects reflexivity for `1 = 2`. Scala's `A =:= B` works at the level of types and permits converting an `A` value to an equal type `B`. The other examples use comparisons to choose a branch or return a Boolean.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -28,6 +46,7 @@ If two values are equal, a proof can transport a fact from one to the other. A b
 ```scala
 def convert[A, B](x: A)(using eq: A =:= B): B = eq(x)
 val same: String = convert[String, String]("ok")
+val unequal: Int = convert[String, Int]("ok") // error[E172]
 ```
 
 ### Python
@@ -52,6 +71,9 @@ fn label<T: PartialEq>(x: T, y: T) -> &'static str {
 ```lean
 def transportFact (P : Nat → Prop) (x y : Nat)
     (h : x = y) (p : P x) : P y := h ▸ p
+
+example (y : Nat) (h : 3 = y) : y > 0 :=
+  transportFact (fun n => n > 0) 3 y h (by decide)
 
 example : (1 : Nat) = 2 := rfl -- error: type mismatch
 ```

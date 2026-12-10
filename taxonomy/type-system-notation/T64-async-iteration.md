@@ -1,16 +1,35 @@
 # T64 · Async iteration
 
-A producer can deliver another item later or report that the sequence has ended. One pull must distinguish completion from the item itself.
+**Async iteration** delivers a sequence of values through asynchronous operations. A pull can suspend until the next step is ready. The protocol distinguishes a yielded item from normal completion.
+
+## Start and await a pull
+
+Let `next : Cursor[A] → Async[Step[A]]` be the pull operation. A normal `Step[A]` is either `Item(A)` or `Done`.
 
 ```text
-next : Cursor[A] → Async[Step[A]]       Step[A] = Item(A) + Done
-────────────────────────────────────────────────────────────────
-await next(cursor) yields either an item of type A or completion
+Γ ⊢ c : Cursor[A]
+Γ permits await
+the cursor admits a pull in its current state
+──────────────────────────────────────────────────────────  Awaited pull
+Γ ⊢ await next(c) : Step[A]
 ```
 
-`Async` stands for the language's asynchronous result. The two cases describe successful pulls. A failed operation can also report an error. The examples focus on yielded elements and normal completion. Some protocols carry a separate final return value. Python has a native async iterator protocol even though its language catalog has no T64 page.
+An asynchronous failure can take a separate error path. A protocol can also put a final return value in `Done`.
 
-## What does one asynchronous pull return?
+## Use a step
+
+```text
+Γ ⊢ step : Step[A]
+step is known to be Item(a) on this branch
+──────────────────────────────────────────────────────────  Access an item
+Γ ⊢ a : A in this branch
+```
+
+The completion case ends the loop without a yielded item. The language can handle the test as part of the loop syntax.
+
+## Example of totaling asynchronous results
+
+Suppose a producer supplies numbers as they become available and a consumer adds them. Python's `async for` and TypeScript's `for await` give the loop body the yielded number type. TypeScript can check `done` after a direct pull to distinguish a number from the generator's final text. A generator that yields text where it promises numbers fails. Rust's example needs exclusive access to the cursor while the pull is pending. Scala and Lean return asynchronous values the caller can sequence.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -68,7 +87,17 @@ def first (c : Cursor String) : Task (Option String) := c.next ()
 ### TypeScript
 
 ```typescript
-async function* counts(): AsyncGenerator<number> { yield 1; }
+async function* counts(): AsyncGenerator<number, string, void> {
+  yield 1;
+  return "done";
+}
+
+async function firstLabel(): Promise<string> {
+  const step = await counts().next();
+  if (step.done) return step.value;
+  const item: number = step.value;
+  return String(item);
+}
 async function total(): Promise<number> {
   let result = 0;
   for await (const n of counts()) result += n;

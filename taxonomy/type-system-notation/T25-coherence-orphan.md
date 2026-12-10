@@ -1,16 +1,35 @@
 # T25 · Coherence and orphan rules
 
-A formatter maps a type to a text operation. A language can restrict which implementations may be declared, choose evidence at a call site, or ask the caller to select the operation explicitly.
+**Coherence** governs which implementation declarations can coexist. An **orphan rule** limits which module or crate can declare an implementation. A separate check for **overlap** considers whether two declarations can apply to the same inputs. Instance selection determines which available declaration supplies evidence for a particular call.
+
+## Check an implementation declaration
 
 ```text
-orphanCheck(M, i)       for every existing j, i and j are disjoint
-──────────────────────────────────────────────────────────────────
-M may add implementation i to the coherent set
+the declaring module passes the orphan check for implementation i
+no existing implementation overlaps i under the coherence rules
+──────────────────────────────────────────────────────────  Coherent declaration
+the module may add i to the implementation set
 ```
 
-In the Rust rule, `M` is the declaring crate and `i` is the proposed implementation. The orphan check considers ownership of the trait or input types and the position of uncovered parameters. Two implementations overlap if their heads can apply to the same inputs under their bounds. Lexical selection and instance priority can instead decide which behavior a particular call observes.
+In Rust, the orphan check admits a local trait. For a foreign trait, it can admit a local type in the inputs, subject to restrictions on uncovered parameters. Such a parameter appears outside a covering type constructor under the orphan rules. The overlap check considers applications of both implementation heads under their bounds.
 
-## Can two parties choose different implementations?
+## Select an instance for a call
+
+```text
+the call requires evidence of C[A]
+lookup finds candidates that apply to C[A]
+the language's selection rules choose a unique candidate
+──────────────────────────────────────────────────────────  Evidence at a call
+the selected candidate supplies C[A]
+```
+
+Some systems use scope or priority to select among candidates. An ordinary argument can also let the caller select an operation directly.
+
+## Example of choosing a formatter
+
+Suppose a program wants a display format for byte sequences. Rust rejects implementing the foreign `Display` trait for the foreign type `Vec<u8>`. A local wrapper can implement it. A separate declaration for `Tag` on `u32` fails because the blanket implementation of `Tag` already applies to that type.
+
+If a call instead searches for a formatter for integers, two equally eligible Scala givens prevent selection. The Lean example picks a higher-priority instance. A caller that passes the formatting function directly can choose between the two behaviors.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -53,6 +72,13 @@ impl fmt::Display for Vec<u8> { // error[E0117]
         write!(f, "{}", self.len())
     }
 }
+struct Bytes(Vec<u8>);
+impl fmt::Display for Bytes {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0.len())
+    }
+}
+
 trait Tag {}
 impl<T> Tag for T {}
 impl Tag for u32 {} // error[E0119]

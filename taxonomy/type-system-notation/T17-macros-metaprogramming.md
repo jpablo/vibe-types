@@ -1,23 +1,32 @@
 # T17 · Macros and metaprogramming
 
-Generate a pair that contains a value twice. The generated expression must satisfy the same pair type as a handwritten expression. Other implementations can construct the pair at a normal function call.
+A **macro** accepts syntax and expands it to new syntax. **Metaprogramming** can also generate code by other means. The expansion must check in its context.
+
+## Expand syntax and check the result
 
 ```text
-expand(pair(e)) = let x = e in (x, x)       Γ ⊢ e : A
-─────────────────────────────────────────────────────
-Γ ⊢ expand(pair(e)) : A × A     when x may be reused
+macro m accepts input syntax s
+expanding m(s) produces expression e
+the expansion preserves bindings according to its scope rules
+Γ ⊢ e : A
+──────────────────────────────────────────────────────────  Checked expansion
+Γ ⊢ m(s) : A
 ```
 
-`expand` produces code. `A × A` is the type of a pair. Binding the input once prevents repeated evaluation. Rust's example uses a copyable integer so both uses are valid.
+Expansion can introduce fresh names so the generated bindings do not capture names from the input. An ordinary function wrapper instead changes the computation by calling a supplied function at runtime. Its signature checks the inputs and results available to the wrapper.
 
-## When does generated code acquire its type?
+## Example of making a pair
+
+Suppose a caller needs two copies of a result and wants to evaluate the input only once. A macro can generate `let x = e in (x, x)` with a fresh `x`. If `e : A` and both uses of `x` are permitted, the expansion has type `A × A`. A generated pair of naturals fails a check that requires a natural and a string. In Rust, using a non-copyable owned value twice would fail because the first component moves it. See [T10](T10-ownership-moves.md).
+
+A wrapper can get the same pair shape by calling the supplied function once and using its result twice. Python and TypeScript check that result through the wrapper's callable type.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
 | Scala 3 | Inline expansion | A transparent inline definition builds the pair at the call site. | [Scala 3 T17](../../plugin/skills/scala3/catalog/T17-macros-metaprogramming.md) |
 | Python | Typed decorator | The decorator builds a wrapper when Python defines the function. Its signature retains the payload type. | [Python T17](../../plugin/skills/python/catalog/T17-macros-metaprogramming.md) |
 | Rust | Declarative macro | The compiler type-checks the expression produced by `pair!`. | [Rust T17](../../plugin/skills/rust/catalog/T17-macros-metaprogramming.md) |
-| Lean 4 | Syntax macro | The macro builds a `let` expression. Elaboration checks the result against `Nat × Nat`. | [Lean 4 T17](../../plugin/skills/lean/catalog/T17-macros-metaprogramming.md) |
+| Lean 4 | Syntax macro | The macro builds a `let` expression. Checking it against `Nat × String` fails. | [Lean 4 T17](../../plugin/skills/lean/catalog/T17-macros-metaprogramming.md) |
 | TypeScript | Wrapper factory | The factory returns a typed wrapper. The generated JavaScript calls the wrapped function once for each input. | [TypeScript T17](../../plugin/skills/typescript/catalog/T17-macros-metaprogramming.md) |
 
 <details>
@@ -57,6 +66,8 @@ macro_rules! pair {
     ($e:expr) => {{ let x = $e; (x, x) }};
 }
 let result: (u32, u32) = pair!(3);
+let x = 4_u32;
+let uses_caller_x: (u32, u32) = pair!(x + 1);
 ```
 
 ### Lean 4
@@ -64,6 +75,7 @@ let result: (u32, u32) = pair!(3);
 ```lean
 macro "makePair " e:term : term => `(let x := $e; (x, x))
 def result : Nat × Nat := makePair (3 : Nat)
+def wrong : Nat × String := makePair (3 : Nat) -- error: type mismatch
 ```
 
 ### TypeScript

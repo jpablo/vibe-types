@@ -1,16 +1,22 @@
 # T41 · Match types and type-level cases
 
-Define a type operation that recovers the element type of a container. With a known input constructor, the selected branch can return its type argument.
+A **match type** computes a type by selecting a case from its input type. Each case has a pattern and a result expression. The result can refer to variables that the pattern binds.
+
+## Reduce a selected case
 
 ```text
-Elem(List[A]) ↦ A
-──────────────────────────
-Elem(List[Text]) ≡ Text
+type operation F has case P ↦ R
+the matching rules select P for input X
+matching P with X binds the pattern variables
+──────────────────────────────────────────────────────────  Case reduction
+F(X) ≡ R with the matched types substituted for the variables
 ```
 
-`↦` is one step of type-level computation. A match type can inspect a type. Associated types, an indexed family of codes, and generic signatures can express narrower versions of the same relationship.
+With ordered cases, selection can require ruling out earlier patterns. An abstract input can leave the case undecided. A fallback case can give a result when none of the preceding patterns match.
 
-## Can the checker extract the element type?
+## Example of recovering an element type
+
+Suppose a container operation needs the type of the elements that it returns. Give `Elem` a case `List[A] ↦ A`. For `List[String]`, the case binds `A` to `String`. An arbitrary `X` gives insufficient evidence that `Elem[X]` is `String`. In TypeScript the array pattern binds the element type, has a fallback of `never` for a non-array, and distributes over a union when the checked type is a bare type parameter. The Rust example uses the element type chosen by an implementation. Lean matches on explicit codes.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -29,6 +35,7 @@ Elem(List[Text]) ≡ Text
 type Elem[X] = X match
   case List[a] => a
 val value: Elem[List[String]] = "ready"
+def assumeString[X](x: Elem[X]): String = x // error[E007]
 ```
 
 ### Python
@@ -66,6 +73,8 @@ def text : Elem .texts := "ready"
 type Elem<X> = X extends readonly (infer A)[] ? A : never;
 const text: Elem<string[]> = "ready";
 const bad: Elem<string[]> = 3; // error[TS2322]
+const choice: Elem<string[] | number[]> = 3;
+const notArray: Elem<number> = "ready"; // error[TS2322]
 ```
 
 </details>

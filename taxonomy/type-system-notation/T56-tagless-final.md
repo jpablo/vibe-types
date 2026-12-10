@@ -1,16 +1,32 @@
 # T56 · Tagless-final programs
 
-Write an addition expression using an interface that supplies literals and addition. Select the representation when interpreting the expression. A numeric interpreter computes a value. A text interpreter can print the expression.
+A **tagless-final program** uses an interface of operations to build a result at an abstract representation type. An **interpreter** chooses a representation and implements those operations. The program can use that interface with different interpretations.
+
+## Check a program against the algebra
+
+Let `Alg[R]` be the operations available at representation type `R`.
 
 ```text
-Alg(R) = { lit : Nat → R, add : (R, R) → R }
-program : ∀ R. Alg(R) → R
-program(a) = a.add(a.lit(1), a.lit(2))
+R is an abstract representation type
+Γ, R : Type, a : Alg[R] ⊢ body : R
+──────────────────────────────────────────────────────────  Build through the algebra
+program with body(a) has type ∀ R. Alg[R] → R
 ```
 
-`R` is the result representation chosen by the interpreter. The program can build its result with the supplied operations. It can run against a different interpreter without constructing a syntax tree. This arithmetic interface needs one representation type. An algebra abstracted over an effect constructor also needs a way to express a type parameter such as `F[_]`. [T40 · Type lambdas](T40-type-lambdas.md)
+The body can use the operations provided by the algebra. An algebra that abstracts over a type constructor also needs a way to specify a higher-kinded parameter. See [T40](T40-type-lambdas.md).
 
-## Can the same expression have two interpretations?
+## Select an interpreter
+
+```text
+program : ∀ R. Alg[R] → R
+Γ ⊢ interpreter : Alg[T]
+──────────────────────────────────────────────────────────  Interpret
+Γ ⊢ program(interpreter) : T
+```
+
+## Example of computing or printing an expression
+
+Suppose a small expression language can write numbers and add them. We want to use the same expression to compute a number or display its text. Give `Alg[R]` the operations `lit : Nat → R` and `add : (R, R) → R`. The program that adds two literals uses those operations to build the result without constructing a separate syntax tree. The numeric interpreter yields `3` and the text interpreter yields `"(1+2)"`. An interpreter that omits `add` fails the interface check.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -85,6 +101,7 @@ type Alg<R> = { lit(n: number): R; add(a: R, b: R): R };
 function program<R>(a: Alg<R>): R { return a.add(a.lit(1), a.lit(2)); }
 const n = program<number>({ lit: x => x, add: (a, b) => a + b });
 const text = program<string>({ lit: String, add: (a, b) => "(" + a + "+" + b + ")" });
+const incomplete = program<number>({ lit: x => x }); // error[TS2345]
 ```
 
 </details>

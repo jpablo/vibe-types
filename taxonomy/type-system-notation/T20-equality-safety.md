@@ -1,16 +1,22 @@
 # T20 · Equality constraints
 
-An expression compares a user ID with an order ID. The language may require evidence for the operand pair, report disjoint types, or allow a general equality operation.
+An **equality constraint** limits which operand types can be compared. The operator can require an implementation for an ordered pair of types. Some checkers instead admit a general operator and report pairs whose types cannot overlap.
+
+## Check an equality operation
 
 ```text
-Γ ⊢ x : A       Γ ⊢ y : B       comparable(A, B)
-────────────────────────────────────────────────
-Γ ⊢ equal(x, y) : Bool
+Γ ⊢ x : A
+Γ ⊢ y : B
+operator resolution provides equality evidence for (A, B)
+──────────────────────────────────────────────────────────  Admitted comparison
+Γ ⊢ x == y : Bool
 ```
 
-`comparable` names the language's admission rule for the chosen equality operator. A comparison that type-checks can still be false. A method that accepts arbitrary objects supplies little evidence about domain meaning.
+An implementation for `(A, A)` supplies the same-type comparison. Comparing `(A, B)` requires evidence for that pair when the language supports such implementations. The result of evaluating the operator is a Boolean. An equality proposition has separate proof rules. See [T29](T29-propositions-as-types.md).
 
-## Can the two operands be compared?
+## Example of comparing identifiers
+
+Suppose a service compares identifiers to see whether two records refer to the same user. It also stores order identifiers. A comparison of two `UserId` values has an implementation in the examples. The comparison with `OrderId` fails in Scala, Rust, and Lean. Rust supplies a separate implementation for comparison with a legacy user ID, so that operand pair passes. Python admits the call through its general `object` parameters. TypeScript reports the comparison of disjoint string literals.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -49,7 +55,13 @@ mixed = equal("1", 1)
 struct UserId(u32);
 struct OrderId(u32);
 let good = UserId(1) == UserId(1);
-let bad = UserId(1) == OrderId(1); // error[E0308]
+let bad = UserId(1) == OrderId(1); // error[E0277]
+
+struct LegacyUserId(u32);
+impl PartialEq<LegacyUserId> for UserId {
+    fn eq(&self, other: &LegacyUserId) -> bool { self.0 == other.0 }
+}
+let compatible = UserId(1) == LegacyUserId(1);
 ```
 
 ### Lean 4

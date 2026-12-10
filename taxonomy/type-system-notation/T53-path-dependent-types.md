@@ -1,16 +1,32 @@
 # T53 · Path-dependent types
 
-A box carries an abstract item type. A client returns the value selected by this particular box. An implementation-wide associated type and a value-dependent member select at different levels.
+A **path-dependent type** selects a type member from a particular value. A language can require a stable path, such as a local binding or object name that always refers to the same value. Type members selected from different values can describe different types.
+
+## Project a type and its value
 
 ```text
-Γ ⊢ b : Box       b.Item : Type       b.value : b.Item
-──────────────────────────────────────────────────────
-Γ ⊢ read(b) : b.Item
+Γ ⊢ x : T
+x is permitted as a path or value for type selection
+x.Item is a type and x exposes value : x.Item
+──────────────────────────────────────────────────────────  Value-dependent projection
+Γ ⊢ x.value : x.Item
 ```
 
-The path `b` identifies the value whose member is selected. Knowing that two boxes implement the same interface does not establish equality of their hidden item types. A generic box can instead record the item type in its own static type.
+## Relate two selections
 
-## Can two instances of one interface select different types?
+```text
+Γ ⊢ x : T     Γ ⊢ y : T
+Γ ⊢ v : y.Item
+the checker establishes that y.Item is admissible at x.Item
+──────────────────────────────────────────────────────────  Use at the selected type
+v can satisfy a parameter of type x.Item
+```
+
+Knowing that `x` and `y` have type `T` does not establish the relation between their type members. See [T49](T49-associated-types.md) for type choices attached to an implementation.
+
+## Example of boxes with different contents
+
+Suppose one box contains a word and another contains a count. Both expose the same box interface. For a particular `b : Box`, reading the contents gives `b.Item`. An operation that expects the item type of `b` can accept `b.value`. It cannot accept the value from a separate abstract box without evidence that the item types are compatible. Scala and Lean can project from the box value. Generic boxes can carry the item choice as part of their static type.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -39,6 +55,10 @@ def read(b: Box): b.Item = b.value
 val word: String = read(Words)
 val count: Int = read(Counts)
 val bad: Int = read(Words) // error[E007]
+
+def accept(b: Box)(item: b.Item): b.Item = item
+def own(b: Box): b.Item = accept(b)(b.value)
+def other(a: Box, b: Box): a.Item = accept(a)(b.value) // error[E007]
 ```
 
 ### Python

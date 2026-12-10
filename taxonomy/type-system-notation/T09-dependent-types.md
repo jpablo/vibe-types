@@ -1,21 +1,33 @@
 # T09 · Dependent and value-indexed types
 
-Consider a request whose result changes with a flag. The strongest signature allows the caller to use that dependency inside generic code.
+A **dependent type** can mention a value. A **type family** `B` assigns a type `B(x)` to each index `x : A`. A dependent function uses such a family for its result.
+
+## Check the body and substitute the argument
 
 ```text
-B(true) = Nat       B(false) = Text       Γ ⊢ b : Bool
-──────────────────────────────────────────────────────
-Γ ⊢ get(b) : B(b)
+B is a type family over A
+Γ, x : A ⊢ body : B(x)
+──────────────────────────────────────────────────────────  Dependent function
+Γ ⊢ (λ x. body) : (x : A) → B(x)
+
+Γ ⊢ f : (x : A) → B(x)
+Γ ⊢ a : A
+──────────────────────────────────────────────────────────  Dependent application
+Γ ⊢ f(a) : B(a)
 ```
 
-`B` is a family of types indexed by values. Substituting a known index reduces the result type. Finite overloads can describe selected inputs, and a type member can express a dependency on a stable path.
+If the index type is a sum, matching on the index can give a different result obligation in each branch. An application at a known index can reduce the result type. At an abstract index the result retains its dependence on that index.
 
-## Can the result type depend on the argument value?
+## Example of a request for a count or message
+
+Suppose a client can ask for either an item count or a status message. A Boolean request flag selects the count when true and the message when false. Define `B(true) ≡ Nat` and `B(false) ≡ Text`. The true branch of `get : (b : Bool) → B(b)` must return a number. The false branch must return text. A text result for true would fail this rule even though it fits `Bool → (Nat ∪ Text)`.
+
+Lean checks the dependent result directly. Finite overloads describe selected literal inputs. TypeScript computes a conditional result from a type argument. Type members and associated types select a result through a value path or an implementing type.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
 | Scala 3 | Dependent method result | The argument's type member determines the exact result at the call. | [Scala 3 T09](../../plugin/skills/scala3/catalog/T09-dependent-types.md) |
-| Python | Literal overloads | Two overloads describe the known flags. The implementation checks a union of results. | [Python T22](../../plugin/skills/python/catalog/T22-callable-typing.md) |
+| Python | Literal overloads | Literal arguments select precise results. A general boolean gets the union from the fallback overload. | [Python T22](../../plugin/skills/python/catalog/T22-callable-typing.md) |
 | Rust | Associated type on a request type | The type of `Count` selects the result. A runtime boolean cannot select this associated type. | [Rust T49](../../plugin/skills/rust/catalog/T49-associated-types.md) |
 | Lean 4 | Dependent function | Matching the boolean refines the result in each branch. A caller cannot use the `true` result as text. | [Lean 4 T09](../../plugin/skills/lean/catalog/T09-dependent-types.md) |
 | TypeScript | Conditional type | A literal type argument selects the result in the public signature. | [TypeScript T41](../../plugin/skills/typescript/catalog/T41-match-types.md) |
@@ -45,10 +57,15 @@ from typing import Literal, overload
 def get(b: Literal[True]) -> int: ...
 @overload
 def get(b: Literal[False]) -> str: ...
+@overload
+def get(b: bool) -> int | str: ...
 def get(b: bool) -> int | str:
     return 3 if b else "off"
 
 count: int = get(True)
+
+def assume_count(flag: bool) -> int:
+    return get(flag)  # error[reportReturnType]
 ```
 
 ### Rust

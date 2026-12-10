@@ -1,18 +1,32 @@
 # T47 · Gradual typing
 
-All five languages can infer the type of a local variable initialized with a string literal. The T47 support marks in the matrix answer a separate question. Can an explicitly unchecked value pass directly to a function that requires text?
+**Gradual typing** lets static types coexist with types that permit unchecked operations. Write `?` for an explicitly unchecked type. A broad checked type still requires evidence before the checker can use it at a more precise type.
+
+## Check an argument
 
 ```text
-Γ ⊢ f : A → B       Γ ⊢ x : S       assignable(S, A)
-─────────────────────────────────────────────────────
+Γ ⊢ f : A → B
+Γ ⊢ x : S
+the language's assignability rule admits S at A
+──────────────────────────────────────────────────────────  Call
 Γ ⊢ f(x) : B
 ```
 
-Read `assignable(S, A)` as “the checker accepts a value of type `S` where the parameter requires `A`.” Let `useText : Text → Unit`. All five checkers accept `useText("ready")`. Each rejects a direct call with a value known to have an integer type in these examples.
+In the unchecked case, a checker can admit `S = ?` at `A`. That check then provides no evidence that the runtime value has type `A`. Python's `Any` and TypeScript's `any` can have this behavior. [Python typing specification](https://typing.python.org/en/latest/spec/concepts.html#the-assignable-to-or-consistent-subtyping-relation) · [TypeScript type compatibility](https://www.typescriptlang.org/docs/handbook/type-compatibility.html#any-unknown-object-void-undefined-null-and-never-assignability)
 
-Write `?` for an explicitly unchecked type. Python's `Any` and TypeScript's `any` both admit `assignable(?, Text)`. A value with either type can hold an integer when the call runs. Passing the argument performs no runtime text check. [Python typing specification](https://typing.python.org/en/latest/spec/concepts.html#the-assignable-to-or-consistent-subtyping-relation) · [TypeScript type compatibility](https://www.typescriptlang.org/docs/handbook/type-compatibility.html#any-unknown-object-void-undefined-null-and-never-assignability)
+## Check or extract a more precise value
 
-## Pass a value whose concrete type is unknown
+```text
+Γ ⊢ f : A → B
+Γ ⊢ x : S
+a successful test or extraction provides y : A from x
+──────────────────────────────────────────────────────────  Checked argument
+Γ ⊢ f(y) : B in the successful branch
+```
+
+## Example of passing a value to a text function
+
+Suppose a text function receives values from an input whose type is not yet known. The function `useText : Text → Unit` accepts a string and rejects an argument known to be an integer. Python and TypeScript admit the direct call from `Any` or `any` without checking at runtime that the argument is text. A broader checked value needs a test or extraction. The examples use narrowing with Python's `object`, TypeScript's `unknown`, and Scala's `Any`, and extraction with Rust's `dyn Any` and Lean's `Dynamic`. Outside the successful branch, the direct call fails.
 
 | Language | Direct call to `useText(x)` | How to obtain a checked text argument | Reference |
 |---|---|---|---|
@@ -52,6 +66,9 @@ def check(unchecked: Any, x: object) -> None:
     if isinstance(x, str):
         use_text(x)
     use_text(x)  # error[reportArgumentType]
+
+check(3, "ready")
+use_text(3)  # error[reportArgumentType]
 ```
 
 ### Rust
@@ -90,6 +107,9 @@ def direct (x : Dynamic) : Unit := useText x -- error: application type mismatch
 
 ```typescript
 function useText(s: string): void {}
+
+useText("ready");
+useText(3); // error[TS2345]
 
 function check(unchecked: any, x: unknown): void {
   useText(unchecked);

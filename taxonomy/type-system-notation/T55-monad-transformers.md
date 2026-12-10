@@ -1,15 +1,32 @@
 # T55 · Monad transformers and effect order
 
-Combine a state update with a possible error. The order of the two effects changes which data the caller can recover after a failure.
+A **monad transformer** adds a layer of computation to an existing monad. A stack can combine operations such as changing state and reporting failure. The order of the layers determines how the runner exposes the result. Let `S` be the state type, `E` the error type, and `A` the success type.
+
+## Put state inside the success result
 
 ```text
-StateT S (Result E) A   ≅   S → Result[E, (A, S)]
-ExceptT E (State S) A   ≅   S → (Result[E, A], S)
+Γ ⊢ p : StateT S (Result E) A
+Γ ⊢ s : S
+──────────────────────────────────────────────────────────  Run state over failure
+Γ ⊢ run(p, s) : Result[E, (A, S)]
 ```
 
-`≅` indicates the shape exposed by running the computation. On the first line, only success carries the state. On the second, the outer pair contains a state for either outcome. These shapes describe returned data. They do not reverse external side effects.
+The success case carries the value and final state. The error case carries an `E`.
 
-## Is the final state available after failure?
+## Put state outside the result
+
+```text
+Γ ⊢ p : ExceptT E (State S) A
+Γ ⊢ s : S
+──────────────────────────────────────────────────────────  Run failure over state
+Γ ⊢ run(p, s) : (Result[E, A], S)
+```
+
+The outer pair supplies the final state for either outcome. These signatures describe returned data. External writes have separate semantics.
+
+## Example of an update followed by failure
+
+Suppose a procedure changes a counter and then stops with an error. Its caller wants to know whether it can read the updated counter. The Lean computations set the state to `7` and fail with `"stop"`. State over failure returns only the error. Failure over state returns `(error "stop", 7)`. The Scala library in the example puts state first in the success pair. Its error alternative has no state slot.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -32,6 +49,8 @@ val advance: StateT[Fail, Int, String] = StateT[Fail, Int, String] { n =>
   if n < 0 then Left("negative") else Right((n + 1, "ok"))
 }
 val result: Fail[(Int, String)] = advance.run(1)
+val failed: Fail[(Int, String)] = advance.run(-1)
+val wrong: (Int, String) = advance.run(-1) // error[E007]
 ```
 
 ### Python
@@ -61,7 +80,7 @@ def keep : ExceptT String (StateM Nat) Unit := do
   set 7
   throw "stop"
 example : lose.run 0 = .error "stop" := rfl
-example : (keep.run.run 0).2 = 7 := rfl
+example : keep.run.run 0 = (.error "stop", 7) := rfl
 ```
 
 ### TypeScript

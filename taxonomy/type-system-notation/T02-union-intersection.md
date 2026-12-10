@@ -1,24 +1,46 @@
 # T02 · Union and intersection types
 
-A message can be text or a number. A log entry must have both a name and a timestamp. These are different conditions on the argument.
+A union `A ∪ B` accepts a value of type `A` or `B`, including a value that satisfies both types. An intersection `A ∩ B` requires the same value to satisfy both types.
+
+## Form and use a union
+
+Either side supplies an introduction rule. At a use site with only the union type, handling the alternatives requires a test or pattern that covers all inputs and gives each branch the corresponding type.
 
 ```text
-Γ ⊢ x : A                 Γ ⊢ y : A     Γ ⊢ y : B
-───────────────           ─────────────────────────
-Γ ⊢ x : A ∪ B             Γ ⊢ y : A ∩ B
+Γ ⊢ x : A                       Γ ⊢ x : B
+─────────────────────           ─────────────────────
+Γ ⊢ x : A ∪ B                   Γ ⊢ x : A ∪ B
+
+Γ ⊢ x : A ∪ B
+for every input, the test selects a branch whose type the input satisfies
+Γ, x : A ⊢ eA : R      Γ, x : B ⊢ eB : R
+──────────────────────────────────────────────────────────  Union elimination
+Γ ⊢ select(x, eA, eB) : R
 ```
 
-`∪` admits either alternative. `∩` requires one value to meet both requirements. A tagged sum introduces a constructor for each alternative. A pair stores two values and need not give either value both capabilities.
+The two branches need a common result type `R`. The test may choose either applicable branch for a value that satisfies both. A tagged sum supplies the choice through an explicit constructor.
+
+## Form and use an intersection
+
+```text
+Γ ⊢ x : A     Γ ⊢ x : B         Γ ⊢ x : A ∩ B
+─────────────────────────       ─────────────────────
+Γ ⊢ x : A ∩ B                   Γ ⊢ x : A and Γ ⊢ x : B
+```
+
+Both premises refer to `x`. With a separate `a : A` and `b : B`, a pair carries the two values. To use an intersection, the caller must supply one value with both capabilities.
 
 ## What must the caller supply for each operation?
 
+Suppose `Named` provides a name and `Timed` provides a timestamp. The `describe` operation can return text using either member, so its input is `Named ∪ Timed`. The `label` operation returns both members, so its input is `Named ∩ Timed`. A value with only a name works for `describe` and fails the second premise for `label`. A timestamp-only value also shows why the body of `describe` must check before reading the name.
+
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
-| Scala 3 | `\|` and `&` | A union accepts a string. An intersection exposes members from both parents. | [Scala 3 T02](../../plugin/skills/scala3/catalog/T02-union-intersection.md) |
-| Python | Union and composite protocol | The union accepts text. The protocol requires both operations on one object. | [Python T02](../../plugin/skills/python/catalog/T02-union-intersection.md) |
-| Rust | Enum and trait bounds | The enum wraps each alternative. The two bounds apply to the same receiver. | [Rust T02](../../plugin/skills/rust/catalog/T02-union-intersection.md) |
-| Lean 4 | `Sum` and structure inheritance | `Sum.inl` injects the text. An `Entry` carries both fields. | [Lean 4 T02](../../plugin/skills/lean/catalog/T02-union-intersection.md) |
-| TypeScript | `\|` and `&` | A single-field object fails the intersection parameter check. | [TypeScript T02](../../plugin/skills/typescript/catalog/T02-union-intersection.md) |
+| Scala 3 | `\|` and `&` | A pattern match selects a member for `describe`. The intersection lets `label` read both members directly. | [Scala 3 T02](../../plugin/skills/scala3/catalog/T02-union-intersection.md) |
+| Python | Union and composite protocol | `describe` accepts either protocol. Pyright checks that an argument to `label` has both methods. | [Python T02](../../plugin/skills/python/catalog/T02-union-intersection.md) |
+| Rust | Tagged enum and trait bounds | The caller picks a variant for `describe`. The two bounds on `label` apply to the same receiver. | [Rust T02](../../plugin/skills/rust/catalog/T02-union-intersection.md) |
+| Lean 4 | `Sum` and structure inheritance | The caller selects a side of the sum for `describe`. The `Entry` structure supplies both fields for `label`. | [Lean 4 T02](../../plugin/skills/lean/catalog/T02-union-intersection.md) |
+| TypeScript | `\|` and `&` | A name-only object passes the union check and fails the intersection check. Reading `name` on an untested union also fails. | [TypeScript T02](../../plugin/skills/typescript/catalog/T02-union-intersection.md) |
 
 <details>
 <summary>Compiler examples</summary>
@@ -29,16 +51,19 @@ A message can be text or a number. A log entry must have both a name and a times
 trait Named { def name: String }
 trait Timed { def time: Long }
 
-def message(x: String | Int): String = x.toString
+def describe(x: Named | Timed): String = x match
+  case n: Named => n.name
+  case t: Timed => t.time.toString
+
 def label(x: Named & Timed): (String, Long) = (x.name, x.time)
-val sample = message("ready")
 ```
 
 ### Python
 
 ```python
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
+@runtime_checkable
 class Named(Protocol):
     def name(self) -> str: ...
 
@@ -48,8 +73,10 @@ class Timed(Protocol):
 class Entry(Named, Timed, Protocol):
     pass
 
-def message(x: str | int) -> str:
-    return str(x)
+def describe(x: Named | Timed) -> str:
+    if isinstance(x, Named):
+        return x.name()
+    return str(x.time())
 
 def label(x: Entry) -> tuple[str, int]:
     return x.name(), x.time()
@@ -58,9 +85,20 @@ def label(x: Entry) -> tuple[str, int]:
 ### Rust
 
 ```rust
-enum Message { Text(String), Number(i32) }
 trait Named { fn name(&self) -> &str; }
 trait Timed { fn time(&self) -> u64; }
+
+enum View<'a> {
+    Named(&'a dyn Named),
+    Timed(&'a dyn Timed),
+}
+
+fn describe(x: View<'_>) -> String {
+    match x {
+        View::Named(n) => n.name().to_owned(),
+        View::Timed(t) => t.time().to_string(),
+    }
+}
 
 fn label<T: Named + Timed>(x: &T) -> (&str, u64) {
     (x.name(), x.time())
@@ -76,20 +114,41 @@ structure Timed where
   time : Nat
 structure Entry extends Named, Timed
 
-def message : Sum String Nat := .inl "ready"
+def describe : Sum Named Timed → String
+  | .inl n => n.name
+  | .inr t => toString t.time
+
 def label (x : Entry) := (x.name, x.time)
+def start : Entry := { name := "start", time := 0 }
+#guard describe (.inl start.toNamed) == "start"
+#guard describe (.inr start.toTimed) == "0"
+#guard label start == ("start", 0)
 ```
 
 ### TypeScript
 
 ```typescript
-type Entry = { name: string } & { time: number };
-function message(x: string | number): string { return String(x); }
-function label(x: Entry): string { return x.name; }
+type Named = { name: string };
+type Timed = { time: number };
 
-message("ready");
-label({ name: "start", time: 0 });
-label({ name: "start" }); // error[TS2345]
+function describe(x: Named | Timed): string {
+  return "name" in x ? x.name : String(x.time);
+}
+function label(x: Named & Timed): [string, number] {
+  return [x.name, x.time];
+}
+
+const namedOnly = { name: "start" };
+const both = { name: "start", time: 0 };
+describe(namedOnly);
+describe({ time: 0 });
+describe(both);
+label(both);
+label(namedOnly); // error[TS2345]
+
+function unchecked(x: Named | Timed): string {
+  return x.name; // error[TS2339]
+}
 ```
 
 </details>

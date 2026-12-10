@@ -1,15 +1,29 @@
 # T50 · Thread transfer and sharing
 
-Moving a value to another thread and sharing a reference across threads need different guarantees. A caller may need to prove either one before starting work.
+**Thread transfer** hands ownership of a value to another thread. **Thread sharing** allows access to the same value through a shared reference. A type system can check these requirements independently.
+
+## Check moving and sharing
+
+Rust names the transfer bound `Send` and the shared-access bound `Sync`.
 
 ```text
-T : Send  ⇒  ownership of T may cross a thread boundary
-T : Sync  ⇔  a shared reference to T is Send                 (Rust)
+Γ ⊢ value : T
+T implements Send
+──────────────────────────────────────────────────────────  Transfer bound
+value satisfies the thread transfer requirement
+
+T implements Sync
+──────────────────────────────────────────────────────────  Sharing bound
+a shared reference to T implements Send
 ```
 
-The notation names Rust's two marker traits. The other examples show what their task or message APIs check. Sending a message with a restricted shape and checking a shared-memory reference are different operations.
+In Rust, `T: Sync` holds exactly when `&T: Send`. A thread API can separately require that captured references stay valid for the entire task. A scoped task can use borrows whose owners outlive the scope.
 
-## Who checks that a value may cross a thread boundary?
+## Example of passing a counter to a worker
+
+Suppose a worker can either take a counter or access a reference to the caller's counter. Rust can transfer an owned `Cell<u8>`. Its shared reference fails the transfer requirement because `Cell<u8>` is not `Sync`. An `Rc<u8>` also fails `Send` because its reference count is non-atomic.
+
+A worker that borrows a numeric value has a separate lifetime check. Rust's unscoped `thread::spawn` requires a `'static` closure, while the scoped example can borrow the number. The other examples check the task's callable type or the shape of a message.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -49,6 +63,17 @@ fn transferable<T: Send>() {}
 fn shareable<T: Sync>() {}
 transferable::<Cell<u8>>();
 shareable::<Cell<u8>>(); // error[E0277]
+transferable::<std::rc::Rc<u8>>(); // error[E0277]
+
+fn scoped(value: &u32) {
+    std::thread::scope(|scope| {
+        let _task = scope.spawn(move || *value);
+    });
+}
+
+fn unscoped(value: &u32) {
+    let _task = std::thread::spawn(move || *value); // error[E0521]
+}
 ```
 
 ### Lean 4

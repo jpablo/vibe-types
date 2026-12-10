@@ -1,16 +1,36 @@
 # T38 · Implicit parameters and arguments
 
-A generic identity function can omit its type argument at a call. A generic operation with a capability may also need an instance. Inferring a type, binding an undeclared type variable, and finding an instance are separate steps.
+An **implicit argument** can be omitted by the caller and supplied by the checker. Type argument inference solves type constraints. Evidence search selects a value that meets an obligation. An implicit binder declares a parameter whose argument the caller can omit.
+
+## Infer a type argument
 
 ```text
-id : ∀ A. A → A       Γ ⊢ x : Text       unify(A, Text)
-───────────────────────────────────────────────────────
-Γ ⊢ id(x) : Text     with A inferred as Text
+Γ ⊢ f : ∀ A. A → R[A]
+Γ ⊢ x : S
+the constraints of the call select A = T and admit S at T
+──────────────────────────────────────────────────────────  Inference and application
+Γ ⊢ f(x) : R[T]
 ```
 
-`unify` solves the unknown type argument from the type of the value. Evidence arguments, if present, still need their own source. Only the Lean example below relies on the declaration gaining an implicit binder for an undeclared type variable.
+The binder `∀ A` declares the type parameter. Both the argument and the expected result can guide inference.
 
-## Which missing arguments can the checker supply?
+## Supply an evidence argument
+
+```text
+the instantiated call requires evidence C[A]
+the supplied arguments meet their parameter types
+search in Γ selects d : C[A]
+──────────────────────────────────────────────────────────  Implicit evidence argument
+the checked call supplies d at the evidence parameter
+```
+
+A language can also introduce an implicit binder from a free type variable in the declaration. That check happens at the definition.
+
+## Example of omitting arguments
+
+Suppose a function returns the value it receives. A call with a string can omit the type argument and keep a string result. In Lean, `autoImplicit` lets the definition introduce its own binder from the free type variable `α`. Disabling the option makes the undeclared variable fail lookup.
+
+A function that chooses the smaller of two values also needs a way to compare them. In Scala, passing two tokens selects the type argument `Token`. The call fails because it still needs an `Ordering[Token]` instance.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -55,6 +75,9 @@ let result: &str = keep("ready");
 set_option autoImplicit true in
 def keepValue (x : α) : α := x
 def result : String := keepValue "ready"
+
+set_option autoImplicit false in
+def noBinder (x : α) := x -- error: unknown identifier
 ```
 
 ### TypeScript

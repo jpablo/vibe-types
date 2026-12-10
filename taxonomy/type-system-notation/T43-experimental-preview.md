@@ -1,16 +1,35 @@
 # T43 · Experimental features and checker settings
 
-A feature gate is a condition on the compilation environment. The Scala example opts into named type arguments. The other examples show how a release, channel, option, or library selection changes what the checker admits.
+A **feature gate** controls whether a compiler admits a language construct. The **compiler environment** determines the version, channel, imports, options, and library declarations used during checking.
+
+## Admit a language feature
+
+Let `E` describe the environment. Read `E ; Γ` as checking under that environment and the local assumptions in `Γ`.
 
 ```text
-E = (version, options, libraries)       enabled(E, feature)
-─────────────────────────────────────────────────────────────────
-E ; Γ ⊢ use(feature) : T     if its ordinary typing premises hold
+the version and channel in E support feature F
+E satisfies the enabling conditions for F
+the ordinary typing rules check e at T with F available
+──────────────────────────────────────────────────────────  Use a gated feature
+E ; Γ ⊢ e : T
 ```
 
-Read `E ; Γ` as checking with both an environment and local assumptions. Enabling a feature admits its syntax or declarations. It does not establish the types of its arguments. These examples use the versions pinned by this repository.
+## Select library declarations
 
-## Which environment admits the construct?
+```text
+E selects a library that declares operation f : A → B
+E ; Γ ⊢ x : A
+──────────────────────────────────────────────────────────  Library operation
+E ; Γ ⊢ f(x) : B
+```
+
+A declaration gives the checker a signature. The runtime must also provide the operation if the program executes it.
+
+## Example of checking a call with a selected setup
+
+Suppose a caller wants to identify generic arguments by name so it can pass them in a different order. In Scala, the compiler flag and language import enable named type arguments. Selecting `A = Int` still requires an integer as the first value argument. A string in that position fails the ordinary check.
+
+A program that groups objects by a key also needs the appropriate library declaration. Under the configured ES2022 library, TypeScript rejects `Object.groupBy`. With the ES2024 library the declaration is available.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -29,6 +48,7 @@ Read `E ; Γ` as checking with both an environment and local assumptions. Enabli
 import scala.language.experimental.namedTypeArguments
 def keepSecond[A, B](first: A, second: B): B = second
 val value: String = keepSecond[B = String, A = Int](1, "ok")
+val wrong = keepSecond[B = String, A = Int]("one", "ok") // error[E007]
 ```
 
 ### Python

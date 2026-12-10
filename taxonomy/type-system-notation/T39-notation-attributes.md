@@ -1,16 +1,34 @@
 # T39 · Notation, attributes, and compiler directives
 
-A directive can ask a checker to validate an additional condition. A notation declaration can instead change how syntax is expanded. Its expansion still has to type-check.
+**Notation** gives source text a meaning through syntax expansion. An **attribute** marks a declaration and can require the checker to enforce a property. A **compiler option** can change a rule over a larger scope, such as a file or project.
+
+## Expand notation
 
 ```text
-elaborate(d) succeeds       attribute a requires P(d)
-──────────────────────────────────────────────────────
-accept d bearing a only if the check for P(d) succeeds
+the current scope defines notation n
+expand(n) yields expression e
+Γ ⊢ e : A
+──────────────────────────────────────────────────────────  Notation
+Γ ⊢ n : A
 ```
 
-`d` is the annotated declaration and `P` is the condition selected by the directive. Read each row with its named condition. A compiler setting may apply to a complete file or project.
+## Check a marked declaration
 
-## What changes when a declaration carries a directive?
+```text
+declaration d has attribute a
+a requires property P of d or its uses
+the checker establishes P at the applicable use or declaration
+──────────────────────────────────────────────────────────  Attribute check
+the annotated declaration or use passes this check
+```
+
+An option sets the rules that apply to every declaration or expression within its scope. See [T43](T43-experimental-preview.md) for checks on the compiler environment.
+
+## Example of notation and compiler instructions
+
+Suppose a program needs a short expression for doubling a natural number. Lean's local notation `twiceNat(3)` expands to addition with `3` in both positions. The ordinary addition types apply after expansion.
+
+If a wrapper must share a field's representation, Rust's `repr(transparent)` checks the representation conditions. The single-field wrapper passes and the pair of two `u32` fields fails. A compiler option can instead affect how the checker handles a possibly empty array. With TypeScript's `noUncheckedIndexedAccess`, the function that reads the first string needs a fallback when no element is present.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -47,6 +65,9 @@ class Child(Token):  # error[reportGeneralTypeIssues]
 
 ```rust
 #[repr(transparent)]
+struct Id(u32);
+
+#[repr(transparent)]
 struct Pair(u32, u32); // error[E0690]
 ```
 
@@ -62,6 +83,9 @@ example : twiceNat(3) = 6 := rfl
 ```typescript
 function head(xs: string[]): string {
   return xs[0]; // error[TS2322]
+}
+function headOr(xs: string[], fallback: string): string {
+  return xs[0] ?? fallback;
 }
 ```
 

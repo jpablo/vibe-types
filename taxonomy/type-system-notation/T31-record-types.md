@@ -1,16 +1,32 @@
 # T31 · Record types
 
-An address has a text host and a numeric port. A client can read those fields if the construction or assignment has established the required shape.
+A **record type** gives names and types to fields. Its declaration determines which fields construction must supply and which types a field access returns.
+
+## Construct a record
 
 ```text
-Γ ⊢ h : Text       Γ ⊢ p : Port
-────────────────────────────────────
-Γ ⊢ { host = h, port = p } : Address
+T declares fields kᵢ : Aᵢ
+the construction supplies each required field by a value or an allowed default
+each supplied value has the declared field type
+the construction satisfies the field and visibility rules of T
+──────────────────────────────────────────────────────────  Record construction
+Γ admits the constructed record at T
 ```
 
-This rule checks the required fields and their types. `Port` stands for the chosen numeric representation. A valid range for ports would require a separate constraint.
+## Read a field
 
-## What must a record constructor supply?
+```text
+Γ ⊢ x : T
+T exposes a required field k : A
+──────────────────────────────────────────────────────────  Projection
+Γ ⊢ x.k : A
+```
+
+In a structural system, an existing record can supply all required fields and also have extra fields. A fresh literal can be subject to a separate excess property check. See [T07](T07-structural-typing.md).
+
+## Example of a network address
+
+Suppose a connection needs a host name and a port number. Declare `Address` with required fields `host : Text` and `port : Port`. A literal that omits the port fails the construction check. A valid address exposes its port at the declared numeric type. A restriction on the valid port range would require a separate check. In TypeScript, a variable with an extra `label` can pass where a fresh literal that names it fails.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -48,6 +64,8 @@ bad: Address = {"host": "local"}  # error[reportAssignmentType]
 
 ```rust
 struct Address { host: String, port: u16 }
+let valid = Address { host: String::from("local"), port: 80 };
+let _port = valid.port;
 let address = Address { host: String::from("local") }; // error[E0063]
 ```
 
@@ -67,6 +85,9 @@ example : address.port = 80 := rfl
 type Address = { host: string; port: number };
 const good: Address = { host: "local", port: 80 };
 const bad: Address = { host: "local" }; // error[TS2741]
+const named = { host: "local", port: 80, label: "server" };
+const fromVariable: Address = named;
+const excess: Address = { host: "local", port: 80, label: "server" }; // error[TS2353]
 ```
 
 </details>

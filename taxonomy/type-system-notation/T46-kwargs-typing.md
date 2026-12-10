@@ -1,17 +1,25 @@
 # T46 · Typed keyword arguments
 
-A connection needs a text host. A numeric port is optional. A keyword schema specifies which arguments may be omitted and the expected type of each supplied value.
+A **keyword argument** identifies a parameter by name. A typed keyword schema specifies the required names, the additional names the caller may supply, and the value type for each.
+
+## Check a known set of keywords
+
+Let `Required` be the required names, `Allowed` the admitted names, and `FieldType(k)` the type for name `k`.
 
 ```text
-required = {host}       allowed = {host, port}
-required ⊆ keys(args) ⊆ allowed       each supplied value has its field type
-────────────────────────────────────────────────────────────────────────────
-connect(**args) satisfies this keyword schema
+f declares the keyword schema (Required, Allowed, FieldType)
+Required ⊆ keys(args) ⊆ Allowed
+each name occurs at most once
+for each k in keys(args), Γ ⊢ args[k] : FieldType(k)
+──────────────────────────────────────────────────────────  Keyword call
+Γ admits f(**args)
 ```
 
-The rule describes a call with known keyword names. Record values and named parameters give related checks. In a structural object system, extra-field checks can depend on whether the argument is a fresh literal.
+For an unpacked value, the checker needs type information that establishes the required fields and types. An options object can describe a similar contract. In a nominal struct, a required field can hold an optional value while the constructor still requires the field.
 
-## Which names and value types must the caller supply?
+## Example of configuring a connection
+
+Suppose a connection always needs a host name and lets the caller omit the port. The schema for `connect` requires `host` and permits a numeric `port`. A call that omits the host, passes an unknown keyword, or gives the port as text fails. Python can unpack the required fields from a `TypedDict`. With TypeScript's `exactOptionalPropertyTypes`, omitting `port` passes and explicitly supplying `undefined` fails. The Rust literal supplies `None` for the port field.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -45,7 +53,11 @@ def connect(**options: Unpack[Options]) -> str:
     return options["host"]
 
 connect(host="local")
+options: Options = {"host": "local", "port": 81}
+connect(**options)
 connect(port=81)  # error[reportCallIssue]
+connect(host="local", port="81")  # error[reportArgumentType]
+connect(host="local", protocol="http")  # error[reportCallIssue]
 ```
 
 ### Rust
@@ -70,6 +82,7 @@ type Options = { host: string; port?: number };
 function connect(x: Options): string { return x.host; }
 connect({ host: "local" });
 connect({ port: 81 }); // error[TS2345]
+connect({ host: "local", port: undefined }); // error[TS2379]
 ```
 
 </details>

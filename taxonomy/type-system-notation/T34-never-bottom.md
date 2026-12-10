@@ -1,16 +1,33 @@
 # T34 · Bottom and unreachable cases
 
-A function accepts an input with no values. It can meet any result type by eliminating that input. Divergence and exceptions can also give an expression a bottom type in some languages.
+A **bottom type** has no ordinary values and can satisfy any expected type in a subtyping model. An **empty type** has no inhabitants. A language can also allow elimination of a particular empty datatype by an explicit rule.
+
+## Eliminate an empty input
 
 ```text
-Γ ⊢ impossible : ⊥
-─────────────────────────────
-Γ ⊢ eliminate(impossible) : A
+Γ ⊢ impossible : Empty
+Empty has no constructors
+A is an admissible result type
+──────────────────────────────────────────────────────────  Empty elimination
+Γ ⊢ match impossible {} : A
 ```
 
-`⊥` is an empty type. There are no constructors to handle. The rule says nothing about whether a function that throws or loops will produce a value.
+## Check a nonreturning expression
 
-## How can an impossible branch produce any result type?
+```text
+Γ ⊢ e : ⊥
+the language admits ⊥ in a position requiring A
+──────────────────────────────────────────────────────────  Bottom expression
+e may occupy that position
+```
+
+Some languages assign a bottom type to expressions that throw or diverge. This use is valid because such an expression does not return an ordinary value.
+
+## Example of handling an impossible input
+
+Suppose a type rules out every value that could reach an error branch. An eliminator can give that branch the result type the surrounding code requires. Rust uses an empty match on `Infallible`. Lean uses `False.elim`. Passing ordinary text to a TypeScript parameter of type `never` fails because the call cannot supply an empty input.
+
+A separate Rust function returns a number when data is available and panics otherwise. The panic path has type `!` and can occupy the numeric result position without returning a number.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -43,6 +60,11 @@ def eliminate(x: Never) -> str:
 ```rust
 use std::convert::Infallible;
 fn eliminate<T>(x: Infallible) -> T { match x {} }
+
+fn stop() -> ! { panic!("unavailable") }
+fn read(ready: bool) -> u32 {
+    if ready { 3 } else { stop() }
+}
 ```
 
 ### Lean 4

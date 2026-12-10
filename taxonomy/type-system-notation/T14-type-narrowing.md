@@ -1,16 +1,34 @@
 # T14 · Narrowing and case analysis
 
-A reply carries either text or an error code. Testing its variant supplies extra type information that is valid inside that branch.
+**Narrowing** uses information from a test to give a value a more precise type along a control-flow path. **Case analysis** checks the paths separately. A constructor pattern can also introduce bindings for its payload.
+
+## Narrow a variable
+
+Consider two tagged alternatives `A` and `B` with distinct tags. Let the test succeed exactly for the `A` tag.
 
 ```text
-Γ ⊢ r : TextReply ∪ ErrorReply     test(r) selects TextReply
-────────────────────────────────────────────────────────────
-Γ, r : TextReply ⊢ payload(r) : Text
+Γ ⊢ x : A ∪ B
+test(x) succeeds on the current value
+the path to the use preserves the tested fact
+──────────────────────────────────────────────────────────  True branch
+x may be used as A on this path
+
+Γ ⊢ x : A ∪ B
+test(x) fails on the current value
+the path to the use preserves the tested fact
+──────────────────────────────────────────────────────────  False branch
+x may be used as B on this path
 ```
 
-The refined binding is local to the successful test. With a tagged datatype, a constructor pattern can bind the payload directly. With a union, the checker can narrow the existing variable.
+The false branch depends on the test ruling out all `A` values and on `B` being the only remaining alternative. An assignment can change which facts hold for the variable.
 
-## Which member is available inside a branch?
+## Bind a payload
+
+A constructor pattern checks the variant and binds the fields of that variant inside the matching arm. Their types come from the constructor declaration. Each arm must satisfy the result requirement for the match. See [T01](T01-algebraic-data-types.md).
+
+## Example of inspecting a reply
+
+Suppose a request returns either text or an error code. To get the length of the text, first check which kind of reply arrived. In the tagged representation, testing for `"text"` gives access to the string field `s`. The error branch can read `code`, but accessing `s` there fails. Reassigning the variable to an error inside the text branch also makes the text access fail. A constructor match can instead bind a separate text variable in the matching arm.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -70,6 +88,17 @@ type Reply = { tag: "text"; s: string } | { tag: "error"; code: number };
 function size(r: Reply): number {
   if (r.tag === "text") return r.s.length;
   return r.s.length; // error[TS2339]
+}
+function codeOrLength(r: Reply): number {
+  if (r.tag === "text") return r.s.length;
+  return r.code;
+}
+function changed(r: Reply): number {
+  if (r.tag === "text") {
+    r = { tag: "error", code: 0 };
+    return r.s.length; // error[TS2339]
+  }
+  return r.code;
 }
 ```
 

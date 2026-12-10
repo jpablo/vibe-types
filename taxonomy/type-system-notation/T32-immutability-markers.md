@@ -1,16 +1,35 @@
 # T32 · Immutability markers
 
-An account holds a collection. Fixing its binding, making a field read-only, and using an immutable collection constrain different operations.
+An **immutability marker** can restrict replacement of a binding or field, or restrict changes to the value it exposes. Access rules for these operations can differ.
+
+## Replace a value at a place
 
 ```text
-writeAllowed(place)       Γ ⊢ new : typeOf(place)
-─────────────────────────────────────────────────
-Γ ⊢ place := new is a valid write
+p is a place of type A
+Γ ⊢ new : A
+the current access rules permit replacing p
+──────────────────────────────────────────────────────────  Assignment
+Γ ⊢ p := new is a valid write
 ```
 
-The first premise depends on the place being written. Replacing a field and modifying a mutable object reached through the field can have different permissions.
+A fixed binding or read-only field fails the replacement premise.
 
-## Does a fixed binding also freeze its contents?
+## Modify a value through a place
+
+```text
+Γ ⊢ p : T
+T exposes a mutating operation op with argument type A
+Γ ⊢ a : A
+the current access rules permit op through p
+──────────────────────────────────────────────────────────  Mutation through a binding
+Γ admits p.op(a)
+```
+
+A read-only view can omit mutating operations. With persistent data, an update can construct a new value with a changed component.
+
+## Example of adding an account entry
+
+Suppose an account keeps a collection of entries. Adding one entry and replacing the complete collection are separate operations. In TypeScript a read-only `entries` field can contain a mutable array and permit `push`. If the field instead exposes a read-only array, `push` is unavailable through that view. Rust's `Vec::push` requires mutable access, which the example's binding lacks. Lean creates an account with new entries through record update.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -66,6 +85,12 @@ type Account = { readonly entries: number[] };
 function add(a: Account): void {
   a.entries.push(1);
   a.entries = []; // error[TS2540]
+}
+
+type ReadOnlyView = { readonly entries: readonly number[] };
+function inspect(a: ReadOnlyView): number {
+  a.entries.push(1); // error[TS2339]
+  return a.entries.length;
 }
 ```
 

@@ -1,22 +1,39 @@
 # T18 · Conversions and coercions
 
-A function expects a length wrapper. Start with an integer and compare an explicit construction with a conversion that the language can insert.
+A **conversion** takes a value at one type and produces a value at another. An explicit conversion names the operation in the program. An implicit **coercion** is inserted by the checker at an allowed use site.
+
+## Check an explicit conversion
 
 ```text
-Γ ⊢ n : Int       convert : Int → Length
-─────────────────────────────────────────────────
-Γ ⊢ use(convert(n)) : R     when use : Length → R
+Γ ⊢ e : A
+Γ ⊢ convert : A → B
+Γ ⊢ use : B → R
+──────────────────────────────────────────────────────────  Explicit conversion
+Γ ⊢ use(convert(e)) : R
 ```
 
-The explicit conversion is an ordinary call. An implicit coercion also requires a language rule that selects it in this context. Sharing a numeric representation alone supplies no such rule.
+## Insert a coercion
 
-## Does the call insert a conversion?
+```text
+Γ ⊢ e : A
+use expects B at this argument and returns R
+the call is an allowed coercion site
+the language's rules select c : A → B in Γ
+──────────────────────────────────────────────────────────  Inserted conversion
+Γ ⊢ use(e) : R     the checked call uses c(e)
+```
+
+If the supplied type fails the direct argument check, the call also needs an applicable coercion or an explicit conversion.
+
+## Example of passing a length
+
+Suppose a function accepts a length, and a caller has a numeric measurement. The interface represents the measurement with a wrapper type called `Length`. Scala and Lean can insert the declared conversion in the call. Rust's `From<u32>` implementation lets the caller request the wrapper with `.into()`. The bare number fails. Rust separately allows an automatic dereference coercion when a text function that needs `&str` receives an `&String`.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
 | Scala 3 | `Conversion` instance | With implicit conversions enabled, the expected type triggers the in-scope conversion. | [Scala 3 T18](../../plugin/skills/scala3/catalog/T18-conversions-coercions.md) |
 | Python | Dataclass constructor | The caller constructs the length explicitly. Pyright rejects a bare integer. | [Python T18](../../plugin/skills/python/catalog/T18-conversions-coercions.md) |
-| Rust | `From` implementation | The caller requests `.into()`. A bare `u32` fails the parameter check. | [Rust T18](../../plugin/skills/rust/catalog/T18-conversions-coercions.md) |
+| Rust | `From` and dereference coercion | `.into()` constructs the length. A bare `u32` fails. The call to `use_text` accepts `&String` through a coercion. | [Rust T18](../../plugin/skills/rust/catalog/T18-conversions-coercions.md) |
 | Lean 4 | `Coe` instance | The expected `Length` type lets the elaborator insert the coercion. | [Lean 4 T18](../../plugin/skills/lean/catalog/T18-conversions-coercions.md) |
 | TypeScript | Explicit construction | Wrapping the number gives the required object shape. | [TypeScript T18](../../plugin/skills/typescript/catalog/T18-conversions-coercions.md) |
 
@@ -59,6 +76,10 @@ impl From<u32> for Length {
 fn use_length(_: Length) {}
 use_length(3u32.into());
 use_length(3u32); // error[E0308]
+
+fn use_text(_: &str) {}
+let message = String::from("ready");
+use_text(&message);
 ```
 
 ### Lean 4

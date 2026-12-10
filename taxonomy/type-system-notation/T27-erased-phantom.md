@@ -1,16 +1,35 @@
 # T27 · Phantom parameters and erasure
 
-Attach a unit to a numeric quantity. The tag appears in the parameter type even when the representation stores only a number. Erasure and representation depend on the language.
+A **phantom parameter** is a type parameter for which the value stores no instance of the parameter type. It can still affect static compatibility. **Erasure** concerns which information is omitted from the runtime representation.
+
+## Construct a tagged value
+
+Let `Tagged[U]` store a value of type `R`. The constructor chooses `U` without a value of type `U` as an input.
 
 ```text
-Bytes ≠ Seconds       Γ ⊢ x : Quantity[Bytes]
-──────────────────────────────────────────────────────────────────────
-x is inadmissible at Quantity[Seconds] when the tags are distinguished
+U is an admissible tag type
+make[U] constructs Tagged[U] from a value of R
+Γ ⊢ r : R
+──────────────────────────────────────────────────────────  Phantom tag
+Γ ⊢ make[U](r) : Tagged[U]
 ```
 
-The check uses the unit parameter. A phantom parameter need not store an instance of the unit. With structural types the tag must affect the visible type relation or the two applications can become interchangeable.
+## Check tag compatibility
 
-## Can a unit tag prevent a mix-up without a stored tag?
+```text
+Γ ⊢ x : Tagged[U]
+the parameter requires Tagged[V]
+assignment for Tagged requires equal tag arguments
+U and V are distinct types
+──────────────────────────────────────────────────────────  Reject a tag mismatch
+the argument check rejects x
+```
+
+Under structural typing, an unused type argument may have no effect on compatibility. A member whose type depends on the tag can make it visible to the checker. Whether that member occupies storage is a separate question.
+
+## Example of units on a number
+
+Suppose a program counts both bytes and seconds. Both values store a number. Give the two quantities the types `Quantity[Bytes]` and `Quantity[Seconds]`. With a checked tag, a byte count fails at a parameter that requires seconds. Rust uses a zero-sized `PhantomData<U>` marker. In TypeScript a declared private field can make the unit affect compatibility without emitting a field. The class without that declaration accepts the mismatched unit.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -77,7 +96,13 @@ class Quantity<U> {
   constructor(readonly n: number) {}
 }
 function time(x: Quantity<"seconds">): number { return x.n; }
+time(new Quantity<"seconds">(3));
 time(new Quantity<"bytes">(3)); // error[TS2345]
+
+class Untagged<U> {
+  constructor(readonly n: number) {}
+}
+const mixesUnits: Untagged<"seconds"> = new Untagged<"bytes">(3);
 ```
 
 </details>

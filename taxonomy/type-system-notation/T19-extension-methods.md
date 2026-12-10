@@ -1,16 +1,30 @@
 # T19 · Extension methods
 
-Add a `twice` operation for a text value. The declaration can live outside the original type. Member lookup determines whether the caller can use dot syntax.
+An **extension method** makes an operation available with member syntax on an existing type. The checker must find the declaration and confirm that it accepts the receiver.
+
+## Resolve an extension
 
 ```text
-Γ ⊢ x : Text       lookupExtension(Γ, Text, twice) = f
-──────────────────────────────────────────────────────
-Γ ⊢ x.twice() : Text     if f : Text → Text
+Γ ⊢ r : A
+member lookup selects extension f for name m
+f : Receiver → R
+A is admissible at Receiver under the language's receiver rules
+──────────────────────────────────────────────────────────  Extension selection
+Γ ⊢ r.m() : R
 ```
 
-The lookup premise includes the declarations in scope. A free function can offer the same operation without changing member lookup. Lean also supports dot notation that resolves to a namespaced function.
+Lookup considers scope, receiver adaptation, and precedence among applicable members. The underlying operation can also be an ordinary function. Defining a free function alone leaves member lookup unchanged.
 
-## Can an operation use method syntax on an existing type?
+```text
+Γ ⊢ f : A → R
+Γ ⊢ r : A
+──────────────────────────────────────────────────────────  Free function call
+Γ ⊢ f(r) : R
+```
+
+## Example of repeating text
+
+Suppose a program needs to join two copies of each text fragment. Two copies of `"go"` give `"gogo"`. Scala supplies an extension for the string receiver. Rust uses an in-scope trait implementation for `str`. The integer call fails because there is no matching implementation for that receiver. Lean's dot notation can find `String.twiceText`. The Python and TypeScript examples call a free function. TypeScript accepts `twice("go")` and rejects the attempt to find a `twice` member on the string.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -49,6 +63,8 @@ impl Twice for str {
     fn twice(&self) -> String { self.repeat(2) }
 }
 let result: String = "go".twice();
+let explicit: String = Twice::twice("go");
+let wrong_receiver = 5_u32.twice(); // error[E0599]
 ```
 
 ### Lean 4

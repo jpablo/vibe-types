@@ -1,6 +1,6 @@
 # Type System Notation
 
-This guide compares all 64 techniques across Scala 3, Python, Rust, Lean 4, and TypeScript. Each entry gives a neutral rule, its meaning, a comparison table, and five compiler examples. Where a language uses a different mechanism, the table states exactly what its example checks.
+This guide compares 64 techniques across Scala 3, Python, Rust, Lean 4, and TypeScript. Each entry uses selected rules to explain a specific question, then shows what the five checkers accept in those examples. The language references cover more cases and exceptions.
 
 ## Read a typing rule
 
@@ -17,11 +17,11 @@ A **judgment** states a fact under a set of assumptions. Read `Γ ⊢ e : T` as 
 | `A + B` | A tagged choice contains one of the two alternatives. |
 | `∀ A` / `∃ A` | A universal rule works for every admitted `A`. An existential package contains one type chosen by its producer. |
 
-Read an **inference rule** from top to bottom. If every premise above the line holds, the conclusion below it follows. A page can also use a type equation, a signature, or a rule about scope or evaluation. It defines the extra symbols where they occur. [Introduction to judgments and inference rules](https://www.cs.cmu.edu/~fp/courses/15312-f02/handouts/02-inductive.pdf)
+Read an **inference rule** from top to bottom. If every premise above the line holds, the conclusion below it follows. A **derivation** applies rules to establish a conclusion. Each premise needs its own justification. It can come from a declaration, an assumption, or another rule. A page can also use a type equation, a signature, or a rule about scope or evaluation. [Introduction to judgments and inference rules](https://www.cs.cmu.edu/~fp/courses/15312-f02/handouts/02-inductive.pdf)
 
 ## Run the examples
 
-Expand **Compiler examples** on any entry. An inline error comment marks a diagnostic that the checker should report. The verifier checks the five language blocks against the repository toolchains. The `text` block contains the neutral notation. [Project setup](../../README.md#release-checks)
+Expand **Compiler examples** on any entry. An inline error comment marks a diagnostic that the checker should report. The verifier checks the five language blocks against the repository toolchains. The `text` blocks contain the neutral notation. [Project setup](../../README.md#release-checks)
 
 To check one entry, run this command from the repository root.
 
@@ -63,7 +63,7 @@ The entries below are grouped by topic. For ID order and links to the individual
 |---|---|
 | [T04 · Generic constraints](T04-generics-bounds.md) | Which operations may a generic function use? |
 | [T05 · Type classes and capability evidence](T05-type-classes.md) | Who supplies the rendering operation? |
-| [T08 · Variance and subtyping](T08-variance-subtyping.md) | Can a reader return a more specific value? |
+| [T08 · Variance and subtyping](T08-variance-subtyping.md) | Which substitutions do readers, writers, and cells permit? |
 | [T19 · Extension methods](T19-extension-methods.md) | Can an operation use method syntax on an existing type? |
 | [T20 · Equality constraints](T20-equality-safety.md) | Can the two operands be compared? |
 | [T21 · Encapsulation and visibility](T21-encapsulation.md) | Who can construct or inspect a representation? |

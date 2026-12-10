@@ -1,17 +1,42 @@
 # T57 · Typestate
 
-Let `open : Door[Closed] → Door[Open]`. The signature says which state the caller must supply and which state it gets back. To tell whether the caller can open the same input twice, we also need a rule for the input variable.
+**Typestate** represents the state of a handle in its type. A transition specifies which state permits the operation and which state the result represents. The rules for ownership and passing values determine whether the original handle remains available.
+
+## Check a transition
+
+Let `Handle[S]` denote a handle at state `S`.
 
 ```text
-Γ, d : Door[Closed] ⊢ open(d) : Door[Open] ⊣ Γ                    (move)
-Γ, d : Door[Closed] ⊢ open(d) : Door[Open] ⊣ Γ, d : Door[Closed]  (reuse)
+step : Handle[S] → Handle[T]
+Γ ⊢ h : Handle[S]
+──────────────────────────────────────────────────────────  State transition
+Γ ⊢ step(h) : Handle[T]
 ```
 
-Read the variables to the right of `⊣` as the ones the caller can still use. Here `Γ` contains the other locals. In the first rule, the move removes `d` from the usable variables. In the second, `d` still has its original type. Both rules give the result type `Door[Open]`.
+A call needs the input state in the transition signature. An operation can instead consume, preserve, or update the input binding according to its interface and language rules.
 
-## Try two different calls
+## Check the original binding
 
-Start with `d : Door[Closed]` and bind `first = open(d)`. All five examples accept this call. Each checker rejects `open(first)` because `first` is already open. Calling `open(d)` again gives a different result.
+Let `Γ'` record the state of the bindings after a successful call.
+
+```text
+h : Handle[S] is available in Γ
+step transfers ownership of h by value
+the handle has move semantics
+──────────────────────────────────────────────────────────  Consuming transition
+Γ' marks h as moved
+
+h : Handle[S] is available in Γ
+the call returns a new handle without consuming or changing h
+──────────────────────────────────────────────────────────  Reusable input
+Γ' still has h : Handle[S]
+```
+
+See [T10](T10-ownership-moves.md) for the use-after-move check.
+
+## Example of opening a door
+
+Suppose a door can be closed or open. Opening needs a closed door and yields an open one. Give `open` type `Door[Closed] → Door[Open]`. Passing the returned door to `open` fails the state check. Calling `open` again on the original binding checks a different premise. Rust has moved that binding and rejects the use. The other examples can still use the original closed value.
 
 | Language | How the example restricts `open` | Second `open(d)` | Catalog |
 |---|---|---|---|
@@ -26,7 +51,7 @@ The rule describes the caller's handle. If the handle refers to an external reso
 <details>
 <summary>Compiler examples</summary>
 
-Each `twice` function opens the original `d` twice. To test the state requirement independently, pass the result of the first call to `open` again.
+Each `twice` function tries to open the original `d` twice. Each `reopen` function tries to pass an already open door to the transition.
 
 ### Scala 3
 
@@ -39,6 +64,8 @@ class Door[S]:
 
 def twice(d: Door[Closed]): (Door[Open], Door[Open]) =
   (d.open, d.open)
+
+def reopen(d: Door[Open]): Door[Open] = d.open // error[E172]
 ```
 
 ### Python
@@ -58,6 +85,9 @@ def open_door(d: ClosedDoor) -> OpenDoor:
 
 def twice(d: ClosedDoor) -> tuple[OpenDoor, OpenDoor]:
     return open_door(d), open_door(d)
+
+def reopen(d: OpenDoor) -> OpenDoor:
+    return open_door(d)  # error[reportArgumentType]
 ```
 
 ### Rust
@@ -75,6 +105,10 @@ fn twice(d: Door<Closed>) -> (Door<Open>, Door<Open>) {
     let first = d.open();
     (first, d.open()) // error[E0382]
 }
+
+fn reopen(d: Door<Open>) -> Door<Open> {
+    d.open() // error[E0599]
+}
 ```
 
 ### Lean 4
@@ -90,6 +124,9 @@ inductive Door : State → Type where
 
 def twice (d : Door .closed) : Door .opened × Door .opened :=
   (Door.openDoor d, Door.openDoor d)
+
+def reopen (d : Door .opened) : Door .opened :=
+  Door.openDoor d -- error: application type mismatch
 ```
 
 ### TypeScript
@@ -103,6 +140,10 @@ function openDoor(d: Door<"closed">): Door<"open"> {
 
 function twice(d: Door<"closed">) {
   return [openDoor(d), openDoor(d)] as const;
+}
+
+function reopen(d: Door<"open">): Door<"open"> {
+  return openDoor(d); // error[TS2345]
 }
 ```
 

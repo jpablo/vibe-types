@@ -1,16 +1,27 @@
 # T04 · Generic constraints
 
-A function reads a name from a value and returns the original value. Its result should retain the caller's concrete type.
+A **generic constraint** restricts the types that can be arguments to a generic declaration. It also gives the body facts about each admitted type. Those facts can come from a nominal interface, a structural member check, or supplied evidence.
+
+## Check a generic declaration and call
+
+Write `C(A)` for an obligation on type `A`. Write `R[A]` for the result type at that choice of `A`. Check the body for arbitrary `A` under the assumption that `C(A)` holds.
 
 ```text
-Γ, A : Type, HasName(A), x : A ⊢ let label = name(x) in x : A
-─────────────────────────────────────────────────────────────
-Γ ⊢ readAndKeep : ∀ A. HasName(A) ⇒ A → A
+Γ, A : Type, C(A), x : A ⊢ body : R[A]
+──────────────────────────────────────────────────────────  Generic definition
+Γ admits the declaration at ∀ A. C(A) ⇒ A → R[A]
+
+Γ ⊢ f : ∀ A. C(A) ⇒ A → R[A]
+Γ ⊢ value : S     the call establishes C(S)
+──────────────────────────────────────────────────────────  Instantiation and call
+Γ ⊢ f(value) : R[S]
 ```
 
-`∀ A` means the function works for each admitted type. `⇒` introduces a required constraint. The constraint permits the name operation inside the function. The result still has type `A`.
+Here `∀ A` introduces the type parameter and `⇒` attaches an obligation to its use. A result type that mentions `A` can retain information from the caller's more specific type.
 
-## Which operations may a generic function use?
+## Example of a name reader
+
+Suppose a function reads the name from a record and returns the same record. Some callers supply records that also have an ID. Give `readAndKeep` the bound `HasName(A)` and result type `A`. The bound lets the body read a text name. The type parameter lets the caller read the ID from the returned record. A record with only an ID fails the bound. Declaring the result as `Named` would expose only the name interface.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
@@ -18,7 +29,7 @@ A function reads a name from a value and returns the original value. Its result 
 | Python | Protocol bound | The type parameter retains the argument's type. An integer fails the bound. | [Python T04](../../plugin/skills/python/catalog/T04-generics-bounds.md) |
 | Rust | Trait bound | The body can call the trait method on a borrowed receiver and return the owned value. | [Rust T04](../../plugin/skills/rust/catalog/T04-generics-bounds.md) |
 | Lean 4 | Class parameter | An instance supplies the operation for the type chosen by the caller. | [Lean 4 T04](../../plugin/skills/lean/catalog/T04-generics-bounds.md) |
-| TypeScript | Structural constraint | A value can have extra fields. The result retains the extra field. | [TypeScript T04](../../plugin/skills/typescript/catalog/T04-generics-bounds.md) |
+| TypeScript | Structural constraint | The result retains the extra field. A record with only an ID fails the constraint. | [TypeScript T04](../../plugin/skills/typescript/catalog/T04-generics-bounds.md) |
 
 <details>
 <summary>Compiler examples</summary>
@@ -76,6 +87,7 @@ function readAndKeep<T extends { name: string }>(x: T): T {
   return x;
 }
 const id: number = readAndKeep({ name: "Ada", id: 2 }).id;
+readAndKeep({ id: 2 }); // error[TS2353]
 ```
 
 </details>
