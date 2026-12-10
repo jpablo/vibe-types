@@ -19,7 +19,7 @@ val a = Name("Alice")
 val b = Name("Bob")
 
 a == b         // OK -- CanEqual[Name, Name] exists
-a == "Alice"   // error: Values of types Name and String cannot be compared
+a == "Alice"   // error[E172]: Values of types Name and String cannot be compared
 ```
 
 Opting into cross-type comparison:
@@ -45,7 +45,7 @@ import scala.language.strictEquality
 class Id(val v: Int)   // no CanEqual instance of its own
 
 1 == 1                 // OK -- the stdlib ships CanEqual[Int, Int]
-Id(1) == Id(2)         // error: Values of types Id and Id cannot be compared with == or !=
+Id(1) == Id(2)         // error[E172]: Values of types Id and Id cannot be compared with == or !=
 ```
 
 ## 4. Interaction with Other Features
@@ -69,6 +69,6 @@ Id(1) == Id(2)         // error: Values of types Id and Id cannot be compared wi
 
 ## 6. Use-Case Cross-References
 
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Preventing accidental equality comparisons in domain models
-- [-> UC-06](../usecases/UC13-state-machines.md) Safe equality for ADT hierarchies
-- [-> UC-10](../usecases/UC17-variance.md) Hardening collection lookups with type-safe equality
+- [UC15](../usecases/UC15-equality.md) Preventing accidental equality comparisons in domain models
+- [UC15](../usecases/UC15-equality.md) Safe equality for ADT hierarchies
+- [UC15](../usecases/UC15-equality.md) Hardening collection lookups with type-safe equality

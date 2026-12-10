@@ -72,7 +72,7 @@ val r: Access.Permissions = Access.Read  // OK -- Permission <: Permissions
 
 ## 6. Use-Case Cross-References
 
-- [-> UC-03](../usecases/UC10-encapsulation.md) Newtypes / zero-cost wrappers for domain primitives
-- [-> UC-05](../usecases/UC12-compile-time.md) Units-of-measure without runtime overhead
-- [-> UC-07](../usecases/UC14-extensibility.md) Encapsulation of internal representations in library APIs
-- [-> UC-10](../usecases/UC17-variance.md) Permission systems with subtype-bounded opaque types
+- [UC02](../usecases/UC02-domain-modeling.md) Newtypes / zero-cost wrappers for domain primitives
+- [UC02](../usecases/UC02-domain-modeling.md) Units-of-measure without runtime overhead
+- [UC10](../usecases/UC10-encapsulation.md) Encapsulation of internal representations in library APIs
+- [UC17](../usecases/UC17-variance.md) Permission systems with subtype-bounded opaque types

@@ -40,7 +40,7 @@ trait UserService:
 class AppService extends UserService with HasLogger:
   def log(msg: String): Unit = println(msg)
 
-// error: illegal inheritance: self type BrokenService of class BrokenService does not conform to self type HasLogger of parent trait UserService
+// error[E058]: illegal inheritance: self type BrokenService of class BrokenService does not conform to self type HasLogger of parent trait UserService
 class BrokenService extends UserService
 ```
 
@@ -69,7 +69,7 @@ val ca: C & A = new C with A {}   // same value, just a more precise ascription
 // The trait C itself is what is not <: A. So the mismatch shows up whenever a
 // value's *static type* is only C:
 def needsA(a: A): String = a.hello
-// error: Found: (c : C) Required: A
+// error[E007]: Found: (c : C) Required: A
 def useC(c: C): String = needsA(c)
 ```
 
@@ -119,19 +119,19 @@ trait Outer:
 
 | Feature | How it composes |
 |---|---|
-| **Intersection types** [-> catalog/T02](T02-union-intersection.md) | Multiple self-type requirements use intersection: `self: A & B =>`. The concrete class must mix in all required types. |
-| **Given instances** [-> catalog/T05](T05-type-classes.md) | A self-type can require a trait that provides given instances, making capabilities available within the trait body without explicit imports. |
-| **Opaque types** [-> catalog/T03](T03-newtypes-opaque.md) | Self types can require traits that define opaque types, giving the requiring trait access to operations defined on those opaque types (but not the underlying representation). |
-| **Enums / ADTs** [-> catalog/T01](T01-algebraic-data-types.md) | Self types are rarely used with enums (which are sealed). The cake pattern applies more to service/module composition than to data modeling. |
-| **Extension methods** [-> catalog/T19](T19-extension-methods.md) | Extension methods offer an alternative to self types for adding capabilities: instead of requiring a trait via self-type, you can extend the type externally. The choice depends on whether you need access to private members. |
-| **Export clauses** [-> catalog/T21](T21-encapsulation.md) | Export clauses provide another form of delegation without inheritance. Self types compose traits at the type level; exports compose values at the member level. Both avoid inheritance. |
+| **Intersection types** [-> T02](T02-union-intersection.md) | Multiple self-type requirements use intersection: `self: A & B =>`. The concrete class must mix in all required types. |
+| **Given instances** [-> T05](T05-type-classes.md) | A self-type can require a trait that provides given instances, making capabilities available within the trait body without explicit imports. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | Self types can require traits that define opaque types, giving the requiring trait access to operations defined on those opaque types (but not the underlying representation). |
+| **Enums / ADTs** [-> T01](T01-algebraic-data-types.md) | Self types are rarely used with enums (which are sealed). The cake pattern applies more to service/module composition than to data modeling. |
+| **Extension methods** [-> T19](T19-extension-methods.md) | Extension methods offer an alternative to self types for adding capabilities: instead of requiring a trait via self-type, you can extend the type externally. The choice depends on whether you need access to private members. |
+| **Export clauses** [-> T21](T21-encapsulation.md) | Export clauses provide another form of delegation without inheritance. Self types compose traits at the type level; exports compose values at the member level. Both avoid inheritance. |
 
 ## Gotchas and limitations
 
 1. **Self types do not establish subtyping.** `trait A { self: B => }` does *not* make `A <: B`. You cannot pass an `A` where a `B` is expected. The constraint only flows inward (inside `A`, `this` has type `A & B`) and onto inheritors (any class or trait extending `A` must also provide `B`).
 2. **Circular self types are allowed (and used).** `trait A { self: B => }` and `trait B { self: A => }` is legal. This enables mutual dependency in the cake pattern but can be confusing and hard to test.
 3. **Self types are checked at the inheriting definition, not at instantiation.** The constraint is verified wherever the annotated trait is extended — including by a `trait` or an `abstract class`, and even if nothing is ever instantiated. `abstract class AbsRepo extends Repo` (self-typed `Database`) fails on its own with `[E058] illegal inheritance: self type AbsRepo of class AbsRepo does not conform to self type Database of parent trait Repo`. What *is* deferred is the obligation itself: an intermediate trait can satisfy it by re-declaring the same self type and passing it further down.
-4. **Scala's self types vs. Python's `Self`.** Python's `typing.Self` annotates return types to enable fluent interfaces (`def set(self, ...) -> Self`). Scala's self-type annotations constrain `this`, which is a fundamentally different mechanism. For Python-like `Self` return types in Scala, use F-bounded polymorphism. [-> catalog/T04](T04-generics-bounds.md)
+4. **Scala's self types vs. Python's `Self`.** Python's `typing.Self` annotates return types to enable fluent interfaces (`def set(self, ...) -> Self`). Scala's self-type annotations constrain `this`, which is a fundamentally different mechanism. For Python-like `Self` return types in Scala, use F-bounded polymorphism. [-> T04](T04-generics-bounds.md)
 5. **The cake pattern has fallen out of favor.** While self types enable the cake pattern, modern Scala 3 idioms prefer constructor-based dependency injection, `given`/`using` for capabilities, or effect systems. The cake pattern remains valid but is considered heavyweight.
 6. **Self-type annotations cannot be `private`.** The self-type requirement is visible to anyone who reads the trait's signature. There is no way to hide the dependency.
 7. **Name shadowing.** The self-type name (`self`, `this`, or any identifier) can shadow outer `this` references. Use distinct names (`outer =>`) to avoid confusion in nested traits.
@@ -208,10 +208,10 @@ This is different from `extends HasLogger`, which says "I *am* a HasLogger" and 
 
 ## Use-case cross-references
 
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Modular domain services with self-type requirements
-- [-> UC-10](../usecases/UC10-encapsulation.md) Encapsulating module dependencies without inheritance
-- [-> UC-11](../usecases/UC11-effect-tracking.md) Capability requirements via self-type annotations
-- [-> UC-14](../usecases/UC14-extensibility.md) Extensible module systems using the cake pattern
+- [-> UC02](../usecases/UC02-domain-modeling.md) Modular domain services with self-type requirements
+- [-> UC10](../usecases/UC10-encapsulation.md) Encapsulating module dependencies without inheritance
+- [-> UC11](../usecases/UC11-effect-tracking.md) Capability requirements via self-type annotations
+- [-> UC14](../usecases/UC14-extensibility.md) Extensible module systems using the cake pattern
 
 ## Source anchors
 

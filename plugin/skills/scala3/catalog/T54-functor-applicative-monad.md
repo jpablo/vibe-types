@@ -142,10 +142,10 @@ def processOrder(orderId: String): Either[Error, Receipt] =
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) -- Applicative validation accumulates errors without short-circuiting, preventing partial state.
-- [-> UC-09](../usecases/UC09-builder-config.md) -- Monadic chaining in for-comprehensions builds complex configurations step by step.
-- [-> UC-11](../usecases/UC11-effect-tracking.md) -- Monad constraints on `F[_]` track which effects a computation requires.
-- [-> UC-13](../usecases/UC13-state-machines.md) -- State monad encodes state transitions as pure monadic computations.
+- [-> UC01](../usecases/UC01-invalid-states.md) -- Applicative validation accumulates errors without short-circuiting, preventing partial state.
+- [-> UC09](../usecases/UC09-builder-config.md) -- Monadic chaining in for-comprehensions builds complex configurations step by step.
+- [-> UC11](../usecases/UC11-effect-tracking.md) -- Monad constraints on `F[_]` track which effects a computation requires.
+- [-> UC13](../usecases/UC13-state-machines.md) -- State monad encodes state transitions as pure monadic computations.
 
 ## Source anchors
 

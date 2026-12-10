@@ -8,11 +8,11 @@ Ensure that data, once created, cannot be changed. Immutability eliminates a who
 
 | Feature | Role | Link |
 |---|---|---|
-| Immutability markers (val, final) | Prevent reassignment and overriding at the binding level | [-> T32](../catalog/T32-immutability-markers.md)(../catalog/T32-immutability-markers.md) |
-| Case classes | Immutable product types by default; compiler-generated `copy` for functional updates | [-> T01](../catalog/T01-algebraic-data-types.md)(../catalog/T01-algebraic-data-types.md) |
-| Sealed hierarchies | Closed set of immutable variants | [-> T01](../catalog/T01-algebraic-data-types.md)(../catalog/T01-algebraic-data-types.md) |
-| Opaque types | Immutable wrappers with zero runtime cost | [-> T03](../catalog/T03-newtypes-opaque.md)(../catalog/T03-newtypes-opaque.md) |
-| Immutable collections | Default collections in `scala.collection.immutable` | [-> T32](../catalog/T32-immutability-markers.md)(../catalog/T32-immutability-markers.md) |
+| Immutability markers (val, final) | Prevent reassignment and overriding at the binding level | [-> T32](../catalog/T32-immutability-markers.md) |
+| Case classes | Constructor fields are `val` by default. Check each field for mutable contents. | [-> T01](../catalog/T01-algebraic-data-types.md) |
+| Sealed hierarchies | Closed set of variants. Their fields determine mutability. | [-> T01](../catalog/T01-algebraic-data-types.md) |
+| Opaque types | Hide the representation. Copy mutable input to preserve validated values. | [-> T03](../catalog/T03-newtypes-opaque.md) |
+| Immutable collections | Default collections in `scala.collection.immutable` | [-> T32](../catalog/T32-immutability-markers.md) |
 
 ## Patterns
 
@@ -30,7 +30,7 @@ counter += 1         // allowed
 
 ### 2 — Case class immutability and functional updates
 
-All fields of a `case class` are `val` by default. Use `copy` for functional updates instead of mutation.
+Constructor parameters of a case class are `val` by default. A `val` can still refer to a mutable object. Use `copy` for functional updates instead of mutation.
 
 ```scala
 case class Config(host: String, port: Int, ssl: Boolean)

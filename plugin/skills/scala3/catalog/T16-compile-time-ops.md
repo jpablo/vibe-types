@@ -153,11 +153,11 @@ requirePositive(-1)  // error: Expected positive, got: -1
 - **`summonFrom` can raise ambiguity errors.** If multiple given instances match a pattern in `summonFrom`, an ambiguity error is reported.
 - **By-name vs. inline parameters.** `inline` parameters are like by-name but may be duplicated in the expansion. By-value parameters are bound to a `val`; by-name to a `def`.
 
-## Use-Case Cross-References
+## Related techniques and use cases
 
-- `[-> UC-01](../usecases/UC01-invalid-states.md)` Compile-time configuration and conditional compilation (logging, debug modes).
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Type-level arithmetic for sized vectors, matrix dimensions, or bounded naturals.
-- `[-> UC-08](../usecases/UC15-equality.md)` Compile-time specialization of type class instances with `summonFrom`.
-- `[-> UC-11](../usecases/UC18-type-arithmetic.md)` Recursive inline for unrolling loops or generating specialized code paths.
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Custom compile-time error messages for invalid type combinations.
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Entry point for macro definitions via `inline def` + `${ ... }`.
+- [UC12](../usecases/UC12-compile-time.md) Compile-time configuration and conditional compilation (logging, debug modes).
+- [UC18](../usecases/UC18-type-arithmetic.md) Type-level arithmetic for sized vectors, matrix dimensions, or bounded naturals.
+- [T05](T05-type-classes.md) Compile-time specialization of type class instances with `summonFrom`.
+- [UC12](../usecases/UC12-compile-time.md) Recursive inline for unrolling loops or generating specialized code paths.
+- [UC12](../usecases/UC12-compile-time.md) Custom compile-time error messages for invalid type combinations.
+- [T17](T17-macros-metaprogramming.md) Entry point for macro definitions via `inline def` + `${ ... }`.

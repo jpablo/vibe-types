@@ -28,6 +28,8 @@
     {"id": "sc-05", "expected": "scala3", "query": "trying to add an extension method on String but the compiler can't resolve it from another package. what import do i need"},
     {"id": "sc-06", "expected": "scala3", "query": "how do context functions with ?=> work for threading a Connection through a bunch of calls without passing it explicitly every time"},
     {"id": "sc-07", "expected": "scala3", "query": "after refactoring my ADT to the new enum syntax i'm getting 'value is not a member of' on what used to be a case class field. whats going on"},
+    {"id": "sc-09", "expected": "scala3", "query": "In Cats Effect, how do I scope parallel IO tasks so a failed sibling finishes cancellation cleanup before Resource closes its connection?"},
+    {"id": "neg-sc-sbt", "expected": "none", "note": "Scala test runner configuration", "query": "How do I configure sbt to run only the Cats Effect integration test suite and print each test name?"},
     {"id": "sc-08", "expected": "scala3", "query": "want to auto-derive a JsonCodec for my case class with `derives` instead of writing it by hand"},
 
     {"id": "ln-01", "expected": "lean", "query": "my lake build fails with `unsolved goals` in a theorem about list append associativity. how do i actually close this proof"},

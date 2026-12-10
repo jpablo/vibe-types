@@ -42,9 +42,9 @@ printIt(42)  // "int(42)"
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Type classes / givens** [-> catalog/T05](T05-type-classes.md) | Given resolution is the *engine* behind type-class dispatch. Every `[T: Ord]` context bound triggers the resolution algorithm to find an `Ord[T]` instance. |
-| **Context functions** [-> catalog/T42](T42-context-functions.md) | Context function application `T ?=> U` triggers resolution for the `T` parameter. The search follows the same scope and priority rules. |
-| **Conversions / coercions** [-> catalog/T18](T18-conversions-coercions.md) | Implicit conversions (`given Conversion[A, B]`) are found by the same resolution mechanism but are only applied when a type mismatch would otherwise occur. |
+| **Type classes / givens** [-> T05](T05-type-classes.md) | Given resolution is the *engine* behind type-class dispatch. Every `[T: Ord]` context bound triggers the resolution algorithm to find an `Ord[T]` instance. |
+| **Context functions** [-> T42](T42-context-functions.md) | Context function application `T ?=> U` triggers resolution for the `T` parameter. The search follows the same scope and priority rules. |
+| **Conversions / coercions** [-> T18](T18-conversions-coercions.md) | Implicit conversions (`given Conversion[A, B]`) are found by the same resolution mechanism but are only applied when a type mismatch would otherwise occur. |
 
 ## Where the compiler looks (search scopes)
 
@@ -129,8 +129,7 @@ object Codec:
   given Codec[String]:
     def encode(t: String) = s"\"$t\""
 
-def missing = summon[Codec[Int]]
-// error: No given instance of type Codec[Int] was found for parameter x of method summon in object Predef
+def missing = summon[Codec[Int]]  // error[E172]: No given instance of type Codec[Int] was found for parameter x of method summon in object Predef
 ```
 
 When two lexically visible candidates tie, the message names both — note that the named import does *not* outrank the wildcard given import:
@@ -150,14 +149,13 @@ object B:
 import A.given
 import B.narrow
 
-def clash = summon[Codec[String]]
-// error: Ambiguous given instances: both object narrow in object B and object given_Codec_String in object A match type Codec[String] of parameter x of method summon in object Predef
+def clash = summon[Codec[String]]  // error[E172]: Ambiguous given instances: both object narrow in object B and object given_Codec_String in object A match type Codec[String] of parameter x of method summon in object Predef
 ```
 
 ## Use-case cross-references
 
-- [-> UC-14](../usecases/UC14-extensibility.md) Given resolution determines how third-party type-class instances are discovered and prioritized.
-- [-> UC-12](../usecases/UC12-compile-time.md) Resolution happens entirely at compile time; understanding the search algorithm helps diagnose compile-time errors.
+- [-> UC14](../usecases/UC14-extensibility.md) Given resolution determines how third-party type-class instances are discovered and prioritized.
+- [-> UC12](../usecases/UC12-compile-time.md) Resolution happens entirely at compile time; understanding the search algorithm helps diagnose compile-time errors.
 
 ## Source anchors
 

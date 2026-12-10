@@ -36,11 +36,11 @@ pets.map(_.greet)
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Type classes / givens** [-> catalog/T05](T05-type-classes.md) | Type classes provide compile-time (ad-hoc) polymorphism; traits provide runtime (subtype) polymorphism. Choose type classes when you need retroactive conformance without modifying existing types; choose traits when you need a common supertype for heterogeneous collections. |
-| **ADTs / enums** [-> catalog/T01](T01-algebraic-data-types.md) | `sealed trait` + `case class` is the standard ADT encoding. Sealing restricts subclasses to the defining file, enabling exhaustive matches. |
-| **Type narrowing / Matchable** [-> catalog/T14](T14-type-narrowing.md) | Pattern matching on a trait reference narrows the type, and is always permitted: a trait extends `AnyRef`, and `AnyRef <: Matchable`. `Matchable` only bites on `Any`-typed values, `Any`-bounded abstract types, and opaque types -- and then only as an `[E165]` warning under `-source:future`. It protects opaque-type abstractions, not trait references. |
-| **Encapsulation** [-> catalog/T21](T21-encapsulation.md) | `sealed` (subtypes confined to the same file) vs `open` vs plain gives library authors control over who may extend a trait. `final` is not a point on that scale for traits -- `final trait T` is `[E065] Syntax Error: trait T may not be final`; `final` applies to classes. And "plain" is silent by default: extending a non-`open` class from another file only produces the adhoc-extension feature warning under `-source:future`, and even there it is silenced by `import scala.language.adhocExtensions`. |
-| **Intersection types** [-> catalog/T02](T02-union-intersection.md) | A value can be typed as `Printable & Serializable`, requiring it to implement both traits. This is Scala's answer to multi-trait bounds. |
+| **Type classes / givens** [-> T05](T05-type-classes.md) | Type classes provide compile-time (ad-hoc) polymorphism; traits provide runtime (subtype) polymorphism. Choose type classes when you need retroactive conformance without modifying existing types; choose traits when you need a common supertype for heterogeneous collections. |
+| **ADTs / enums** [-> T01](T01-algebraic-data-types.md) | `sealed trait` + `case class` is the standard ADT encoding. Sealing restricts subclasses to the defining file, enabling exhaustive matches. |
+| **Type narrowing / Matchable** [-> T14](T14-type-narrowing.md) | Pattern matching on a trait reference narrows the type, and is always permitted: a trait extends `AnyRef`, and `AnyRef <: Matchable`. `Matchable` only bites on `Any`-typed values, `Any`-bounded abstract types, and opaque types -- and then only as an `[E165]` warning under `-source:future`. It protects opaque-type abstractions, not trait references. |
+| **Encapsulation** [-> T21](T21-encapsulation.md) | `sealed` (subtypes confined to the same file) vs `open` vs plain gives library authors control over who may extend a trait. `final` is not a point on that scale for traits -- `final trait T` is `[E065] Syntax Error: trait T may not be final`; `final` applies to classes. And "plain" is silent by default: extending a non-`open` class from another file only produces the adhoc-extension feature warning under `-source:future`, and even there it is silenced by `import scala.language.adhocExtensions`. |
+| **Intersection types** [-> T02](T02-union-intersection.md) | A value can be typed as `Printable & Serializable`, requiring it to implement both traits. This is Scala's answer to multi-trait bounds. |
 
 ## Gotchas and limitations
 
@@ -109,8 +109,8 @@ class LoggingHandler extends HttpHandler:
 
 ## Use-case cross-references
 
-- [-> UC-14](../usecases/UC14-extensibility.md) Traits define extension points; `open` / `sealed` control the extensibility boundary.
-- [-> UC-01](../usecases/UC01-invalid-states.md) Sealed traits restrict inhabitants to known subtypes, making invalid states unrepresentable.
+- [-> UC14](../usecases/UC14-extensibility.md) Traits define extension points; `open` / `sealed` control the extensibility boundary.
+- [-> UC01](../usecases/UC01-invalid-states.md) Sealed traits restrict inhabitants to known subtypes, making invalid states unrepresentable.
 
 ## Source anchors
 

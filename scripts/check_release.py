@@ -80,7 +80,7 @@ def check_install(project: Path, env: dict[str, str]) -> Path:
             raise ValueError(f"{name}: the portable entry depends on a Claude plugin path")
         if name in LANGUAGES:
             check_guide_resources(folder, source, body)
-        if name in {"rust", "python", "typescript"}:
+        if name in {"rust", "python", "typescript", "scala3"}:
             check_navigation(folder, source)
         print(f"  ok    {name}")
     return installed
@@ -100,20 +100,29 @@ def check_navigation(folder: Path, source: Path) -> None:
         contents = installed.decode("utf-8")
         for match in re.finditer(r"(`?)\[([^\]\n]+)\]\(([^)\s]+)\)(`?)", contents):
             quoted, label, target, end_quote = match.groups()
-            path = target.partition("#")[0]
-            if "://" in path or not path.endswith(".md"):
+            path, _, anchor = target.partition("#")
+            if "://" in path or (path and not path.endswith(".md")):
                 continue
-            dest = (folder / page.parent / path).resolve()
+            dest = (folder / page.parent / path if path else folder / page).resolve()
             if not dest.is_relative_to(folder) or not dest.is_file():
                 raise ValueError(f"{page}: missing local resource {target}")
+            if folder.name == "scala3" and anchor:
+                headings = re.findall(r"^#{1,6} (.+)$", dest.read_text(), re.M)
+                ids = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+                if anchor not in ids:
+                    raise ValueError(f"{page}: missing heading in {target}")
+            if not path:
+                continue
             links[page].add(dest.relative_to(folder))
-            if page.name.startswith("UC") and quoted and end_quote:
+            if folder.name == "scala3" and contents.startswith(f"({target})", match.end()):
+                raise ValueError(f"{page}: repeated link destination: {target}")
+            if (folder.name == "scala3" or page.name.startswith("UC")) and quoted and end_quote:
                 raise ValueError(f"{page}: link inside a code span: {target}")
             if folder.name == "python" and re.search(r"(catalog|usecases)/\d+", label):
                 raise ValueError(f"{page}: obsolete page number in {label!r}")
             label_id = re.search(r"\b(UC|T)-?(\d+)\b", label)
             file_id = re.match(r"(UC|T)(\d+)-", dest.name)
-            if folder.name in {"python", "typescript"} and page == Path("README.md") and file_id:
+            if folder.name in {"python", "typescript", "scala3"} and page == Path("README.md") and file_id:
                 start = contents.rfind("\n", 0, match.start()) + 1
                 row_id = re.match(r"\| (UC|T)(\d+) \| ", contents[start:match.start()])
                 if row_id is None or row_id.groups() != file_id.groups():
@@ -123,11 +132,11 @@ def check_navigation(folder: Path, source: Path) -> None:
 
     techniques = {p for p in pages if re.match(r"T\d+-", p.name)}
     cases = {p for p in pages if re.match(r"UC\d+-", p.name)}
-    if folder.name in {"python", "typescript"}:
+    if folder.name in {"python", "typescript", "scala3"}:
         if missing := (techniques | cases) - links[Path("README.md")]:
             raise ValueError(f"{folder.name} index omits {sorted(missing)}")
     roots = {Path("SKILL.md"): cases, Path("usecases/00-overview.md"): cases}
-    if folder.name in {"python", "typescript"}:
+    if folder.name in {"python", "typescript", "scala3"}:
         roots[Path("SKILL.md")] = cases | techniques
         roots[Path("catalog/00-overview.md")] = techniques
     for start, required in roots.items():

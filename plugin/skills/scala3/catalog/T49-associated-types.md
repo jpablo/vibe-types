@@ -51,11 +51,11 @@ def intContainer(c: Container { type Elem = Int }): Int = c.head + 1
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Path-dependent types** [-> catalog/T53](T53-path-dependent-types.md) | Abstract type members are accessed through paths (`x.Elem`), making them path-dependent. Two instances whose static type leaves the member abstract have distinct member types (`val x: Container`, `val y: Container` ⇒ `x.Elem` and `y.Elem` are unrelated). Once the static type fixes the member — two values of a class declaring `type Elem = Int` — both paths denote `Int` and are interchangeable. |
-| **Type classes / givens** [-> catalog/T05](T05-type-classes.md) | Type classes can use type members as associated types: `trait Functor { type F[_]; extension [A](fa: F[A]) def map[B](f: A => B): F[B] }`. More commonly, type parameters and type members are mixed. |
-| **Type aliases** [-> catalog/T23](T23-type-aliases.md) | Concrete type members (`type Elem = Int`) are type aliases scoped to the instance. Abstract type members are aliases waiting to be defined. |
-| **Match types** [-> catalog/T41](T41-match-types.md) | A type member can be defined as a match type: `type Elem = this.type match { case IntCol => Int; case StrCol => String }`. |
-| **Refinement types** [-> catalog/T26](T26-refinement-types.md) | Refinement types (`Container { type Elem = Int }`) let you constrain a type member without committing to a specific implementing class. |
+| **Path-dependent types** [-> T53](T53-path-dependent-types.md) | Abstract type members are accessed through paths (`x.Elem`), making them path-dependent. Two instances whose static type leaves the member abstract have distinct member types (`val x: Container`, `val y: Container` ⇒ `x.Elem` and `y.Elem` are unrelated). Once the static type fixes the member — two values of a class declaring `type Elem = Int` — both paths denote `Int` and are interchangeable. |
+| **Type classes / givens** [-> T05](T05-type-classes.md) | Type classes can use type members as associated types: `trait Functor { type F[_]; extension [A](fa: F[A]) def map[B](f: A => B): F[B] }`. More commonly, type parameters and type members are mixed. |
+| **Type aliases** [-> T23](T23-type-aliases.md) | Concrete type members (`type Elem = Int`) are type aliases scoped to the instance. Abstract type members are aliases waiting to be defined. |
+| **Match types** [-> T41](T41-match-types.md) | A type member can be defined as a match type: `type Elem = this.type match { case IntCol => Int; case StrCol => String }`. |
+| **Refinement types** [-> T26](T26-refinement-types.md) | Refinement types (`Container { type Elem = Int }`) let you constrain a type member without committing to a specific implementing class. |
 
 ## Gotchas and limitations
 
@@ -132,8 +132,8 @@ logEncoded(IntToString)(42)  // "42"
 
 ## Use-case cross-references
 
-- [-> UC-14](../usecases/UC14-extensibility.md) Abstract type members serve as extension points: plugins define their own types without polluting the caller's generic signatures.
-- [-> UC-10](../usecases/UC10-encapsulation.md) Abstract type members hide concrete representations, stronger than private constructors.
+- [-> UC14](../usecases/UC14-extensibility.md) Abstract type members serve as extension points: plugins define their own types without polluting the caller's generic signatures.
+- [-> UC10](../usecases/UC10-encapsulation.md) Abstract type members hide concrete representations, stronger than private constructors.
 
 ## Source anchors
 

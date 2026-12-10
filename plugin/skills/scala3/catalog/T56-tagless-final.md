@@ -126,10 +126,10 @@ def notifyUser[F[_]: [G[_]] =>> MonadError[G, AppError]](
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) -- Algebras can enforce that operations are only available in valid states by parameterizing the algebra accordingly.
-- [-> UC-09](../usecases/UC09-builder-config.md) -- ReaderT-based interpreters inject configuration into tagless final programs.
-- [-> UC-11](../usecases/UC11-effect-tracking.md) -- The `F[_]` constraint in the type signature tracks exactly which effects a computation requires.
-- [-> UC-13](../usecases/UC13-state-machines.md) -- Algebras can model state machines where operations are only available in certain states.
+- [-> UC01](../usecases/UC01-invalid-states.md) -- Algebras can enforce that operations are only available in valid states by parameterizing the algebra accordingly.
+- [-> UC09](../usecases/UC09-builder-config.md) -- ReaderT-based interpreters inject configuration into tagless final programs.
+- [-> UC11](../usecases/UC11-effect-tracking.md) -- The `F[_]` constraint in the type signature tracks exactly which effects a computation requires.
+- [-> UC13](../usecases/UC13-state-machines.md) -- Algebras can model state machines where operations are only available in certain states.
 
 ## Source anchors
 

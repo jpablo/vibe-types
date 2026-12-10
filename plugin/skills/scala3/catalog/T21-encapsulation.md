@@ -92,7 +92,7 @@ Without `transparent`, the inferred type would be `Set[Kind & Impl]`.
 
 ## Use-Case Cross-References
 
-- `[-> UC-01](../usecases/UC01-invalid-states.md)` Defining an extensible plugin API with `open` classes and documented extension contracts.
-- `[-> UC-04](../usecases/UC11-effect-tracking.md)` Using export clauses for composition-over-inheritance in aggregate services.
-- `[-> UC-09](../usecases/UC16-nullability.md)` Keeping `Product` / `Serializable` out of public ADT types with transparent traits.
-- `[-> UC-12](../usecases/UC19-serialization.md)` Facade modules that re-export selected definitions at the package top level.
+- [UC14](../usecases/UC14-extensibility.md) Defining an extensible plugin API with `open` classes and documented extension contracts.
+- [UC10](../usecases/UC10-encapsulation.md) Using export clauses for composition-over-inheritance in aggregate services.
+- [UC10](../usecases/UC10-encapsulation.md) Keeping `Product` / `Serializable` out of public ADT types with transparent traits.
+- [UC10](../usecases/UC10-encapsulation.md) Facade modules that re-export selected definitions at the package top level.

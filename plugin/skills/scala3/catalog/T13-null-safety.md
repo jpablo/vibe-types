@@ -18,7 +18,7 @@ Explicit nulls is an opt-in feature (enabled with `-Yexplicit-nulls`) that modif
 // With explicit nulls, `Null` is no longer a subtype of `String`: a bare
 // `null` is rejected and a nullable reference must be written `String | Null`.
 @main def explicitNullsDemo(): Unit =
-  val x: String = null          // error: found Null, required String
+  val x: String = null          // error[E007]: found Null, required String
   val y: String | Null = null   // ok
 
   // Cannot call methods on a nullable type directly:
@@ -34,11 +34,11 @@ Explicit nulls is an opt-in feature (enabled with `-Yexplicit-nulls`) that modif
 
 ## Interaction with other features
 
-- **Union types.** Nullability is encoded as `T | Null`, reusing Scala 3's first-class union type mechanism. All union-type rules (pattern matching, subtyping) apply directly. [-> UC-01](../usecases/UC01-invalid-states.md)
+- **Union types.** Nullability is encoded as `T | Null`, reusing Scala 3's first-class union type mechanism. All union-type rules (pattern matching, subtyping) apply directly. [T02](T02-union-intersection.md)
 - **Flow typing.** The compiler performs flow-sensitive narrowing: after `if x != null`, `x` is refined to non-nullable within the `then` branch. This extends to `&&`, `||`, `!`, `match` case guards, and `assert`.
 - **Java interop / flexible types.** Java-originated reference types are loaded as _flexible types_ (`T?`) with bounds `T | Null <: T? <: T`. This lets them be used as either nullable or non-nullable depending on context, aligning Scala's safety guarantees with Java's. Flexible types are non-denotable (compiler-only). Recognized `@NotNull` annotations (e.g., `@org.jetbrains.annotations.NotNull`) suppress nullification.
 - **`unsafeNulls` escape hatch.** Importing `scala.language.unsafeNulls` (or setting `-language:unsafeNulls`) allows `T | Null` to be used as `T` without null checks, enabling gradual migration from Scala 2 or unchecked Scala 3 code.
-- **Pattern matching.** Match cases like `case _: String =>` narrow a `String | Null` scrutinee to `String` in the body. [-> UC-03](../usecases/UC10-encapsulation.md)
+- **Pattern matching.** Match cases like `case _: String =>` narrow a `String | Null` scrutinee to `String` in the body. [T14](T14-type-narrowing.md)
 - **Mutable variables.** Local mutable variables can be tracked for nullability as long as they are not captured or mutated by closures.
 
 ## Gotchas and limitations
@@ -50,9 +50,9 @@ Explicit nulls is an opt-in feature (enabled with `-Yexplicit-nulls`) that modif
 5. **Flexible types are non-denotable.** You cannot write `T?` in source code; only the compiler constructs flexible types when loading Java definitions. Use `-Yno-flexible-types` to get `T | Null` union types instead.
 6. **`unsafeNulls` is not equivalent to regular Scala.** Generic Java methods returning `T | Null` where `T` is a type parameter still require `.nn` even under `unsafeNulls`, because the compiler cannot confirm `T` is a reference type.
 
-## Use-case cross-references
+## Related techniques and use cases
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) Union types are the foundation: `T | Null` is just `Union[T, Null]`.
-- [-> UC-03](../usecases/UC10-encapsulation.md) Match types and pattern matching integrate with null narrowing.
-- [-> UC-09](../usecases/UC16-nullability.md) Java interop patterns: wrapping legacy APIs that return nullable values with safe Scala facades.
-- [-> UC-09](../usecases/UC16-nullability.md) Erased definitions combine with explicit nulls for fully safe null checking.
+- [T02](T02-union-intersection.md) Nullable Scala references use the union type `T | Null`.
+- [T14](T14-type-narrowing.md) Match types and pattern matching integrate with null narrowing.
+- [UC16](../usecases/UC16-nullability.md) Java interop patterns: wrapping legacy APIs that return nullable values with safe Scala facades.
+- [T27](T27-erased-phantom.md) Erased evidence can carry compile-time constraints. Validate nullable Java values at the boundary.

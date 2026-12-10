@@ -64,10 +64,10 @@ val seven: Seven = 7  // only 7 is accepted
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Path-dependent types** [-> catalog/T53](T53-path-dependent-types.md) | The primary mechanism for value-dependent typing. A method `def f(k: Key): k.Value` is a dependent method — its return type depends on the argument. |
-| **Match types** [-> catalog/T41](T41-match-types.md) | Provide type-level computation: given a type, compute another type. This is the closest Scala gets to type families or type-level functions. |
-| **Literal / singleton types** [-> catalog/T52](T52-literal-types.md) | Promote values to types (`42` becomes type `42`). Essential for type-level arithmetic and const-generic-style patterns. |
-| **Compile-time operations** [-> catalog/T15](T15-const-generics.md) | `scala.compiletime.ops` provides type-level arithmetic on singletons: `+`, `*`, `<`, etc. This is Scala's analogue to const generics with arithmetic. |
+| **Path-dependent types** [-> T53](T53-path-dependent-types.md) | The primary mechanism for value-dependent typing. A method `def f(k: Key): k.Value` is a dependent method — its return type depends on the argument. |
+| **Match types** [-> T41](T41-match-types.md) | Provide type-level computation: given a type, compute another type. This is the closest Scala gets to type families or type-level functions. |
+| **Literal / singleton types** [-> T52](T52-literal-types.md) | Promote values to types (`42` becomes type `42`). Essential for type-level arithmetic and const-generic-style patterns. |
+| **Compile-time operations** [-> T15](T15-const-generics.md) | `scala.compiletime.ops` provides type-level arithmetic on singletons: `+`, `*`, `<`, etc. This is Scala's analogue to const generics with arithmetic. |
 
 ## Gotchas and limitations
 
@@ -142,8 +142,8 @@ In Lean, a Sigma type `(a : α) × β a` packages a value with a type that depen
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) Path-dependent types and singleton types prevent invalid key-value combinations at compile time.
-- [-> UC-12](../usecases/UC12-compile-time.md) Match types and compiletime ops move computation to compile time, catching errors before runtime.
+- [-> UC01](../usecases/UC01-invalid-states.md) Path-dependent types and singleton types prevent invalid key-value combinations at compile time.
+- [-> UC12](../usecases/UC12-compile-time.md) Match types and compiletime ops move computation to compile time, catching errors before runtime.
 
 ## Source anchors
 

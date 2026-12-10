@@ -1,4 +1,4 @@
-# UC-06 -- Protocol State Machines
+# Protocol State Machines
 
 ## 1. The Constraint
 
@@ -10,75 +10,75 @@ Violations should be type errors, not runtime exceptions.
 
 | Feature | Role | Link |
 |---|---|---|
-| GADTs | Encode protocol steps as type-indexed constructors; the compiler tracks which step you are in. | [-> T01](../catalog/T01-algebraic-data-types.md)(../catalog/T01-algebraic-data-types.md) |
-| Phantom types via Opaque | Lightweight state tags with zero runtime cost; states exist only in the type system. | [-> T03](../catalog/T03-newtypes-opaque.md)(../catalog/T03-newtypes-opaque.md) |
-| Dependent function types | Return types that depend on the current protocol state, threading state through operations. | [-> T53](../catalog/T53-path-dependent-types.md)(../catalog/T53-path-dependent-types.md) |
-| Context functions | Scope a capability (e.g., an open connection) to a block, preventing escape. | [-> T42](../catalog/T42-context-functions.md)(../catalog/T42-context-functions.md) |
-| Erased definitions | Remove state-tag evidence at runtime so protocol enforcement is truly zero-overhead. | [-> T27](../catalog/T27-erased-phantom.md)(../catalog/T27-erased-phantom.md) |
+| GADTs | Encode protocol steps as type-indexed constructors; the compiler tracks which step you are in. | [-> T01](../catalog/T01-algebraic-data-types.md) |
+| Phantom types via Opaque | Lightweight state tags with zero runtime cost; states exist only in the type system. | [-> T03](../catalog/T03-newtypes-opaque.md) |
+| Dependent function types | Return types that depend on the current protocol state, threading state through operations. | [-> T53](../catalog/T53-path-dependent-types.md) |
+| Context functions | Supply a capability as an implicit argument to a block. | [-> T42](../catalog/T42-context-functions.md) |
+| Erased definitions | Remove state-tag evidence at runtime so protocol enforcement is truly zero-overhead. | [-> T27](../catalog/T27-erased-phantom.md) |
 
 ## 3. Patterns
 
-### Pattern A: Phantom Type State Machine (Builder)
+### Pattern A: Store the current builder state
 
-Use opaque types as state tags. The builder type carries its state, and each step returns a builder in the next state. Only a `Complete` builder can call `build`.
+Keep the constructor private. Each stage stores the values it needs. Reusing an earlier builder starts an independent branch.
 
-```scala
-object BuilderState:
-  opaque type Empty    = Unit
-  opaque type HasName  = Unit
-  opaque type HasAge   = Unit
-  opaque type Complete = Unit
+```scala,run
+final case class Person(name: String, age: Int)
+final class PersonBuilder[S] private (private val state: S)
 
-import BuilderState.*
+object PersonBuilder:
+  case object Empty
+  final case class Named(name: String)
+  def apply(): PersonBuilder[Empty.type] = new PersonBuilder(Empty)
+  extension (b: PersonBuilder[Empty.type])
+    def setName(name: String): PersonBuilder[Named] = new PersonBuilder(Named(name))
+  extension (b: PersonBuilder[Named])
+    def setAge(age: Int): PersonBuilder[Person] = new PersonBuilder(Person(b.state.name, age))
+  extension (b: PersonBuilder[Person])
+    def build: Person = b.state
 
-class PersonBuilder[S]:
-  private var name: String = ""
-  private var age: Int = 0
-
-  def setName(n: String): PersonBuilder[HasName] =
-    name = n
-    this.asInstanceOf[PersonBuilder[HasName]]
-
-  def setAge(a: Int)(using S =:= HasName): PersonBuilder[Complete] =
-    age = a
-    this.asInstanceOf[PersonBuilder[Complete]]
-
-  def build(using S =:= Complete): Person = Person(name, age)
-
-case class Person(name: String, age: Int)
-
-// Usage:
-// PersonBuilder[Empty]().setName("Ada").setAge(36).build   // compiles
-// PersonBuilder[Empty]().setAge(36)                         // error: Cannot prove S =:= HasName
-// PersonBuilder[Empty]().setName("Ada").build                // error: Cannot prove S =:= Complete
+@main def personExample(): Unit =
+  val base = PersonBuilder()
+  val ada = base.setName("Ada")
+  val grace = base.setName("Grace").setAge(42)
+  assert(ada.setAge(36).build == Person("Ada", 36))
+  assert(grace.build == Person("Grace", 42))
 ```
 
-### Pattern B: GADT Encoding of Protocol Steps
+### Pattern B: Require the current state for each transition
 
-Encode the protocol as a GADT where each constructor represents a step. The type parameter tracks the current state, and sequencing is enforced by matching on the GADT.
+Each operation specifies its input and output state. The session accepts only an operation whose input matches its current state.
 
-```scala
+```scala,run
 enum State:
   case Disconnected, Connected, Authenticated
 
 enum Protocol[S <: State, Next <: State]:
-  case Connect(host: String)
-    extends Protocol[State.Disconnected.type, State.Connected.type]
-  case Auth(token: String)
-    extends Protocol[State.Connected.type, State.Authenticated.type]
-  case Query(sql: String)
-    extends Protocol[State.Authenticated.type, State.Authenticated.type]
-  case Disconnect()
-    extends Protocol[State.Authenticated.type, State.Disconnected.type]
+  case Connect(host: String) extends Protocol[State.Disconnected.type, State.Connected.type]
+  case Auth(token: String) extends Protocol[State.Connected.type, State.Authenticated.type]
+  case Query(sql: String) extends Protocol[State.Authenticated.type, State.Authenticated.type]
+  case Disconnect() extends Protocol[State.Authenticated.type, State.Disconnected.type]
 
-def run[S <: State, N <: State](step: Protocol[S, N]): Unit = step match
-  case Protocol.Connect(h)    => println(s"connecting to $h")
-  case Protocol.Auth(t)       => println("authenticating")
-  case Protocol.Query(sql)    => println(s"running: $sql")
-  case Protocol.Disconnect()  => println("disconnecting")
+final class Session[S <: State] private (val history: Vector[String]):
+  def step[N <: State](op: Protocol[S, N]): Session[N] =
+    val event = op match
+      case Protocol.Connect(host) => "connect " + host
+      case Protocol.Auth(_) => "authenticate"
+      case Protocol.Query(sql) => "query " + sql
+      case Protocol.Disconnect() => "disconnect"
+    new Session(history :+ event)
 
-// The type parameters prevent: Auth before Connect, Query before Auth, etc.
+object Session:
+  def disconnected: Session[State.Disconnected.type] = new Session(Vector.empty)
+
+@main def sessionExample(): Unit =
+  val start = Session.disconnected
+  val ready = start.step(Protocol.Connect("db")).step(Protocol.Auth("token"))
+  val end = ready.step(Protocol.Query("select 1")).step(Protocol.Disconnect())
+  assert(end.history == Vector("connect db", "authenticate", "query select 1", "disconnect"))
 ```
+
+This immutable model permits reuse of an old session value. A live socket also needs an owner that controls aliases and closes it.
 
 ### Pattern C: Dependent Types for Session-Typed Channels
 
@@ -110,39 +110,27 @@ object Session:
 // preventing out-of-order send/recv at compile time.
 ```
 
-### Pattern D: Context Functions for Scoped Resource Protocols
+### Pattern D: Own and close the connection used by the callback
 
-A context function confines a capability to a block. The resource is opened before the block and closed after, and the capability token cannot escape.
+A context function supplies a connection inside a callback. An ordinary closure can retain it. `Using.resource` closes the same reader on return or exception. A delayed read then fails with `IOException`.
 
-```scala
-import scala.language.experimental.erasedDefinitions
+```scala,run
+import java.io.{BufferedReader, IOException, StringReader}
+import scala.util.{Try, Using}
 
-// Capability marker. As an `erased using` parameter below it has zero
-// runtime cost — the token exists only during type checking.
-final class CanUseDb
+final class DbConnection private (reader: BufferedReader):
+  def read(): Option[String] = Option(reader.readLine())
 
-class DbConnection:
-  def query(sql: String)(using erased CanUseDb): List[String] = List(s"result of $sql")
-  def execute(sql: String)(using erased CanUseDb): Int = 1
+object DbConnection:
+  def withDb[A](data: String)(body: DbConnection ?=> A): A =
+    Using.resource(new BufferedReader(new StringReader(data))) { reader =>
+      body(using new DbConnection(reader))
+    }
 
-def withDb[A](connStr: String)(block: CanUseDb ?=> A): A =
-  val conn = openConnection(connStr)
-  try
-    given CanUseDb = CanUseDb()
-    block
-  finally
-    conn.close()
-
-def openConnection(s: String): java.io.Closeable = () => ()
-
-// Usage:
-@main def demo(): Unit =
-  withDb("jdbc:...") {
-    val rows = DbConnection().query("SELECT 1")
-    val n    = DbConnection().execute("INSERT ...")
-  }
-
-// Outside withDb, no CanUseDb is in scope -- query/execute do not compile.
+@main def connectionExample(): Unit =
+  assert(DbConnection.withDb("row")(summon[DbConnection].read()).contains("row"))
+  val later = DbConnection.withDb("row") { () => summon[DbConnection].read() }
+  assert(Try(later()).failed.toOption.exists(_.isInstanceOf[IOException]))
 ```
 
 ## 4. Scala 2 Comparison
@@ -152,14 +140,14 @@ def openConnection(s: String): java.io.Closeable = () => ()
 | Phantom state tags | Sealed trait hierarchy with `Nothing`-inhabited types; needed a class per state, no guarantee of erasure. | Opaque types: zero-cost, no classes generated. Erased definitions also available. |
 | GADT protocols | GADTs worked in Scala 2 `match`, but exhaustiveness checking was weaker and type inference inside GADT branches was fragile. | Full GADT support with sound exhaustiveness. Enum syntax makes protocol ADTs concise. |
 | Dependent types | Path-dependent types via `val`/`type` members, requiring object-style encodings. No dependent *function* types. | Dependent function types (`(x: X) => x.T`) are first-class, simplifying session-type encodings. |
-| Scoped capabilities | Implicit parameters for capability tokens, but no context-function syntax and no erasure. | Context functions (`T ?=> U`) scope the capability to a block. `erased` removes runtime overhead. |
+| Scoped capabilities | Implicit parameters for capability tokens, but no context-function syntax and no erasure. | Context functions (`T ?=> U`) supply a capability implicitly. A resource manager controls its lifetime. |
 
 ## 5. When to Use Which Feature
 
 | If you need... | Prefer |
 |---|---|
-| A linear builder with 3-6 states | **Phantom types via opaque** (Pattern A). Lightest encoding, zero runtime cost. |
+| A builder with ordered fields | **Immutable typed stages** (Pattern A). Each stage stores its fields. |
 | A complex protocol with branching or loops | **GADT** (Pattern B). Each constructor is a step; the compiler checks exhaustiveness. |
 | Return types that depend on the current state | **Dependent function types** (Pattern C). Let the protocol compute the next channel type. |
-| Ensuring a resource is used only within a scope | **Context functions + erased** (Pattern D). The capability cannot escape the block. |
+| Closing a resource after a callback | **Using.resource** (Pattern D). Use capture checking if callers must also be unable to retain a reference. |
 | Absolute zero-overhead state tracking | Combine **opaque types** with **erased definitions** so tags and evidence exist only at compile time. |

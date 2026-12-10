@@ -46,8 +46,8 @@ At runtime, `turnOn` and `turnOff` take zero arguments -- the `IsOff` / `IsOn` e
 
 - **Given instances and context bounds.** Erased parameters work naturally with `using` clauses. When a type class extends `compiletime.Erased`, its instances are implicitly erased, so context bounds like `[T: CanSerialize]` expand to `(using erased CanSerialize[T])` automatically.
 - **Inline and pure expressions.** Arguments to erased parameters must be _pure expressions_ (constants, non-lazy immutable vals, or constructor applications with no initializer). Inline given definitions satisfy this after inlining, which is why erased evidence typically uses `inline given`.
-- **`CanThrow` capabilities.** The `CanThrow[E]` class used for safer exceptions extends `Erased`, making exception capabilities zero-cost at runtime. [-> UC-04](../usecases/UC11-effect-tracking.md)
-- **`CanEqual` (multiversal equality).** The `CanEqual` evidence for equality checking is a candidate for becoming `Erased`, removing its runtime footprint. [-> UC-05](../usecases/UC12-compile-time.md)
+- **`CanThrow` capabilities.** The `CanThrow[E]` class used for safer exceptions extends `Erased`, making exception capabilities zero-cost at runtime. [UC08](../usecases/UC08-error-handling.md)
+- **`CanEqual` (multiversal equality).** The `CanEqual` evidence for equality checking is a candidate for becoming `Erased`, removing its runtime footprint. [T20](T20-equality-safety.md)
 - **Function types.** Erased parameters are reflected in function types: `(erased T, U) => R` is a distinct type from `(T, U) => R`, with no subtype relation between them. Polymorphic function literals may carry erased parameters too — both `[T] => (erased e: Ev, t: T) => t` and the context-function form `[T] => (t: T) => (erased e: Ev) ?=> t` type-check and run.
 - **Overriding.** Erased and non-erased parameters must match exactly in overrides; you cannot change a parameter from erased to non-erased or vice versa.
 
@@ -60,9 +60,9 @@ At runtime, `turnOn` and `turnOff` take zero arguments -- the `IsOff` / `IsOn` e
 5. **`erasedValue` vs `unsafeErasedValue`.** `compiletime.erasedValue[T]` is an erased reference that must be eliminated by inlining; it is not a pure expression and cannot persist as erased evidence. The escape hatch `scala.caps.unsafe.unsafeErasedValue[T]` counts as pure but should only be used when safety can be proven by other means.
 6. **Overloading after erasure.** Methods whose signatures differ only in erased parameters may collide after erasure, since erased parameters are removed.
 
-## Use-case cross-references
+## Related techniques and use cases
 
-- [-> UC-05](../usecases/UC12-compile-time.md) Type class evidence (e.g., `CanEqual`, `Ordering`) can be erased for zero-overhead constraints.
-- [-> UC-09](../usecases/UC16-nullability.md) Explicit nulls: erased capabilities compose with null-safe types for comprehensive static checking.
-- [-> UC-14](../usecases/UC08-error-handling.md) `CanThrow` capabilities for safer exceptions are the flagship use of erased definitions.
-- [-> UC-06](../usecases/UC13-state-machines.md) Phantom types / state machines use erased evidence to enforce valid state transitions at zero runtime cost.
+- [T58](T58-witness-evidence.md) Type class evidence (e.g., `CanEqual`, `Ordering`) can be erased for zero-overhead constraints.
+- [UC16](../usecases/UC16-nullability.md) Explicit nulls: erased capabilities compose with null-safe types for comprehensive static checking.
+- [UC08](../usecases/UC08-error-handling.md) `CanThrow` capabilities for safer exceptions are the flagship use of erased definitions.
+- [UC13](../usecases/UC13-state-machines.md) Phantom types / state machines use erased evidence to enforce valid state transitions at zero runtime cost.

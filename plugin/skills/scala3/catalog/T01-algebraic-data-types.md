@@ -94,7 +94,7 @@ Scala 3's `enum` with GADTs corresponds to Lean's *indexed inductive families*. 
 
 ## 6. Use-Case Cross-References
 
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Domain modeling with closed type hierarchies
-- [-> UC-05](../usecases/UC12-compile-time.md) Type-safe expression trees (GADT interpreters)
-- [-> UC-06](../usecases/UC13-state-machines.md) Exhaustive command/event handling
-- [-> UC-09](../usecases/UC16-nullability.md) Deriving serialization for sum types
+- [UC02](../usecases/UC02-domain-modeling.md) Domain modeling with closed type hierarchies
+- [UC09](../usecases/UC09-builder-config.md) Type-safe expression trees (GADT interpreters)
+- [UC03](../usecases/UC03-exhaustiveness.md) Exhaustive command/event handling
+- [UC19](../usecases/UC19-serialization.md) Deriving serialization for sum types

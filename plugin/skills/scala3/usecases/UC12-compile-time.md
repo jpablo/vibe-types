@@ -8,11 +8,11 @@ Move computation and validation from runtime to compile time. Errors surface dur
 
 | Feature | Role | Link |
 |---|---|---|
-| Inline | Compile-time evaluation, branching, and inlining | [-> T16](../catalog/T16-compile-time-ops.md)(../catalog/T16-compile-time-ops.md) |
-| Match types | Type-level pattern matching; compute types from types | [-> T41](../catalog/T41-match-types.md)(../catalog/T41-match-types.md) |
-| Compiletime ops | Type-level arithmetic and string operations | [-> T16](../catalog/T16-compile-time-ops.md)(../catalog/T16-compile-time-ops.md) |
-| Macros | Full compile-time metaprogramming via quotes and splices | [-> T17](../catalog/T17-macros-metaprogramming.md)(../catalog/T17-macros-metaprogramming.md) |
-| Type lambdas | Higher-kinded type-level functions | [-> T40](../catalog/T40-type-lambdas.md)(../catalog/T40-type-lambdas.md) |
+| Inline | Compile-time evaluation, branching, and inlining | [-> T16](../catalog/T16-compile-time-ops.md) |
+| Match types | Type-level pattern matching; compute types from types | [-> T41](../catalog/T41-match-types.md) |
+| Compiletime ops | Type-level arithmetic and string operations | [-> T16](../catalog/T16-compile-time-ops.md) |
+| Macros | Full compile-time metaprogramming via quotes and splices | [-> T17](../catalog/T17-macros-metaprogramming.md) |
+| Type lambdas | Higher-kinded type-level functions | [-> T40](../catalog/T40-type-lambdas.md) |
 
 ## Patterns
 
@@ -40,7 +40,13 @@ val b: "string"  = describe("hello")
 // describe(List(1))  // compile error — no matching branch
 ```
 
-Code in eliminated branches is not type-checked, enabling conditional compilation:
+Scala type-checks the inline definition, including both branches. At expansion, a constant condition selects the branch that remains.
+
+```scala,compile_fail
+inline def wrong: Int =
+  inline if false then "wrong"  // error[E007]: String where Int is required
+  else 1
+```
 
 ```scala
 inline val debug = false

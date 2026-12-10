@@ -41,11 +41,11 @@ def leafElem[X](x: X): LeafElem[X] = x match
 
 ## Interaction with other features
 
-- **Dependent methods.** Match types are the primary mechanism for writing methods whose return type depends on the argument type. The compiler verifies that the value-level match mirrors the type-level match under specific conditions (no guards, typed patterns, same number of cases). [-> UC-04](../usecases/UC11-effect-tracking.md)
+- **Dependent methods.** Match types are the primary mechanism for writing methods whose return type depends on the argument type. The compiler verifies that the value-level match mirrors the type-level match under specific conditions (no guards, typed patterns, same number of cases). [T53](T53-path-dependent-types.md)
 - **Recursive types.** Match types can reference themselves recursively. An upper bound can be declared (`type Concat[Xs <: Tuple, Ys <: Tuple] <: Tuple = ...`) to help the compiler verify that recursive invocations are well-typed.
 - **Tuple operations.** The standard library uses match types extensively for tuple operations (`Concat`, `Zip`, `Map`, `Head`, `Tail`, etc.).
-- **Union/intersection types.** Match types can dispatch on union or intersection types, though reduction requires that the scrutinee can be proven disjoint from rejected patterns. [-> UC-01](../usecases/UC01-invalid-states.md)
-- **Given instances.** Match types can be used in the result type of given definitions, enabling type-class instances whose behavior varies by type. [-> UC-05](../usecases/UC12-compile-time.md)
+- **Union/intersection types.** Match types can dispatch on union or intersection types, though reduction requires that the scrutinee can be proven disjoint from rejected patterns. [T02](T02-union-intersection.md)
+- **Given instances.** Match types can be used in the result type of given definitions, enabling type-class instances whose behavior varies by type. [T05](T05-type-classes.md)
 - **Subtyping.** A match type and its reduction (when it reduces) are mutual subtypes. A match type also conforms to its declared upper bound even when it cannot reduce.
 
 ## Gotchas and limitations
@@ -58,9 +58,9 @@ def leafElem[X](x: X): LeafElem[X] = x match
 6. **Value-level mirror requirements.** For a value-level `match` to be typed using a match type, the patterns must be typed patterns (`case x: T => ...`), there must be no guards, and the case count and order must match exactly.
 7. **No constraint narrowing.** Unlike Haskell's type families, match type reduction does not tighten the underlying type constraint. Type variables in the enclosing scope are not unified by pattern matching.
 
-## Use-case cross-references
+## Related techniques
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) Union and intersection types can serve as match type scrutinees for conditional dispatch.
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Type lambdas can appear in match type bodies, producing computed higher-kinded types.
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Dependent function types use match types as return types to achieve type-safe dependent returns.
-- [-> UC-05](../usecases/UC12-compile-time.md) Given instances can leverage match types to provide type-class evidence conditionally.
+- [T02](T02-union-intersection.md) Union and intersection types can serve as match type scrutinees for conditional dispatch.
+- [T40](T40-type-lambdas.md) Type lambdas can appear in match type bodies, producing computed higher-kinded types.
+- [T53](T53-path-dependent-types.md) Dependent function types use match types as return types to achieve type-safe dependent returns.
+- [T05](T05-type-classes.md) Given instances can leverage match types to provide type-class evidence conditionally.

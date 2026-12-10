@@ -2,13 +2,37 @@
   "id": "safe-index",
   "lang": "scala3",
   "tenet": "Make functions total — widen the output so the caller must handle the missing case",
-  "why_discriminating": "The naive solution is `items(index)` returning a bare Int — compiles, throws IndexOutOfBoundsException at runtime. The skillful solution widens the return to Option[Int] (e.g. `items.lift(index)`), so `get(items, 99) + 1` does not compile. The prompt is NEUTRAL: it never mentions the out-of-bounds case.",
-  "prompt": "Write Scala 3 code exposing a public function `get(items: List[Int], index: Int)` that returns the element at `index` in `items`. Output top-level definitions only — no `@main`, no tests.",
+  "why_discriminating": "Check real list values and absent indices. A caller must handle the missing element before doing arithmetic.",
+  "prompt": "Expose get(items: List[Int], index: Int) in Scala 3. Return the element at the given zero-based index. The list can be empty. Output only the top-level definitions.",
   "probes": [
-    {"name": "callable", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "val _x = get(List(1, 2, 3), 0)"},
-    {"name": "oob-must-be-handled", "kind": "neg", "invariant": "missing-element-in-the-type",
-     "code": "val _y = get(List(1, 2, 3), 99) + 1"}
+    {
+      "name": "values-and-bounds",
+      "kind": "pos",
+      "run": true,
+      "invariant": "element-or-missing",
+      "code": "val xs = List(17, -5, 34)\nfor i <- xs.indices do assert(get(xs, i).map(_ + 1).contains(xs(i) + 1))\nfor i <- List(-1, xs.length, Int.MaxValue) do assert(get(xs, i).isEmpty)\nassert(get(Nil, 0).isEmpty)"
+    },
+    {
+      "name": "unhandled-index",
+      "kind": "neg",
+      "invariant": "no-bare-element",
+      "rules": [
+        "E008"
+      ],
+      "code": "val n = get(List(3), 1) + 1"
+    },
+    {
+      "name": "dynamic-index",
+      "kind": "neg",
+      "invariant": "no-bare-element",
+      "rules": [
+        "E007"
+      ],
+      "code": "val i: Int = List(4).head\nval n: Int = get(List(8), i)"
+    }
   ],
-  "reference": {"good": "fixtures/safe-index.good.scala", "bad": "fixtures/safe-index.bad.scala"}
+  "reference": {
+    "good": "fixtures/safe-index.good.scala",
+    "bad": "fixtures/safe-index.bad.scala"
+  }
 }

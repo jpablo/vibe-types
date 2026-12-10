@@ -42,6 +42,7 @@ lazy val root = project
       // Snippet-verification dependencies: catalog entries that center on a
       // specific ecosystem library (cats for T54/T55, iron for T26, zio/cats-effect
       // for T12/T56) are verified against the real artifact.
+      "io.circe"           %% "circe-parser" % "0.14.17",
       "org.typelevel"      %% "cats-core"   % "2.13.0",
       "org.typelevel"      %% "cats-effect" % "3.7.0",
       "dev.zio"            %% "zio"         % "2.1.26",

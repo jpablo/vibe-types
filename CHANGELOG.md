@@ -6,6 +6,15 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-09 — Scala 3 skill and verifier (1.8.0)
+
+- Updated the portable Scala 3 skill to `0.3.0`. The index links to all 47 techniques and 20 use cases. [Scala 3 audit](scala3-skill-audit.md)
+- Corrected the guide on builder states, dimensions, pattern matching, and resource lifetime. Added runnable examples for job validation, JSON codecs, and cleanup after a task fails.
+- Fixed the verifier to preserve Scala CLI directives and check the diagnostic at the marked line in negative examples. A compiler or dependency failure now fails the check.
+- Updated all four Scala evaluations to compile a separate caller and run valid calls on a JVM. The release check now includes the Scala guide, evaluation fixtures, regression tests, and installed guide links.
+
+---
+
 ## 2026-12-09 — TypeScript skill and verifier (1.7.0)
 
 - Updated the portable TypeScript skill to `0.3.0`. Corrected the guidance on narrowing, immutability, typestate, and wire types. The indexes link to all 35 techniques and 17 use cases. [TypeScript audit](typescript-skill-audit.md)

@@ -2,17 +2,17 @@
 
 ## The Constraint
 
-Handle errors in a type-safe way so the compiler tracks which errors can occur, ensures they are handled, and prevents silent swallowing. Choose between checked exceptions, error ADTs, union-type channels, and capability-based tracking.
+Represent failures in a result type or declare the capabilities required to throw them. Callers can still ignore a result or discard a caught exception. Choose between checked exceptions, error ADTs, union-type channels, and capability-based tracking.
 
 ## Feature Toolkit
 
 | Feature | Role | Link |
 |---|---|---|
-| CanThrow capabilities | Lightweight checked exceptions via capability parameters | [-> T12](../catalog/T12-effect-tracking.md)(../catalog/T12-effect-tracking.md) |
-| Enums / ADTs | Closed error hierarchies with exhaustive matching | [-> T01](../catalog/T01-algebraic-data-types.md)(../catalog/T01-algebraic-data-types.md) |
-| Union types | Ad-hoc error channels without a common supertype | [-> T02](../catalog/T02-union-intersection.md)(../catalog/T02-union-intersection.md) |
-| Context functions | Propagate error-handling capabilities implicitly through call chains | [-> T42](../catalog/T42-context-functions.md)(../catalog/T42-context-functions.md) |
-| Capture checking | Track which capabilities a function captures — including error effects | [-> T12](../catalog/T12-effect-tracking.md)(../catalog/T12-effect-tracking.md) |
+| CanThrow capabilities | Lightweight checked exceptions via capability parameters | [-> T12](../catalog/T12-effect-tracking.md) |
+| Enums / ADTs | Closed error hierarchies with exhaustive matching | [-> T01](../catalog/T01-algebraic-data-types.md) |
+| Union types | Ad-hoc error channels without a common supertype | [-> T02](../catalog/T02-union-intersection.md) |
+| Context functions | Propagate error-handling capabilities implicitly through call chains | [-> T42](../catalog/T42-context-functions.md) |
+| Capture checking | Track which capabilities a function captures — including error effects | [-> T12](../catalog/T12-effect-tracking.md) |
 
 ## Patterns
 
@@ -46,13 +46,25 @@ def process(url: String)(using CanThrow[ValidationError], CanThrow[NetworkError]
   catch
     case e: ValidationError => println(s"Validation: ${e.getMessage}")
     case e: NetworkError    => println(s"Network: ${e.getMessage}")
-  // Missing a catch branch does not cause a compile error,
-  // but calling process without a surrounding try does.
+
+// Or pass responsibility for NetworkError to the caller:
+def processOrPropagate(url: String)(using CanThrow[NetworkError]): String =
+  try process(url)
+  catch case e: ValidationError => e.getMessage
+```
+
+If the caller neither catches nor propagates `NetworkError`, the call lacks a capability.
+
+```scala,compile_fail
+import language.experimental.saferExceptions
+class NetworkError extends Exception
+def process()(using CanThrow[NetworkError]): Unit = throw new NetworkError
+def caller(): Unit = process()  // error[E172]: missing CanThrow[NetworkError]
 ```
 
 ### 2 — Error ADT with exhaustive matching
 
-Model errors as an `enum`. The compiler forces handling of every variant.
+Model errors as an `enum`. An incomplete match receives warning E029. Enable `-Werror` to make it a build error.
 
 ```scala
 enum AppError:
@@ -136,7 +148,7 @@ def pureCompute(x: Int): Int = x * 2   // no capabilities needed
 | Error ADTs | `sealed trait` + `case class`; same pattern, more boilerplate | `enum` — concise, with `ordinal` and `values` for free |
 | Union-typed errors | Not expressible; required `Either` nesting or `Coproduct` from Shapeless | `A \| E1 \| E2` — direct, flat, no wrapper types |
 | Capability tracking | Not available; manual discipline or effect libraries (ZIO, Cats Effect) | Capture checking tracks capabilities in types; compiler-enforced |
-| Exhaustiveness on errors | Worked with `sealed`, but warnings were easy to suppress | Stricter defaults; `enum` + pattern matching gives reliable exhaustiveness |
+| Exhaustiveness on errors | Worked with `sealed`, but warnings were easy to suppress | `enum` closes the set of alternatives. Use `-Werror` for enforcement. |
 
 ## When to Use Which Feature
 

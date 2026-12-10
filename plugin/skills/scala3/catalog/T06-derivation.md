@@ -73,7 +73,7 @@ given [T: Ordering] => Ordering[Option[T]] =
 
 ## 6. Use-Case Cross-References
 
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Auto-deriving codecs (JSON, binary) for domain models
-- [-> UC-06](../usecases/UC13-state-machines.md) Structural equality and ordering for ADTs
-- [-> UC-09](../usecases/UC16-nullability.md) Generic programming over product/sum shapes
-- [-> UC-12](../usecases/UC19-serialization.md) Compile-time schema generation from case class mirrors
+- [UC19](../usecases/UC19-serialization.md) Auto-deriving codecs (JSON, binary) for domain models
+- [UC15](../usecases/UC15-equality.md) Structural equality and ordering for ADTs
+- [T01](T01-algebraic-data-types.md) Generic programming over product/sum shapes
+- [UC19](../usecases/UC19-serialization.md) Compile-time schema generation from case class mirrors

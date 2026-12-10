@@ -147,10 +147,10 @@ val result = Connection.create("db.example.com")
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) -- Typestate makes invalid state transitions unrepresentable at the type level.
-- [-> UC-09](../usecases/UC09-builder-config.md) -- Typestate builders enforce that all required fields are set before construction.
-- [-> UC-11](../usecases/UC11-effect-tracking.md) -- Phantom state parameters track resource lifecycle (open/closed, authenticated/unauthenticated) at the type level.
-- [-> UC-13](../usecases/UC13-state-machines.md) -- Typestate is the canonical encoding of state machines in the type system.
+- [-> UC01](../usecases/UC01-invalid-states.md) -- Typestate makes invalid state transitions unrepresentable at the type level.
+- [-> UC09](../usecases/UC09-builder-config.md) -- Typestate builders enforce that all required fields are set before construction.
+- [-> UC11](../usecases/UC11-effect-tracking.md) -- Phantom state parameters track resource lifecycle (open/closed, authenticated/unauthenticated) at the type level.
+- [-> UC13](../usecases/UC13-state-machines.md) -- Typestate is the canonical encoding of state machines in the type system.
 
 ## Source anchors
 

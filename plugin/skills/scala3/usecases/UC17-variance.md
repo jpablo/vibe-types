@@ -1,4 +1,4 @@
-# UC-10 -- Variance and Subtyping
+# Variance and Subtyping
 
 ## 1. The Constraint
 
@@ -9,11 +9,11 @@ Decide whether `Container[Dog]` is a subtype of `Container[Animal]`, whether two
 
 | Feature | Role | Link |
 |---|---|---|
-| Union / Intersection types | Express "one of" or "all of" several types without introducing a class hierarchy. Interact with variance: unions widen, intersections narrow. | [-> T02](../catalog/T02-union-intersection.md)(../catalog/T02-union-intersection.md) |
-| Opaque types | Create a new type that does *not* inherit the subtyping relationships of its representation. | [-> T03](../catalog/T03-newtypes-opaque.md)(../catalog/T03-newtypes-opaque.md) |
-| Type lambdas | Rearrange or partially apply type parameters so that variance aligns with a required shape. | [-> T40](../catalog/T40-type-lambdas.md)(../catalog/T40-type-lambdas.md) |
-| Enums / ADTs | Enum cases are subtypes of the enum. Variance annotations on enum type parameters propagate to cases. | [-> T01](../catalog/T01-algebraic-data-types.md)(../catalog/T01-algebraic-data-types.md) |
-| Open classes | Control which classes can be extended, directly affecting the subtyping lattice. | [-> T21](../catalog/T21-encapsulation.md)(../catalog/T21-encapsulation.md) |
+| Union / Intersection types | Express "one of" or "all of" several types without introducing a class hierarchy. Interact with variance: unions widen, intersections narrow. | [-> T02](../catalog/T02-union-intersection.md) |
+| Opaque types | Create a new type that does *not* inherit the subtyping relationships of its representation. | [-> T03](../catalog/T03-newtypes-opaque.md) |
+| Type lambdas | Rearrange or partially apply type parameters so that variance aligns with a required shape. | [-> T40](../catalog/T40-type-lambdas.md) |
+| Enums / ADTs | Enum cases are subtypes of the enum. Variance annotations on enum type parameters propagate to cases. | [-> T01](../catalog/T01-algebraic-data-types.md) |
+| Open classes | Control which classes can be extended, directly affecting the subtyping lattice. | [-> T21](../catalog/T21-encapsulation.md) |
 
 ## 3. Patterns
 

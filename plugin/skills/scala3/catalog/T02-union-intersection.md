@@ -41,8 +41,8 @@ def help(id: UserName | Password): String = id match
 - **Member merging (intersection).** When both sides of `&` define a member with the same name, the member's type in the intersection is the intersection of the two member types. For covariant type constructors this simplifies naturally (e.g., `List[A] & List[B]` becomes `List[A & B]`).
 - **Type inference (union).** An inferred union is widened to its join only when its members share a common supertype that is neither a top type (`Any`, `AnyRef`, `Matchable`) nor `transparent`. Under `sealed trait Animal`, `if cond then Dog(...) else Cat(...)` widens to `Animal`. When no such supertype exists the inferred type *stays* the union: `if cond then 1 else "s"` infers `Int | String`, and `if cond then UserName(...) else Password(...)` infers `UserName | Password` (their only shared parents are `Any` plus the transparent `Product`/`Serializable`).
 - **Transparent traits.** Declaring a parent trait as `transparent` causes the compiler to infer the union type instead of widening to the parent.
-- **Match types.** Union and intersection types can appear as scrutinees or pattern types in match type definitions. [-> UC-03](../usecases/UC10-encapsulation.md)
-- **Givens / type classes.** You can provide given instances for intersection types to require combined evidence. [-> UC-05](../usecases/UC12-compile-time.md)
+- **Match types.** Union and intersection types can appear as scrutinees or pattern types in match type definitions. [T41](T41-match-types.md)
+- **Givens / type classes.** You can provide given instances for intersection types to require combined evidence. [T05](T05-type-classes.md)
 
 ## Gotchas and limitations
 
@@ -52,9 +52,9 @@ def help(id: UserName | Password): String = id match
 4. **Ordering-independent but rendering-dependent.** While `A & B` and `B & A` are the same type, error messages and IDE hints may display them differently.
 5. **Intersection replaces `with` in types.** Scala 2's `A with B` type syntax is deprecated in favor of `A & B`. The semantics differ: `&` is commutative, `with` was not.
 
-## Use-case cross-references
+## Related techniques
 
-- [-> UC-03](../usecases/UC10-encapsulation.md) Match types can branch on union/intersection scrutinees.
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Dependent function types can return intersection-typed results where the path-dependent member combines capabilities.
-- [-> UC-05](../usecases/UC12-compile-time.md) Given instances can require combined evidence by stacking context bounds: `given [T: Ord : Show] => Ord[List[T]]` (or `[T: {Ord, Show}]`, Scala 3.6+). Note that `[T: Ord & Show]` is a *kind* error -- a context bound takes type constructors, not an intersection of them.
-- [-> UC-06](../usecases/UC13-state-machines.md) Context functions can use union types as the parameter type to accept alternative capability providers.
+- [T41](T41-match-types.md) Match types can branch on union/intersection scrutinees.
+- [T53](T53-path-dependent-types.md) Dependent function types can return intersection-typed results where the path-dependent member combines capabilities.
+- [T05](T05-type-classes.md) Given instances can require combined evidence by stacking context bounds: `given [T: Ord : Show] => Ord[List[T]]` (or `[T: {Ord, Show}]`, Scala 3.6+). Note that `[T: Ord & Show]` is a *kind* error -- a context bound takes type constructors, not an intersection of them.
+- [T42](T42-context-functions.md) Context functions can use union types as the parameter type to accept alternative capability providers.

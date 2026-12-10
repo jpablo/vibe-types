@@ -63,11 +63,7 @@ extension [T](xs: List[T])(using ord: Ordering[T])
 - **Type parameter placement.** Type parameters on the `extension` keyword can only be passed explicitly when the method is called in non-extension (prefix) form, e.g., `sumBy[String](list)(_.length)`. In dot-call form you can only pass the method's own type parameters.
 - **No state.** Extension methods cannot add fields. They are purely syntactic sugar for external functions.
 - **Collective-extension scoping.** Inside a collective `extension` block, one extension method can call another directly (the receiver is implicitly applied), which looks like a member call but is really a re-application of the shared receiver.
-- **Soft keyword.** `extension` is a soft keyword: it is only recognized as such at the start of a statement followed by `[` or `(`. In other positions it is an ordinary identifier.
-
-## 6. Use-Case Cross-References
-
-- [-> UC-01](../usecases/UC01-invalid-states.md) Type-safe builder APIs using conditional extensions
-- [-> UC-03](../usecases/UC10-encapsulation.md) Newtypes with opaque types and extension methods
-- [-> UC-05](../usecases/UC12-compile-time.md) Domain-specific operators via extension
-- [-> UC-07](../usecases/UC14-extensibility.md) Retroactive type-class instances with extension syntax
+- **Soft keyword.** `extension` is a soft keyword: it is only recognized as such at the start of a statement followed by `[UC09](../usecases/UC09-builder-config.md) Type-safe builder APIs using conditional extensions
+- [UC02](../usecases/UC02-domain-modeling.md) Newtypes with opaque types and extension methods
+- [UC09](../usecases/UC09-builder-config.md) Domain-specific operators via extension
+- [UC14](../usecases/UC14-extensibility.md) Retroactive type-class instances with extension syntax

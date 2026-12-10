@@ -11,7 +11,7 @@ Each task fixes a small **public API** (type/function names + signatures) but
 leaves the *representation* to the model. We then compile the model's solution
 against fixed probes (reusing the pinned per-language checkers from
 `verify-markdown-snippets`; TypeScript/Python need `make setup` once, Scala
-needs `scala-cli`, Lean needs `elan`/`lake`):
+needs `scala-cli` and JDK 21, Lean needs `elan`/`lake`):
 
 - **positive probes** — legitimate use that MUST compile. A solution that fails
   these is broken, not safe.
@@ -52,8 +52,9 @@ The probe unit, per language:
   it as `sol`. Basic mode allows unannotated candidates to reach the probes.
   Each negative probe names the Pyright rule and the consumer line that must
   fail. The default is the last line of the probe.
-- **scala3** — `object sol { <solution> }` + the probe inside an `@main` stub
-  after `import sol.*`; object privacy plays the role of `pub`.
+- **scala3** — The implementation lives in `object sol`. A separate Scala source file imports its public API. Each negative probe requires an allowed compiler code on the specified caller line. Positive probes run on a digest-pinned JRE 21 in Docker or Podman with the classpath mounted read-only. A successful value probe must reach the last assertion and return normally.
+
+  The Scala index and division probes check the standard `Option[Int]` interface. Their prompts leave the return type open. Indexing starts at zero, with `None` for missing indices. Division returns `None` for zero and uses JVM `Int` division otherwise, including `Int.MinValue / -1 == Int.MinValue`. The other probes check the built request fields and the allowed connection transitions. Run `make verify-scala-evals` for all four fixture pairs, regression tests, and executable guide examples.
 - **lean** — solution + probe commands (`#check …`) concatenated; Lean
   elaborates every command, so an ill-typed probe term is a compile error.
 

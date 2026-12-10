@@ -8,7 +8,7 @@ Capture checking is an experimental extension to Scala 3's type system (`import 
 
 ## What constraint it lets you express
 
-**A function's type declares exactly which capabilities (I/O handles, loggers, exception tokens) it may use or retain, and the compiler statically prevents capabilities from escaping their owning scope.** This makes effect tracking, resource safety, and purity enforceable at the type level rather than by convention.
+A capture set records capabilities retained in a value. In the example below, capture checking rejects a closure that retains the local stream. The `finally` clause separately closes the stream when the callback returns or throws.
 
 ## Minimal snippet
 
@@ -19,9 +19,8 @@ import java.io.FileOutputStream
 // Resource safety: prevent a file handle from escaping
 def usingLogFile[T](op: FileOutputStream^ => T): T =
   val logFile = FileOutputStream("log")
-  val result = op(logFile)
-  logFile.close()
-  result
+  try op(logFile)
+  finally logFile.close()
 
 // Safe: the capability is used eagerly
 val xs = usingLogFile { f =>
@@ -29,7 +28,7 @@ val xs = usingLogFile { f =>
 }
 
 // Unsafe: the capability escapes in a closure.
-// error: Capability `f` outlives its scope: it leaks into outer capture set 's1
+// error[E007]: Capability `f` outlives its scope: it leaks into outer capture set 's1
 val later = usingLogFile { f => () => f.write(0) }
 
 // Checked exceptions via CanThrow
@@ -49,11 +48,11 @@ def f(x: Double): Double throws LimitExceeded =
 
 - **Capturing types and capture sets.** A type `T^{c1, c2}` means "a `T` that may retain capabilities `c1` and `c2`." The universal capability `cap` covers all others, so `T^` (shorthand for `T^{cap}`) means "captures anything." Pure types (no capture set) are subtypes of all capturing types with the same underlying type.
 - **Pure vs impure function types.** `A => B` is sugar for `A ->{cap} B` (impure, may capture anything). `A -> B` denotes a pure function that captures nothing. Intermediate forms like `A ->{c} B` capture only `c`. The same applies to context functions (`?=>` vs `?->`).
-- **CanThrow and `throws` clauses.** `CanThrow[E]` is an erased capability class. A `throw Exc()` requires a `CanThrow[Exc]` in scope. The `try` block synthesizes the capability for its catch clauses. The `throws` keyword is sugar: `def m(x: T): U throws E` desugars to `def m(x: T)(using CanThrow[E]): U`. This achieves effect-polymorphic checked exceptions without changing `map` or other HOF signatures. [-> UC-14](../usecases/UC08-error-handling.md)
+- **CanThrow and `throws` clauses.** `CanThrow[E]` is an erased capability class. A `throw Exc()` requires a `CanThrow[Exc]` in scope. The `try` block synthesizes the capability for its catch clauses. The `throws` keyword is sugar: `def m(x: T): U throws E` desugars to `def m(x: T)(using CanThrow[E]): U`. This achieves effect-polymorphic checked exceptions without changing `map` or other HOF signatures. [UC08](../usecases/UC08-error-handling.md)
 - **Capability classes.** Types extending `caps.SharedCapability` automatically carry a capture set; writing `FileSystem` where `class FileSystem extends SharedCapability` implicitly means `FileSystem^`.
 - **Subtyping and subcapturing.** Smaller capture sets produce subtypes: `T^{c} <: T^{c, d} <: T^{cap}`. Pure types are subtypes of any capturing variant. The subcapturing relation is transitive and accounts for nested capabilities.
 - **Escape checking and avoidance.** Capabilities follow lexical scoping: a capture set cannot mention a capability not visible at the point where the set is defined. When a local capability would appear in a result type, the compiler _widens_ (avoids) it to the smallest visible superset.
-- **Erased definitions.** `CanThrow` extends `compiletime.Erased`, so exception capabilities carry zero runtime cost. [-> UC-04](../usecases/UC11-effect-tracking.md)
+- **Erased definitions.** `CanThrow` extends `compiletime.Erased`, so exception capabilities carry zero runtime cost. [T27](T27-erased-phantom.md)
 
 ## Gotchas and limitations
 
@@ -73,10 +72,10 @@ def f(x: Double): Double throws LimitExceeded =
 | **zio** | ZIO effect type with built-in dependency injection, typed errors, and structured concurrency | [zio.dev](https://zio.dev/) |
 | **ox** | Structured concurrency for direct-style Scala 3; virtual-thread-based, no monadic wrapping | [github.com/softwaremill/ox](https://github.com/softwaremill/ox) |
 
-## Use-case cross-references
+## Related techniques and use cases
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) Union types: `throws E1 | E2` uses union types to express multi-exception capabilities.
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Erased definitions: `CanThrow` is the primary consumer of erased capability classes.
-- [-> UC-09](../usecases/UC16-nullability.md) Explicit nulls: capture checking and null checking are complementary layers of static safety.
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Effect systems: capture checking generalizes beyond exceptions to I/O, mutation, and algebraic effects.
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Purity enforcement: `A -> B` function types compose with capture checking to guarantee side-effect freedom.
+- [T02](T02-union-intersection.md) Union types: `throws E1 | E2` uses union types to express multi-exception capabilities.
+- [T27](T27-erased-phantom.md) Erased definitions: `CanThrow` is the primary consumer of erased capability classes.
+- [UC16](../usecases/UC16-nullability.md) Explicit nulls: capture checking and null checking are complementary layers of static safety.
+- [UC11](../usecases/UC11-effect-tracking.md) Effect systems: capture checking generalizes beyond exceptions to I/O, mutation, and algebraic effects.
+- [UC11](../usecases/UC11-effect-tracking.md) Capture checking limits retained capabilities. A capture set alone does not prove the absence of all side effects.

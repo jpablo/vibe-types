@@ -2,16 +2,16 @@
 
 ## The Constraint
 
-Ensure every pattern match handles all possible cases. The compiler rejects incomplete matches, and `sealed` / `enum` hierarchies define exactly what "all cases" means. When a case is intentionally unused, `@nowarn` silences the warning with an auditable annotation.
+A sealed hierarchy lets the compiler detect missing cases. Scala reports E029 as a warning by default. Enable `-Werror` to make an incomplete match fail the build. An incomplete match can throw `MatchError` at run time.
 
 ## Feature Toolkit
 
 | Feature | Role | Link |
 |---|---|---|
-| Enums / sealed traits | Closed hierarchies define the full case set; compiler enforces exhaustive matching | [-> T01](../catalog/T01-algebraic-data-types.md)(../catalog/T01-algebraic-data-types.md) |
-| Match types | Type-level pattern matching with exhaustiveness on type cases | [-> T41](../catalog/T41-match-types.md)(../catalog/T41-match-types.md) |
-| Matchable constraint | Limits universal matching to types that opt in; prevents matching on opaque or erased types | [-> T20](../catalog/T20-equality-safety.md)(../catalog/T20-equality-safety.md) |
-| @nowarn annotation | Suppresses specific warnings when non-exhaustive matching is intentional | [-> T16](../catalog/T16-compile-time-ops.md)(../catalog/T16-compile-time-ops.md) |
+| Enums / sealed traits | Closed hierarchies define the full case set for exhaustiveness checks | [-> T01](../catalog/T01-algebraic-data-types.md) |
+| Match types | Type-level pattern matching with exhaustiveness on type cases | [-> T41](../catalog/T41-match-types.md) |
+| Matchable constraint | Sets a bound on the selector type | [T14](../catalog/T14-type-narrowing.md) |
+| Fatal warnings | `-Werror` promotes exhaustiveness warnings to errors. | [Worked boundary](UC01-invalid-states.md) |
 
 ## Patterns
 
@@ -34,7 +34,7 @@ def describe(r: Result): String = r match
 
 ### 2 — Enum exhaustiveness
 
-Enums are sealed by definition. Adding a new case breaks all existing non-exhaustive matches at compile time.
+Enums are sealed by definition. Adding a case produces E029 at matches that omit it and have no catch-all.
 
 ```scala
 enum Color:
@@ -45,35 +45,37 @@ def hex(c: Color): String = c match
   case Color.Green => "#00FF00"
   case Color.Blue  => "#0000FF"
 
-// If someone adds `case Yellow`, every match site must be updated.
+// If someone adds `case Yellow`, this match receives E029.
 ```
 
-### 3 — @nowarn for intentionally partial matches
+### 3 — Return an explicit result for an unused event
 
-When a match is deliberately incomplete, `@nowarn` documents the intent and silences the compiler.
+Name each current variant so the compiler can report a missing branch when a new one appears.
 
-```scala
+```scala,run
 enum Event:
   case Click(x: Int, y: Int)
   case KeyPress(key: Char)
   case Scroll(delta: Int)
   case Resize(w: Int, h: Int)
 
-// We only care about input events in this handler
-@scala.annotation.nowarn("msg=match may not be exhaustive")
-def handleInput(e: Event): String = e match
-  case Event.Click(x, y)  => s"clicked at ($x, $y)"
-  case Event.KeyPress(k)  => s"pressed $k"
-  case Event.Scroll(d)    => s"scrolled $d"
-  // Resize intentionally not handled — documented by @nowarn
+def handleInput(e: Event): Option[String] = e match
+  case Event.Click(x, y) => Some(s"clicked at ($x, $y)")
+  case Event.KeyPress(k) => Some(s"pressed $k")
+  case Event.Scroll(d)   => Some(s"scrolled $d")
+  case Event.Resize(_, _) => None
+
+@main def eventExample(): Unit =
+  assert(handleInput(Event.Resize(100, 50)).isEmpty)
+  assert(handleInput(Event.KeyPress('a')).contains("pressed a"))
 ```
 
 ### 4 — Matchable constraint
 
-The `Matchable` trait controls which types can be matched on. In strict settings, matching on a non-`Matchable` type is an error, preventing matches that could violate parametricity.
+Under `-source:future`, a type pattern on a selector of type `Any` can produce warning E165. Add `-Werror` to reject it. An API that needs type tests can require a `Matchable` bound.
 
 ```scala
-// Any and AnyRef extend Matchable, but custom abstractions can avoid it.
+// AnyRef and AnyVal extend Matchable. Any is its supertype.
 def process[A <: Matchable](a: A): String = a match
   case i: Int    => s"int: $i"
   case s: String => s"str: $s"
@@ -116,6 +118,6 @@ def eval[A](e: Expr[A]): A = e match
 
 **Use `sealed trait`** when you need class-based features that `enum` does not support (e.g., mixing in traits per case, complex inheritance).
 
-**Use `@nowarn`** sparingly and only when partial matching is intentional. Always include a comment explaining which cases are omitted and why.
+**Return `Option`** when some cases have no useful result. An explicit arm keeps the match exhaustive.
 
-**Use `Matchable`** in library APIs where you want to prevent clients from pattern-matching on abstract types, preserving parametricity and future flexibility.
+**Require `Matchable`** when an implementation needs to perform type tests on a generic parameter.

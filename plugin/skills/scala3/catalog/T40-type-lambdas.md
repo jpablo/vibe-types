@@ -30,10 +30,10 @@ given eitherFunctor[E]: Functor[[A] =>> Either[E, A]] with
 
 ## Interaction with other features
 
-- **Given instances.** Type lambdas are most commonly used when providing given instances for type classes that expect a unary type constructor but the target type has more parameters. [-> UC-05](../usecases/UC12-compile-time.md)
+- **Given instances.** Type lambdas are most commonly used when providing given instances for type classes that expect a unary type constructor but the target type has more parameters. [T05](T05-type-classes.md)
 - **Context bounds.** You can use type lambdas inside context bounds: `[F[_]: [G[_]] =>> Monad[G]]`, though this is unusual and typically a named alias is clearer.
-- **Match types.** Type lambdas can appear inside match type bodies, enabling computed higher-kinded types. [-> UC-03](../usecases/UC10-encapsulation.md)
-- **Polymorphic function types.** Type lambdas define types at the type level (`=>>`) while polymorphic function types define polymorphic values at the term level (`=>`). They are complementary: type lambdas are applied in type expressions, polymorphic functions are applied in term expressions. [-> UC-04](../usecases/UC11-effect-tracking.md)
+- **Match types.** Type lambdas can appear inside match type bodies, enabling computed higher-kinded types. [T41](T41-match-types.md)
+- **Polymorphic function types.** Type lambdas define types at the type level (`=>>`) while polymorphic function types define polymorphic values at the term level (`=>`). They are complementary: type lambdas are applied in type expressions, polymorphic functions are applied in term expressions. [T22](T22-callable-typing.md)
 - **Variance.** Type parameters of type lambdas cannot carry `+` or `-` variance annotations. Variance is only tracked on named type definitions (`type`, `trait`, `class`).
 - **Bounds.** Type parameters of type lambdas can have upper and lower bounds (e.g., `[X <: Comparable[X]] =>> Set[X]`).
 
@@ -45,9 +45,9 @@ given eitherFunctor[E]: Functor[[A] =>> Either[E, A]] with
 4. **Higher-order kinds hurt readability.** Type lambda parameters can themselves be higher-kinded — `[F[_[_]]] =>> ...` compiles — so there is no kind restriction here. The only honest caveat is readability: such nested-kind signatures get hard to follow quickly.
 5. **Erasure.** Like all type-level constructs, type lambdas are erased at runtime. They have no runtime representation and cannot be reflected upon.
 
-## Use-case cross-references
+## Related techniques
 
-- [-> UC-03](../usecases/UC10-encapsulation.md) Match types can produce type-lambda-shaped results for computed higher-kinded types.
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Polymorphic function types are the value-level counterpart to type lambdas.
-- [-> UC-05](../usecases/UC12-compile-time.md) Given instances frequently use type lambdas to adapt multi-parameter type constructors to unary type class shapes.
-- [-> UC-06](../usecases/UC13-state-machines.md) Context bounds on type parameters that are themselves higher-kinded rely on type lambdas for partial application.
+- [T41](T41-match-types.md) Match types can produce type-lambda-shaped results for computed higher-kinded types.
+- [T22](T22-callable-typing.md) Polymorphic function types are the value-level counterpart to type lambdas.
+- [T05](T05-type-classes.md) Given instances frequently use type lambdas to adapt multi-parameter type constructors to unary type class shapes.
+- [T42](T42-context-functions.md) Context bounds on type parameters that are themselves higher-kinded rely on type lambdas for partial application.

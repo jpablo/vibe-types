@@ -8,12 +8,12 @@ Build type-safe DSLs and fluent APIs where the compiler enforces correct usage. 
 
 | Feature | Role | Link |
 |---|---|---|
-| Context functions | Scoped DSL blocks with an implicit receiver | [-> T42](../catalog/T42-context-functions.md)(../catalog/T42-context-functions.md) |
-| Extension methods | Fluent chaining without inheritance or wrappers | [-> T19](../catalog/T19-extension-methods.md)(../catalog/T19-extension-methods.md) |
-| Dependent function types | Return types that depend on argument values/types | [-> T53](../catalog/T53-path-dependent-types.md)(../catalog/T53-path-dependent-types.md) |
-| Opaque types | Lightweight wrapper types for DSL tokens and identifiers | [-> T03](../catalog/T03-newtypes-opaque.md)(../catalog/T03-newtypes-opaque.md) |
-| Inline | Compile-time DSL validation and expansion | [-> T16](../catalog/T16-compile-time-ops.md)(../catalog/T16-compile-time-ops.md) |
-| GADTs | Typed expression trees with type-safe evaluation | [-> T01](../catalog/T01-algebraic-data-types.md)(../catalog/T01-algebraic-data-types.md) |
+| Context functions | Scoped DSL blocks with an implicit receiver | [-> T42](../catalog/T42-context-functions.md) |
+| Extension methods | Fluent chaining without inheritance or wrappers | [-> T19](../catalog/T19-extension-methods.md) |
+| Dependent function types | Return types that depend on argument values/types | [-> T53](../catalog/T53-path-dependent-types.md) |
+| Opaque types | Lightweight wrapper types for DSL tokens and identifiers | [-> T03](../catalog/T03-newtypes-opaque.md) |
+| Inline | Compile-time DSL validation and expansion | [-> T16](../catalog/T16-compile-time-ops.md) |
+| GADTs | Typed expression trees with type-safe evaluation | [-> T01](../catalog/T01-algebraic-data-types.md) |
 
 ## Patterns
 
@@ -55,43 +55,28 @@ val page = html:
 // p("orphan") — does not compile outside an html block (no HtmlBuffer in scope)
 ```
 
-### 2 — Phantom type builder enforcing required fields
+### 2 — Require both fields before building a server
 
-Track which fields have been set using phantom types. The `build` method is only available when all required fields are present.
+The builder stores each field in its type parameter. Only the companion can construct an empty builder. Each setter returns a new value.
 
-```scala
-sealed trait Yes
-sealed trait No
-
+```scala,run
 case class ServerConfig(host: String, port: Int, maxConn: Int)
 
-class ServerBuilder[HasHost <: Yes | No, HasPort <: Yes | No](
-  host: String = "", port: Int = 0, maxConn: Int = 100
-):
-  def withHost(h: String): ServerBuilder[Yes, HasPort] =
-    new ServerBuilder(h, port, maxConn)
-
-  def withPort(p: Int): ServerBuilder[HasHost, Yes] =
-    new ServerBuilder(host, p, maxConn)
-
-  def withMaxConn(m: Int): ServerBuilder[HasHost, HasPort] =
-    new ServerBuilder(host, port, m)
-
-  def build(using HasHost =:= Yes, HasPort =:= Yes): ServerConfig =
-    ServerConfig(host, port, maxConn)
+final class ServerBuilder[H, P] private (private val host: H, private val port: P, maxConn: Int):
+  def withHost(h: String): ServerBuilder[String, P] = new ServerBuilder(h, port, maxConn)
+  def withPort(p: Int): ServerBuilder[H, Int] = new ServerBuilder(host, p, maxConn)
+  def withMaxConn(m: Int): ServerBuilder[H, P] = new ServerBuilder(host, port, m)
+  def build(using h: H =:= String, p: P =:= Int): ServerConfig =
+    ServerConfig(h(host), p(port), maxConn)
 
 object ServerBuilder:
-  def apply(): ServerBuilder[No, No] = new ServerBuilder()
+  def apply(): ServerBuilder[Unit, Unit] = new ServerBuilder((), (), 100)
 
-val cfg = ServerBuilder()
-  .withHost("0.0.0.0")
-  .withPort(8080)
-  .withMaxConn(500)
-  .build                    // compiles — both required fields set
-
-// ServerBuilder()
-//   .withPort(8080)
-//   .build                 // compile error — host not set
+@main def serverExample(): Unit =
+  val base = ServerBuilder().withPort(8080)
+  assert(base.withHost("api").build == ServerConfig("api", 8080, 100))
+  assert(ServerBuilder().withHost("db").withMaxConn(5).withPort(42).build ==
+    ServerConfig("db", 42, 5))
 ```
 
 ### 3 — Extension methods for fluent chaining
@@ -161,18 +146,18 @@ val result: String = eval(program)  // "big"
 | Technique | Scala 2 | Scala 3 |
 |---|---|---|
 | Scoped DSL blocks | Implicit parameters + by-name args; explicit `implicit` keyword clutters DSL surface | Context functions — the builder is invisible to the user; natural block syntax |
-| Phantom builders | Same `=:=` evidence trick; worked but required `implicit` keyword everywhere | `using` clauses — cleaner call sites; union types simplify the phantom encoding |
+| Typed builders | Implicit `=:=` evidence can constrain methods | `using` supplies the equality evidence for both required fields |
 | Fluent chaining | `implicit class` wrappers — extra allocation, cluttered companion | `extension` — zero-cost, no wrapper object, top-level or scoped |
 | Typed expression trees | GADTs via `sealed trait` + `case class`; pattern match inference was weaker | `enum` GADTs — concise declaration; compiler refines types in match branches reliably |
 
 ## When to Use Which Feature
 
-**Use context functions** when your DSL has a natural "scope" — HTML builders, configuration blocks, test fixtures. They eliminate explicit parameter passing and enforce that certain operations only happen inside the right block.
+**Use context functions** when your DSL has a natural "scope" — HTML builders, configuration blocks, test fixtures. They supply the receiver inside a block. A caller that retains a receiver or captures the context in a closure can use it later.
 
-**Use phantom type builders** when construction has required fields or a required order. The type parameters track what has been configured, and the `build` method demands evidence of completeness.
+**Use typed builders** when construction has required fields or a required order. The type parameters track what has been configured, and the `build` method demands evidence of completeness.
 
 **Use extension methods** for read-oriented or chaining-oriented DSLs where the goal is a fluent pipeline over existing types (queries, data transformations, assertions).
 
 **Use GADTs** when your DSL is an expression language that will be interpreted or compiled. The type parameter on each node ensures that ill-typed expressions (like `if int then string else boolean`) cannot be constructed.
 
-**Combine approaches** in larger DSLs: context functions for the outer scope, phantom builders for resource construction, extensions for chaining, and GADTs for the core expression model.
+**Combine approaches** in larger DSLs: context functions for the outer scope, typed builders for resource construction, extensions for chaining, and GADTs for the core expression model.

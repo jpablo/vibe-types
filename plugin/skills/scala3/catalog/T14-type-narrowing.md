@@ -87,7 +87,7 @@ f[Int]    // false
 |---|---|
 | **Opaque types** | `Matchable` exists precisely to protect opaque type abstractions from being circumvented via pattern matching. An opaque type is not `Matchable` unless its bound is. |
 | **Unbounded type parameters** | A type parameter `T` (bounded only by `Any`) is not `Matchable`. To pattern-match on it, bound it with `T <: Matchable`. |
-| **Universal equality / `equals`** | The `equals(that: Any)` override must cast `that.asInstanceOf[Matchable]` before matching, signaling that universal equality is inherently unsafe with abstract types. |
+| **Universal equality / `equals`** | A type pattern on `that: Any` compiles under the default source settings. Under `-source:future` it can produce warning E165. |
 | **Multiversal equality** | `strictEquality` complements `Matchable` by turning `==` between unrelated types into a compile error, addressing the same class of abstraction-breaking problems. |
 | **Transparent traits** | `Matchable` is automatically treated as transparent, so it is dropped from inferred intersection types. |
 | **ClassTag (legacy)** | `TypeTest` replaces `ClassTag.unapply`. `ClassTag` only checks the class component, so it is unsound for parameterized types — and, crucially, it emits **no warning at all**: a `ClassTag`-based `case ct(t) =>` test for `List[String]` matches `List(1, 2, 3)` and returns `Some(List(1, 2, 3))` silently. That silence *is* the hazard; do not expect an `unchecked` warning to flag it. Only the synthesized `TypeTest` path warns (see Gotchas). `ClassTag` is not deprecated. |
@@ -96,16 +96,25 @@ f[Int]    // false
 ## Gotchas and Limitations
 
 - **`Matchable` warnings are gated.** In Scala 3.x, the warning requires `-source future-migration` or higher. It will become a default warning in a future version.
-- **`equals` and `Matchable`.** Because `equals` takes `Any`, every override that pattern-matches on `that` needs `that.asInstanceOf[Matchable]`. The cast always succeeds at runtime since both erase to `Object`.
+- **`equals` and `Matchable`.** With `-source:future` and `-Werror`, the warning becomes an error at the type pattern. A narrow cast to `Matchable` at this boundary opts into inspecting the representation.
+
+```scala,compile_fail
+//> using option "-source:future" "-Werror"
+final class Label:
+  override def equals(that: Any): Boolean = that match
+    case _: Label => true  // error[E165]: selector has unmatchable type Any
+    case _ => false
+  override def hashCode(): Int = 0
+```
 - **TypeTest does not solve erasure entirely.** The compiler synthesizes `TypeTest` instances that may produce unchecked warnings if the target type has erased type parameters (e.g., `TypeTest[Any, List[Int]]`).
 - **TypeTest is contravariant in S.** `TypeTest[-S, T]` means a `TypeTest[Any, T]` (i.e., `Typeable[T]`) can be used wherever a `TypeTest[S, T]` is needed.
 - **Synthesized instances.** When no explicit `TypeTest` is in scope, the compiler generates one that internally does a standard class-based `isInstanceOf` check, which may be unchecked for generic types.
 - **`Matchable` has no methods.** It is a pure marker trait. Methods like `getClass` and `isInstanceOf` remain on `Any` for now but may migrate to `Matchable` in the future.
 
-## Use-Case Cross-References
+## Related techniques and use cases
 
-- `[-> UC-03](../usecases/UC10-encapsulation.md)` Protecting opaque type invariants from pattern-match circumvention.
-- `[-> UC-06](../usecases/UC13-state-machines.md)` Safe runtime dispatch on abstract type members in a cake pattern or module system.
-- `[-> UC-09](../usecases/UC16-nullability.md)` ADT exhaustivity where sealed hierarchies use abstract types internally.
-- `[-> UC-14](../usecases/UC08-error-handling.md)` Replacing `ClassTag`-based type tests with `TypeTest` for soundness in generic code.
-- `[-> UC-08](../usecases/UC15-equality.md)` Implementing `equals` correctly under strict Matchable checking.
+- [UC10](../usecases/UC10-encapsulation.md) Protecting opaque type invariants from pattern-match circumvention.
+- [UC05](../usecases/UC05-structural-contracts.md) Safe runtime dispatch on abstract type members in a cake pattern or module system.
+- [UC03](../usecases/UC03-exhaustiveness.md) ADT exhaustivity where sealed hierarchies use abstract types internally.
+- [T59](T59-existential-types.md) Replacing `ClassTag`-based type tests with `TypeTest` for soundness in generic code.
+- [UC15](../usecases/UC15-equality.md) Implementing `equals` correctly under strict Matchable checking.

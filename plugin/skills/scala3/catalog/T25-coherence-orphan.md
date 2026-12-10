@@ -94,10 +94,10 @@ object Defaults:
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Type classes / givens** [-> catalog/T05](T05-type-classes.md) | Coherence rules determine which given instance the compiler selects for each `using` parameter. The scoping rules ARE the coherence mechanism. |
-| **Context functions** [-> catalog/T42](T42-context-functions.md) | Context functions (`T ?=> U`) trigger given resolution for `T`. The same scoping and priority rules apply. |
-| **Given resolution** [-> catalog/T37](T37-trait-solver.md) | T37 describes the resolution algorithm in detail. This file focuses on the coherence properties that emerge from those rules. |
-| **Encapsulation** [-> catalog/T21](T21-encapsulation.md) | Access modifiers and `export` clauses control which given instances are visible, providing module-level encapsulation of type-class instances. |
+| **Type classes / givens** [-> T05](T05-type-classes.md) | Coherence rules determine which given instance the compiler selects for each `using` parameter. The scoping rules ARE the coherence mechanism. |
+| **Context functions** [-> T42](T42-context-functions.md) | Context functions (`T ?=> U`) trigger given resolution for `T`. The same scoping and priority rules apply. |
+| **Given resolution** [-> T37](T37-trait-solver.md) | T37 describes the resolution algorithm in detail. This file focuses on the coherence properties that emerge from those rules. |
+| **Encapsulation** [-> T21](T21-encapsulation.md) | Access modifiers and `export` clauses control which given instances are visible, providing module-level encapsulation of type-class instances. |
 
 ## Comparison with Rust's orphan rule
 
@@ -146,7 +146,7 @@ object Defaults:
    import M2.given
 
    @main def demo(): Unit =
-     // error: Ambiguous given instances: both given instance m2 in object M2 and given instance m1 in object M1 match type Show[Int]
+     // error[E172]: Ambiguous given instances: both given instance m2 in object M2 and given instance m1 in object M1 match type Show[Int]
      println(summon[Show[Int]].show(1))
    ```
 
@@ -198,7 +198,7 @@ object AmericanService:
 
 ## Use-case cross-references
 
-- [-> UC-14](../usecases/UC14-extensibility.md) Scoped instances allow third-party extensibility without orphan-rule friction.
+- [-> UC14](../usecases/UC14-extensibility.md) Scoped instances allow third-party extensibility without orphan-rule friction.
 
 ## Source anchors
 

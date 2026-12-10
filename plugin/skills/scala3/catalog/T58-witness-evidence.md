@@ -30,15 +30,15 @@ collapse(1, 2)              // OK — Int =:= Int
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Type classes** [-> catalog/T05](T05-type-classes.md) | Evidence types are type classes whose instances the compiler auto-derives. `=:=` and `<:<` have a single canonical given instance each. |
-| **Context functions** [-> catalog/T42](T42-context-functions.md) | Evidence parameters are context parameters (`using`). Context functions let you thread evidence through lambdas without explicit passing. |
-| **Match types** [-> catalog/T41](T41-match-types.md) | `inline` methods with `summon` can branch on evidence availability, selecting implementations at compile time based on type relationships. |
-| **Path-dependent types** [-> catalog/T53](T53-path-dependent-types.md) | `=:=` evidence provides `apply` and `flip` methods that convert values between the two proven-equal types, similar to a path-dependent cast. |
-| **Opaque types** [-> catalog/T03](T03-newtypes-opaque.md) | Evidence types complement opaque types: an opaque `Token` can require `given Authenticated` evidence before exposing its inner value. |
+| **Type classes** [-> T05](T05-type-classes.md) | Evidence types are type classes whose instances the compiler auto-derives. `=:=` and `<:<` have a single canonical given instance each. |
+| **Context functions** [-> T42](T42-context-functions.md) | Evidence parameters are context parameters (`using`). Context functions let you thread evidence through lambdas without explicit passing. |
+| **Match types** [-> T41](T41-match-types.md) | `inline` methods with `summon` can branch on evidence availability, selecting implementations at compile time based on type relationships. |
+| **Path-dependent types** [-> T53](T53-path-dependent-types.md) | `=:=` evidence provides `apply` and `flip` methods that convert values between the two proven-equal types, similar to a path-dependent cast. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | Evidence types complement opaque types: an opaque `Token` can require `given Authenticated` evidence before exposing its inner value. |
 
 ## Gotchas and limitations
 
-1. **`=:=` and `<:<` evidence is a single shared singleton — not a per-call allocation.** `=:=.tpEquals` and `<:<.refl` each return one cached instance that is `asInstanceOf`-cast at every use site, and it is the *same* object for both: `summon[Int =:= Int] eq summon[String =:= String] eq summon[Int <:< Any]` is `true`. There is nothing to allocate and nothing to box, so "optimising away the witness" is not a real tuning lever. (Two dead ends worth naming: `@specialized` is a no-op in Scala 3 — specialization was dropped and the annotation emits no `$mc*$sp` variants — and `compiletime.erasedValue` cannot supply evidence at all, since it is itself `erased` and is only legal as an `inline match` scrutinee; using it as a value fails with "method erasedValue is declared as `erased`, but is in fact used".) What *does* remove the parameter is the experimental `erased` modifier with hand-rolled evidence [-> catalog/T27](T27-erased-phantom.md); it cannot be applied to `=:=` itself.
+1. **`=:=` and `<:<` evidence is a single shared singleton — not a per-call allocation.** `=:=.tpEquals` and `<:<.refl` each return one cached instance that is `asInstanceOf`-cast at every use site, and it is the *same* object for both: `summon[Int =:= Int] eq summon[String =:= String] eq summon[Int <:< Any]` is `true`. There is nothing to allocate and nothing to box, so "optimising away the witness" is not a real tuning lever. (Two dead ends worth naming: `@specialized` is a no-op in Scala 3 — specialization was dropped and the annotation emits no `$mc*$sp` variants — and `compiletime.erasedValue` cannot supply evidence at all, since it is itself `erased` and is only legal as an `inline match` scrutinee; using it as a value fails with "method erasedValue is declared as `erased`, but is in fact used".) What *does* remove the parameter is the experimental `erased` modifier with hand-rolled evidence [-> T27](T27-erased-phantom.md); it cannot be applied to `=:=` itself.
 
 2. **Ambiguous implicits.** If multiple given instances could provide the evidence, the compiler rejects the call with an ambiguity error. Keep evidence instances canonical and avoid overlapping givens.
 
@@ -92,9 +92,9 @@ def withAdmin(): Unit =
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) -- Evidence types make invalid operations unrepresentable by requiring compile-time proof of preconditions.
-- [-> UC-10](../usecases/UC10-encapsulation.md) -- Evidence-guarded methods expose capabilities selectively without runtime checks.
-- [-> UC-13](../usecases/UC13-state-machines.md) -- State transitions can require evidence that the current state permits the transition.
+- [-> UC01](../usecases/UC01-invalid-states.md) -- Evidence types make invalid operations unrepresentable by requiring compile-time proof of preconditions.
+- [-> UC10](../usecases/UC10-encapsulation.md) -- Evidence-guarded methods expose capabilities selectively without runtime checks.
+- [-> UC13](../usecases/UC13-state-machines.md) -- State transitions can require evidence that the current state permits the transition.
 
 ## Source anchors
 

@@ -35,6 +35,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from extract_snippets import extract  # noqa: E402
 from verify_python import verify as verify_python_snippet  # noqa: E402
 from verify_rust import verify as verify_rust_snippet  # noqa: E402
+from verify_scala import diagnostic_mismatches as scala_diagnostic_mismatches
 from verify_scala import verify as verify_scala_snippet  # noqa: E402
 from verify_typescript import verify as verify_typescript_snippet  # noqa: E402
 from verify_typescript import diagnostic_mismatches as ts_diagnostic_mismatches  # noqa: E402
@@ -228,6 +229,11 @@ def verify_all(snippets: list[dict]) -> list[dict]:
                 has_errors=not res["scalac"]["ok"],
                 ran=res["scalac"]["ran"],
             )
+            if entry["status"] == "expected_fail":
+                mismatches = scala_diagnostic_mismatches(snip["source"], expected_errors, attributes, res["scalac"]["errors"])
+                if mismatches:
+                    entry["status"] = "expected_fail_mismatched"
+                    entry["missing_error_codes"] = mismatches
         elif kind == "typescript":
             res = verify_typescript_snippet(snip["source"])
             entry["tool"] = "tsc"

@@ -115,10 +115,12 @@ Technique files use stable IDs (`T01-algebraic-data-types.md`) shared across lan
 
 ## Release checks
 
-Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or later, rustup, and the Codex, OpenCode, and Claude Code CLIs on your path. The Rust project pins its toolchain and WebAssembly target.
+Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or later, rustup, Scala CLI, JDK 21, and the Codex, OpenCode, and Claude Code CLIs on your path. The Rust project pins its toolchain and WebAssembly target.
+
+For Scala changes, `make verify-scala` compiles the guide with the Scala version and dependencies from `projects/scala-project/build.sbt`. `make verify-scala-evals` scores all four fixture pairs and runs the scorer regressions and runnable guide examples. The examples run with the reference build’s strict compiler options. The first value probe pulls the pinned JRE 21 image.
 
 For Rust content changes, `make verify-rust` checks the catalog and use-case snippets with the compiler. It also runs documentation tests from six use-case pages. `make verify-rust-evals` checks the Rust evaluation fixtures, including normal division, division by zero, and signed overflow.
 
-Run `make setup` to install the project dependencies. Start Docker or Podman for the Python and TypeScript behavioral checks. Run `make verify-python` to check the guide and `make verify-python-evals` to run the evaluation fixtures, regression tests, and executable examples. For TypeScript, `make verify-typescript` checks the guide and `make verify-typescript-evals` runs all four evaluation pairs, their regression tests, and the published executable examples. [Evaluation setup](evals/behavioral/README.md)
+Run `make setup` to install the project dependencies. Start Docker or Podman for the Python, Scala, and TypeScript behavioral checks. Run `make verify-python` to check the guide and `make verify-python-evals` to run the evaluation fixtures, regression tests, and executable examples. For TypeScript, `make verify-typescript` checks the guide and `make verify-typescript-evals` runs all four evaluation pairs, their regression tests, and the published executable examples. [Evaluation setup](evals/behavioral/README.md)
 
 The release check runs these targets and the repository tests. It installs the six skills from the checkout into a temporary project, validates their resources, and checks discovery in Codex and OpenCode. It also tests the local Claude marketplace and command list. [Agent Skills specification](https://agentskills.io/specification)

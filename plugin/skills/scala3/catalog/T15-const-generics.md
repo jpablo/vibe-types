@@ -7,7 +7,7 @@
 Scala 3 does not have a dedicated `const N: Int` generic parameter syntax like Rust. Instead, it achieves the same effect through a combination of features:
 
 - **Singleton / literal types** — every literal value has a type that is just that value: `42` has type `42`, `"hello"` has type `"hello"`. These types are subtypes of their widened form (`42 <: Int`).
-- **`inline` parameters** — force compile-time evaluation of arguments, ensuring values are known statically.
+- **`inline` parameters** — substitute the argument expression at the call site. Use `inline if` or `constValue` where a constant is required.
 - **`constValue[T]`** — extract the value from a singleton type at compile time.
 - **`compiletime.ops`** — type-level arithmetic, boolean, and string operations on singleton types.
 - **Match types** — compute types from types, enabling type-level conditionals and recursion.
@@ -26,33 +26,22 @@ More specifically:
 
 ## Minimal snippet
 
+A literal dimension identifies an operation's input type. Check the dimension once when data enters the program. [Sized vector and dot product](../usecases/UC18-type-arithmetic.md)
+
 ```scala
-import scala.compiletime.constValue
-import scala.compiletime.ops.int.*
-
-// A type-safe vector with its length in the type
-class Vec[N <: Int](val data: Array[Double]):
-  inline def length: Int = constValue[N]
-
-// Type-level addition: concatenating two vectors
-def concat[A <: Int, B <: Int](a: Vec[A], b: Vec[B]): Vec[A + B] =
-  Vec[A + B](a.data ++ b.data)
-
-val v3 = Vec[3](Array(1.0, 2.0, 3.0))
-val v2 = Vec[2](Array(4.0, 5.0))
-val v5: Vec[5] = concat(v3, v2)      // OK — 3 + 2 = 5
-// val bad: Vec[4] = concat(v3, v2)   // compile error — Vec[5] ≠ Vec[4]
+import scala.compiletime.ops.int.+
+summon[(3 + 2) =:= 5]
 ```
 
 ## Interaction with other features
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Match types** [-> T41](T41-match-types.md)(T41-match-types.md) | Match types enable type-level pattern matching on singleton types — the mechanism for type-level `if`/`else` and recursion. |
-| **Inline & compiletime** [-> T16](T16-compile-time-ops.md)(T16-compile-time-ops.md) | `inline` forces compile-time evaluation; `constValue` bridges type-level singletons to value-level constants. These are the runtime extraction mechanism. |
-| **Opaque types** [-> T03](T03-newtypes-opaque.md)(T03-newtypes-opaque.md) | Combine with singleton types for zero-cost dimensional wrappers: `opaque type Meters = Double` with type-level unit tracking. |
-| **Generics** [-> catalog/T04](T04-generics-bounds.md) | Singleton types slot into generic type parameters with upper bounds: `[N <: Int]`. |
-| **Type lambdas** [-> T40](T40-type-lambdas.md)(T40-type-lambdas.md) | Higher-kinded abstractions can be parameterized by singleton types for compile-time polymorphism. |
+| **Match types** [-> T41](T41-match-types.md) | Match types enable type-level pattern matching on singleton types — the mechanism for type-level `if`/`else` and recursion. |
+| **Inline & compiletime** [-> T16](T16-compile-time-ops.md) | `inline` permits specialization; `constValue` bridges type-level singletons to value-level constants. These are the runtime extraction mechanism. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | Combine with singleton types for zero-cost dimensional wrappers: `opaque type Meters = Double` with type-level unit tracking. |
+| **Generics** [-> T04](T04-generics-bounds.md) | Singleton types slot into generic type parameters with upper bounds: `[N <: Int]`. |
+| **Type lambdas** [-> T40](T40-type-lambdas.md) | Higher-kinded abstractions can be parameterized by singleton types for compile-time polymorphism. |
 
 ## Gotchas and limitations
 
@@ -62,7 +51,7 @@ val v5: Vec[5] = concat(v3, v2)      // OK — 3 + 2 = 5
 
 3. **Type-level ops cover several primitive kinds.** `compiletime.ops` provides operation packages for `int` and `long`, and also `float`, `double`, `string`, `boolean`, and `any`. For anything not covered, you need custom match types.
 
-4. **No runtime-to-compile-time bridge.** You cannot take a runtime `Int` and use it as a singleton type parameter. The value must be a literal or computed from other compile-time values. An `inline` parameter is *not* the gate: `inline def twice(inline n: Int) = n + n` happily accepts `twice(scala.util.Random.nextInt())`, because the argument is simply substituted into the body. To actually require a constant, consume the parameter with something that needs one — `inline if`, `inline match`, `constValue`, or `error`.
+4. **A singleton need not be a known constant.** A stable value `n: Int` has a singleton type `n.type` even when its value comes from input. The compiler cannot reduce arithmetic on that unknown value to a numeric literal. Check runtime dimensions in the factory. Use `constValue` when the actual value must be available at compile time.
 
 5. **Error messages can be cryptic.** When type-level arithmetic fails, the operands are already reduced, so you see the computed `(5 : Int)` not matching `(4 : Int)` — clear enough — but complex expressions and unreduced match types produce long type-level error messages.
 
@@ -76,28 +65,38 @@ Compared to Rust's const generics: Rust added a dedicated syntax (`const N: usiz
 
 ## Example A — Type-safe matrix multiplication
 
-```scala
-import scala.compiletime.ops.int.*
+The factory checks every row and copies it into immutable storage. It retains the column count even when there are zero rows. Multiplication requires the left column count and the right row count to have the same type.
 
-class Matrix[Rows <: Int, Cols <: Int](
-  val data: Array[Array[Double]]
-)
+```scala,run
+final class Matrix[R <: Int, C <: Int] private (
+  val rows: Vector[Vector[Double]], val rowCount: R, val colCount: C
+):
+  def multiply[P <: Int](other: Matrix[C, P]): Matrix[R, P] =
+    val cells = Vector.tabulate(rowCount, other.colCount) { (r, p) =>
+      rows(r).indices.iterator.map(c => rows(r)(c) * other.rows(c)(p)).sum
+    }
+    new Matrix(cells, rowCount, other.colCount)
 
-// Multiplication: (M × N) * (N × P) = (M × P)
-// The shared dimension N must match — enforced by the type system
-def multiply[M <: Int, N <: Int, P <: Int](
-  a: Matrix[M, N],
-  b: Matrix[N, P]   // N must be the same singleton type
-): Matrix[M, P] =
-  // implementation omitted — the constraint is in the signature
-  ???
+object Matrix:
+  def from[R <: Int, C <: Int](input: IterableOnce[IterableOnce[Double]])(
+    using r: ValueOf[R], c: ValueOf[C]
+  ): Option[Matrix[R, C]] =
+    val rows = input.iterator.map(row => Vector.from(row)).toVector
+    Option.when(c.value >= 0 && rows.size == r.value && rows.forall(_.size == c.value))(
+      new Matrix(rows, r.value, c.value))
 
-val m23 = Matrix[2, 3](Array(Array(1.0, 2.0, 3.0), Array(4.0, 5.0, 6.0)))
-val m34 = Matrix[3, 4](???)
-val result: Matrix[2, 4] = multiply(m23, m34)  // OK — inner dimension 3 matches
-
-// val bad = multiply(m23, Matrix[4, 2](???))
-// compile error: Matrix[3, _] expected but Matrix[4, _] found
+@main def matrixExample(): Unit =
+  val row = scala.collection.mutable.ArrayBuffer(2.0, 3.0)
+  val left = Matrix.from[1, 2](List(row)).get
+  val right = Matrix.from[2, 1](List(List(4.0), List(5.0))).get
+  row(0) = 100.0
+  val result: Matrix[1, 1] = left.multiply(right)
+  assert(result.rows == Vector(Vector(23.0)))
+  assert(Matrix.from[2, 2](List(List(1.0, 2.0), List(3.0))).isEmpty)
+  val empty = Matrix.from[0, 2](Nil).get
+  assert(empty.multiply(right).colCount == 1)
+  val zeroCols = Matrix.from[1, 0](List(Nil)).get
+  assert(zeroCols.multiply(empty).rows == Vector(Vector(0.0, 0.0)))
 ```
 
 ## Example B — Compile-time bounds checking
@@ -162,9 +161,9 @@ Note: a match type could not be fully reduced:
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) — Encode valid ranges in types so out-of-bounds values don't compile.
-- [-> UC-18](../usecases/UC18-type-arithmetic.md) — Type-level arithmetic for dimensional analysis and matrix operations.
-- [-> UC-12](../usecases/UC12-compile-time.md) — Compile-time computation and specialization.
+- [-> UC01](../usecases/UC01-invalid-states.md) — Encode valid ranges in types so out-of-bounds values don't compile.
+- [-> UC18](../usecases/UC18-type-arithmetic.md) — Type-level arithmetic for dimensional analysis and matrix operations.
+- [-> UC12](../usecases/UC12-compile-time.md) — Compile-time computation and specialization.
 
 ## Source anchors
 

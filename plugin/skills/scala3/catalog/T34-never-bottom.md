@@ -46,7 +46,7 @@ def complexAlgorithm(data: List[Int]): Map[String, List[Double]] =
 //> using option "-Yexplicit-nulls"
 // With -Yexplicit-nulls:
 @main def explicitNullsDemo(): Unit =
-  val s: String = null        // error: Found Null, Required String
+  val s: String = null        // error[E007]: Found Null, Required String
   val s2: String | Null = null // OK: Null is part of the union
 
   def fromJava(s: String | Null): Option[String] =
@@ -70,12 +70,12 @@ val strOpt: Opt[String] = Opt.Non  // same: widens to any Opt[A]
 
 | Feature | How it composes |
 |---|---|
-| **Variance** [-> catalog/T08](T08-variance-subtyping.md) | `Nothing` is the bottom of the subtype lattice, so covariant containers (`List[+A]`, `Option[+A]`) can hold `Nothing` and widen to any element type. Contravariant containers reverse this: `Printer[Nothing]` is the *top* of the `Printer` hierarchy. |
-| **Union / intersection types** [-> catalog/T02](T02-union-intersection.md) | `A | Nothing` simplifies to `A` (Nothing is the identity for unions). `A & Nothing` simplifies to `Nothing` (Nothing absorbs intersections). Under explicit nulls, `String | Null` is the idiomatic nullable type. |
-| **Enums / ADTs** [-> catalog/T01](T01-algebraic-data-types.md) | Singleton enum cases with no type parameter (like `None`, `Nil`) extend the parent with `Nothing` as the type argument, enabling covariant widening. |
-| **Generics & bounds** [-> catalog/T04](T04-generics-bounds.md) | `Nothing` satisfies any upper bound: `Nothing <: A` for all `A`. This means `Nothing` can be substituted for any bounded type parameter. Lower bounds `A >: Nothing` are always satisfied and thus vacuous. |
-| **Type aliases** [-> catalog/T23](T23-type-aliases.md) | `type Never = Nothing` is a valid transparent alias. Libraries sometimes define `type Absurd = Nothing` for documentation purposes. |
-| **Null safety** [-> catalog/T13](T13-null-safety.md) | Under `-Yexplicit-nulls`, `Null` is decoupled from the reference type hierarchy. Only `T | Null` can hold `null`, making nullable APIs explicit at the type level. |
+| **Variance** [-> T08](T08-variance-subtyping.md) | `Nothing` is the bottom of the subtype lattice, so covariant containers (`List[+A]`, `Option[+A]`) can hold `Nothing` and widen to any element type. Contravariant containers reverse this: `Printer[Nothing]` is the *top* of the `Printer` hierarchy. |
+| **Union / intersection types** [-> T02](T02-union-intersection.md) | `A | Nothing` simplifies to `A` (Nothing is the identity for unions). `A & Nothing` simplifies to `Nothing` (Nothing absorbs intersections). Under explicit nulls, `String | Null` is the idiomatic nullable type. |
+| **Enums / ADTs** [-> T01](T01-algebraic-data-types.md) | Singleton enum cases with no type parameter (like `None`, `Nil`) extend the parent with `Nothing` as the type argument, enabling covariant widening. |
+| **Generics & bounds** [-> T04](T04-generics-bounds.md) | `Nothing` satisfies any upper bound: `Nothing <: A` for all `A`. This means `Nothing` can be substituted for any bounded type parameter. Lower bounds `A >: Nothing` are always satisfied and thus vacuous. |
+| **Type aliases** [-> T23](T23-type-aliases.md) | `type Never = Nothing` is a valid transparent alias. Libraries sometimes define `type Absurd = Nothing` for documentation purposes. |
+| **Null safety** [-> T13](T13-null-safety.md) | Under `-Yexplicit-nulls`, `Null` is decoupled from the reference type hierarchy. Only `T | Null` can hold `null`, making nullable APIs explicit at the type level. |
 
 ## Gotchas and limitations
 
@@ -156,11 +156,11 @@ In the type hierarchy:
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) Using Nothing to represent impossible states in sealed hierarchies
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Empty collection types and covariant widening in domain models
-- [-> UC-08](../usecases/UC08-error-handling.md) `Nothing` return type for error-handling functions that always throw
-- [-> UC-16](../usecases/UC16-nullability.md) `Null` type and explicit nulls for null-safe APIs
-- [-> UC-17](../usecases/UC17-variance.md) Bottom type interaction with variance in generic container design
+- [-> UC01](../usecases/UC01-invalid-states.md) Using Nothing to represent impossible states in sealed hierarchies
+- [-> UC02](../usecases/UC02-domain-modeling.md) Empty collection types and covariant widening in domain models
+- [-> UC08](../usecases/UC08-error-handling.md) `Nothing` return type for error-handling functions that always throw
+- [-> UC16](../usecases/UC16-nullability.md) `Null` type and explicit nulls for null-safe APIs
+- [-> UC17](../usecases/UC17-variance.md) Bottom type interaction with variance in generic container design
 
 ## Source anchors
 

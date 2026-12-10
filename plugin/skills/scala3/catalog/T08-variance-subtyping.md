@@ -83,7 +83,7 @@ val f: Cat => Animal = (c: Cat) => c
 val g: Animal => Cat = ???
 
 // Function1 is contravariant in input, covariant in output:
-val h: Animal => Animal = f  // error: Cat => Animal is not Animal => Animal
+val h: Animal => Animal = f  // error[E007]: Cat => Animal is not Animal => Animal
 val i: Cat => Animal = g     // OK: Animal => Cat <: Cat => Animal
 ```
 
@@ -91,12 +91,12 @@ val i: Cat => Animal = g     // OK: Animal => Cat <: Cat => Animal
 
 | Feature | How it composes |
 |---|---|
-| **Enums / ADTs** [-> catalog/T01](T01-algebraic-data-types.md) | Enum type parameters carry variance: `enum Option[+A]`. Cases inherit the parent's variance. A case with a contravariant field (e.g., a callback) must declare its own type parameter and an explicit `extends`: `case Node[A](..., f: A => Boolean) extends Tree[A]` -- which is exactly the fix the compiler suggests. |
-| **Opaque types** [-> catalog/T03](T03-newtypes-opaque.md) | An opaque type may carry variance annotations, but they are checked against the **right-hand side**, exactly as for a class. `opaque type IArray[+T] = Array[T]` is rejected (`covariant type parameter T occurs in invariant position in Array[T]`), and adding declared bounds does not relax the check. The stdlib definition is `opaque type IArray[+T] = Array[? <: T]` -- the wildcard is what makes the representation covariance-compatible. |
-| **Generics & bounds** [-> catalog/T04](T04-generics-bounds.md) | Lower bounds (`B >: A`) are the standard escape hatch for using a covariant type parameter in contravariant position (e.g., method arguments in covariant containers). |
-| **Type lambdas** [-> catalog/T40](T40-type-lambdas.md) | Type lambda parameters cannot carry variance annotations. Variance can only be declared on named type definitions (`type`, `trait`, `class`). |
-| **Given instances** [-> catalog/T05](T05-type-classes.md) | Type-class instances for covariant types must be careful: `given Ordering[List[A]]` with covariant `List[+A]` requires that the instance handle the widened type correctly. |
-| **Union / intersection types** [-> catalog/T02](T02-union-intersection.md) | Covariant type constructors distribute over intersections: `List[A & B] <: List[A] & List[B]`. Contravariant constructors distribute over unions. |
+| **Enums / ADTs** [-> T01](T01-algebraic-data-types.md) | Enum type parameters carry variance: `enum Option[+A]`. Cases inherit the parent's variance. A case with a contravariant field (e.g., a callback) must declare its own type parameter and an explicit `extends`: `case Node[A](..., f: A => Boolean) extends Tree[A]` -- which is exactly the fix the compiler suggests. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | An opaque type may carry variance annotations, but they are checked against the **right-hand side**, exactly as for a class. `opaque type IArray[+T] = Array[T]` is rejected (`covariant type parameter T occurs in invariant position in Array[T]`), and adding declared bounds does not relax the check. The stdlib definition is `opaque type IArray[+T] = Array[? <: T]` -- the wildcard is what makes the representation covariance-compatible. |
+| **Generics & bounds** [-> T04](T04-generics-bounds.md) | Lower bounds (`B >: A`) are the standard escape hatch for using a covariant type parameter in contravariant position (e.g., method arguments in covariant containers). |
+| **Type lambdas** [-> T40](T40-type-lambdas.md) | Type lambda parameters cannot carry variance annotations. Variance can only be declared on named type definitions (`type`, `trait`, `class`). |
+| **Given instances** [-> T05](T05-type-classes.md) | Type-class instances for covariant types must be careful: `given Ordering[List[A]]` with covariant `List[+A]` requires that the instance handle the widened type correctly. |
+| **Union / intersection types** [-> T02](T02-union-intersection.md) | Covariant type constructors distribute over intersections: `List[A & B] <: List[A] & List[B]`. Contravariant constructors distribute over unions. |
 
 ## Gotchas and limitations
 
@@ -161,10 +161,10 @@ Note: variance errors carry **no** `[Exxx]` error id -- their header is a bare
 
 ## Use-case cross-references
 
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Covariant domain hierarchies for sum types and sealed traits
-- [-> UC-07](../usecases/UC14-extensibility.md) Contravariant type classes for serialization / formatting
-- [-> UC-17](../usecases/UC17-variance.md) Designing variance-correct collection APIs
-- [-> UC-01](../usecases/UC01-invalid-states.md) Using variance to prevent invalid state transitions in typed state machines
+- [UC02](../usecases/UC02-domain-modeling.md) Covariant domain hierarchies for sum types and sealed traits
+- [UC19](../usecases/UC19-serialization.md) Contravariant type classes for serialization / formatting
+- [UC17](../usecases/UC17-variance.md) Designing variance-correct collection APIs
+- [UC17](../usecases/UC17-variance.md) Using variance to prevent invalid state transitions in typed state machines
 
 ## Source anchors
 

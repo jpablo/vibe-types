@@ -67,9 +67,9 @@ Scala has no universe levels at all, so `Sort u` and universe polymorphism have 
 
 What `AnyKind` ranges over is the arity of a type constructor: `*` (`Int`), `* -> *` (`List`), `* -> * -> *` (`Map`), `(* -> *) -> *` (`[F[_]] =>> Int`), and so on — that hierarchy is unbounded too, just along a different axis. Lean needs no `AnyKind` because it spells those shapes as ordinary function types between universes: Scala's `F[_]` is simply Lean's `Type -> Type`. Kind polymorphism is a convenience for writing arity-agnostic signatures; it carries none of the consistency burden that Lean's universes do.
 
-## Use-Case Cross-References
+## Related techniques
 
-- `[-> UC-06](../usecases/UC13-state-machines.md)` Macro libraries that need to represent and manipulate types of any kind via `Type[T <: AnyKind]`.
-- `[-> UC-11](../usecases/UC18-type-arithmetic.md)` Generic type-level programming that abstracts over type constructor arity.
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Quote pattern matching on higher-kinded types using `type f[X]; f` patterns.
-- `[-> UC-07](../usecases/UC14-extensibility.md)` Defining universal type tags or type witnesses that work across all kinds.
+- [T17](T17-macros-metaprogramming.md) Macro libraries that need to represent and manipulate types of any kind via `Type[T <: AnyKind]`.
+- [T40](T40-type-lambdas.md) Generic type-level programming that abstracts over type constructor arity.
+- [T17](T17-macros-metaprogramming.md) Quote pattern matching on higher-kinded types using `type f[X]; f` patterns.
+- [T59](T59-existential-types.md) Defining universal type tags or type witnesses that work across all kinds.

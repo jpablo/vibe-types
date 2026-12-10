@@ -2,16 +2,16 @@
 
 ## The Constraint
 
-Track concurrent effects, enforce structured concurrency, and prevent data races at the type level. Scala 3 has no built-in `Send`/`Sync` markers, but library ecosystems — ZIO, Cats Effect, Akka Typed, and Ox — encode concurrency discipline into their type systems.
+A scope ties child tasks to an owner. Shared state still needs synchronization. Two fibers can lose updates to an ordinary `var`. A `Ref.update` operation makes the entire change atomic. Separate `get` and `set` calls can still lose an update.
 
 ## Feature Toolkit
 
 | Feature | Role | Link |
 |---|---|---|
-| Effect tracking | Library effect types (`IO`, `ZIO`, `Task`) encode side effects in the type signature | [-> T12](../catalog/T12-effect-tracking.md)(../catalog/T12-effect-tracking.md) |
-| Type classes | `Concurrent`, `Async`, `Temporal` hierarchies constrain which effects a function may use | [-> T05](../catalog/T05-type-classes.md)(../catalog/T05-type-classes.md) |
-| Context functions | Thread capabilities (scopes, runtimes) implicitly through call chains | [-> T42](../catalog/T42-context-functions.md)(../catalog/T42-context-functions.md) |
-| Opaque types | Zero-cost wrappers for fiber IDs, refs, and scoped tokens | [-> T03](../catalog/T03-newtypes-opaque.md)(../catalog/T03-newtypes-opaque.md) |
+| Effect tracking | Library effect types (`IO`, `ZIO`, `Task`) encode side effects in the type signature | [-> T12](../catalog/T12-effect-tracking.md) |
+| Type classes | `Concurrent`, `Async`, `Temporal` hierarchies constrain which effects a function may use | [-> T05](../catalog/T05-type-classes.md) |
+| Context functions | Thread capabilities (scopes, runtimes) implicitly through call chains | [-> T42](../catalog/T42-context-functions.md) |
+| Opaque types | Zero-cost wrappers for fiber IDs, refs, and scoped tokens | [-> T03](../catalog/T03-newtypes-opaque.md) |
 
 ## Patterns
 
@@ -35,7 +35,7 @@ val forked: ZIO[Any, Nothing, Fiber[Throwable, String]] =
   fetchUser.fork
 
 // Structured concurrency with scoped fibers:
-val scoped: ZIO[Scope, Throwable, String] =
+val scoped: Task[String] =
   ZIO.scoped {
     for
       fiber <- fetchUser.forkScoped
@@ -44,29 +44,71 @@ val scoped: ZIO[Scope, Throwable, String] =
   }
 ```
 
-### 2 — Cats Effect with Concurrent type class
+### 2 — Keep a resource open until child cleanup finishes
 
-Cats Effect uses a type-class hierarchy to constrain which effects a function may perform.
+Place both tasks inside `Resource.use`. If one task fails, `parTupled` cancels its sibling and waits for the sibling's finalizer. The outer resource then closes. A child started elsewhere needs its own lifetime management.
 
-```scala
+This example uses `Deferred` to hold cleanup open and `Ref.update` to record events. It checks the order without sleeps. The timed waits make a missing signal visible.
+
+```scala,run
+//> using dep "org.typelevel::cats-effect:3.7.0"
 import cats.effect.*
 import cats.effect.implicits.*
 import cats.syntax.all.*
+import java.io.{BufferedWriter, StringWriter}
+import scala.concurrent.duration.*
 
-// Only requires Concurrent — works with IO or any effect type
-def fetchBoth[F[_]: Concurrent](
-  fa: F[String],
-  fb: F[Int]
-): F[(String, Int)] =
-  (fa, fb).parTupled
+object OwnerExample extends IOApp.Simple:
+  def run: IO[Unit] =
+    val failure = new IllegalStateException("peer failed")
+    val output = new StringWriter()
+    for
+      started <- Deferred[IO, Unit]
+      cleaning <- Deferred[IO, Unit]
+      finish <- Deferred[IO, Unit]
+      events <- Ref.of[IO, List[String]](Nil)
+      resource = Resource.make(IO(new BufferedWriter(output))) { writer =>
+        IO(writer.close()) *> events.update(_ :+ "closed")
+      }
+      owner = resource.use { writer =>
+        val worker = (started.complete(()) *> IO.never[Unit]).onCancel {
+          cleaning.complete(()) *> finish.get.timeout(5.seconds) *>
+            IO(writer.write("cleanup")) *> events.update(_ :+ "cleaned")
+        }
+        val peer = started.get *> IO.raiseError[Unit](failure)
+        (worker, peer).parTupled.void
+      }
+      _ <- owner.attempt.background.use { join =>
+        for
+          _ <- cleaning.get.timeout(5.seconds)
+          before <- events.get
+          _ <- IO(assert(before.isEmpty))
+          _ <- finish.complete(())
+          result <- join.flatMap(_.embedNever).timeout(5.seconds)
+          _ <- IO(assert(result == Left(failure)))
+        yield ()
+      }
+      after <- events.get
+      _ <- IO(assert(after == List("cleaned", "closed") && output.toString == "cleanup"))
+    yield ()
 
-// Ref for safe shared mutable state:
-def counter[F[_]: Concurrent]: F[Ref[F, Int]] =
-  Ref.of[F, Int](0)
+```
 
-// Resource for structured lifecycle:
-def managed[F[_]: Async]: Resource[F, String] =
-  Resource.make(Async[F].delay("acquired"))(r => Async[F].delay(()))
+For shared counters, keep the read and write in the same operation.
+
+```scala,run
+//> using dep "org.typelevel::cats-effect:3.7.0"
+import cats.effect.*
+import cats.syntax.all.*
+
+object CounterExample extends IOApp.Simple:
+  def run: IO[Unit] =
+    for
+      count <- Ref.of[IO, Int](0)
+      _ <- (count.update(_ + 1), count.update(_ + 1)).parTupled
+      value <- count.get
+      _ <- IO(assert(value == 2))
+    yield ()
 ```
 
 ### 3 — Akka Typed actors for message-typed concurrency
@@ -91,7 +133,7 @@ val greeter: Behavior[Command] = Behaviors.receive { (ctx, msg) =>
     case Command.Stop =>
       Behaviors.stopped
 }
-// greeter ! "raw string"  // compile error — Command expected
+// Given an ActorRef[Command], sending it a String is a type error.
 ```
 
 ### 4 — Ox for structured concurrency with scoped threads
@@ -111,7 +153,7 @@ val result: (String, Int) = supervised {
 def fetchName(): String = "Alice"
 def fetchAge(): Int = 30
 
-// Racing — first to complete wins, others are cancelled:
+// raceSuccess returns the first successful result and cancels the other tasks:
 val fastest: String = supervised {
   raceSuccess(
     () => { Thread.sleep(100); "slow" },

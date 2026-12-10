@@ -8,11 +8,11 @@ Perform numeric computations and enforce numeric constraints at compile time. Di
 
 | Feature | Role | Link |
 |---|---|---|
-| Compiletime ops | Type-level `+`, `-`, `*`, `/`, `<`, `>=` over singleton `Int` types | [-> T16](../catalog/T16-compile-time-ops.md)(../catalog/T16-compile-time-ops.md) |
-| Match types | Recursive type-level computation (Peano encoding, type-level lists) | [-> T41](../catalog/T41-match-types.md)(../catalog/T41-match-types.md) |
-| Inline / constValue | Force compile-time evaluation; extract singleton types as values | [-> T16](../catalog/T16-compile-time-ops.md)(../catalog/T16-compile-time-ops.md) |
+| Compiletime ops | Type-level `+`, `-`, `*`, `/`, `<`, `>=` over singleton `Int` types | [-> T16](../catalog/T16-compile-time-ops.md) |
+| Match types | Recursive type-level computation (Peano encoding, type-level lists) | [-> T41](../catalog/T41-match-types.md) |
+| Inline / constValue | Force compile-time evaluation; extract singleton types as values | [-> T16](../catalog/T16-compile-time-ops.md) |
 | Singleton types | Literal types like `3`, `true` that carry values into the type system | — |
-| Macros | Escape hatch for arithmetic that exceeds `compiletime.ops` | [-> T17](../catalog/T17-macros-metaprogramming.md)(../catalog/T17-macros-metaprogramming.md) |
+| Macros | Escape hatch for arithmetic that exceeds `compiletime.ops` | [-> T17](../catalog/T17-macros-metaprogramming.md) |
 
 ## Patterns
 
@@ -31,28 +31,31 @@ val ok  = posOnly(5)   // compiles — 5 > 0 is true
 // val no = posOnly(-1) // compile error — -1 > 0 is false
 ```
 
-### 2 — Type-safe vector dimensions
+### 2 — Check input dimensions before computing a dot product
 
-Encode length in the type to reject mismatched operations at compile time.
+The factory copies the input and compares its length with the requested literal size. Successful construction lets other methods rely on that size.
 
-```scala
-import scala.compiletime.ops.int.*
+```scala,run
+import scala.compiletime.ops.int.+
 
-final class Vec[N <: Int](val data: Array[Double]):
-  def length: N = data.length.asInstanceOf[N]
+final class Vec[N <: Int] private (val values: Vector[Double], val length: N):
+  def dot(other: Vec[N]): Double = values.lazyZip(other.values).map(_ * _).sum
+  def concat[M <: Int](other: Vec[M])(using size: ValueOf[N + M]): Vec[N + M] =
+    new Vec(values ++ other.values, size.value)
 
-  infix def dot(that: Vec[N]): Double =
-    data.zip(that.data).map(_ * _).sum
+object Vec:
+  def from[N <: Int](input: IterableOnce[Double])(using size: ValueOf[N]): Option[Vec[N]] =
+    val values = Vector.from(input)
+    Option.when(values.size == size.value)(new Vec(values, size.value))
 
-  def concat[M <: Int](that: Vec[M]): Vec[N + M] =
-    Vec(data ++ that.data)
-
-val v3: Vec[3] = Vec(Array(1.0, 2.0, 3.0))
-val v2: Vec[2] = Vec(Array(4.0, 5.0))
-
-val v5: Vec[5] = v3.concat(v2)  // compiles — 3 + 2 = 5
-v3.dot(v3)                       // compiles — both Vec[3]
-// v3.dot(v2)                    // compile error — Vec[3] vs Vec[2]
+@main def vectorExample(): Unit =
+  val input = Array(1.0, 2.0)
+  val pair = Vec.from[2](input).get
+  input(0) = 99
+  assert(pair.length == 2 && pair.dot(pair) == 5.0)
+  assert(Vec.from[3](input).isEmpty)
+  val four: Vec[4] = pair.concat(pair)
+  assert(four.values == Vector(1.0, 2.0, 1.0, 2.0))
 ```
 
 ### 3 — Match type recursion for Peano-like encoding

@@ -1,5 +1,7 @@
 # Use-Case Index — Navigation Guide
 
+[Open the complete usecases index](../README.md#part-ii-use-case-index)
+
 ## Purpose
 
 Part II of this guide is the **Use-Case Index**: one document per category of compile-time constraint. Each document answers the question:
@@ -24,7 +26,7 @@ Every use-case document follows this template:
 
 ## Numbering
 
-Use-case documents are numbered `01`–`15`. Cross-references use `[-> UC-nn]` notation throughout the guide.
+The 20 use cases have stable IDs from UC01 through UC21. UC20 is unused. The index uses the ID in each filename.
 
 ## Snippet Style
 

@@ -166,12 +166,12 @@ def setForExpr[T: Type](using Quotes): Expr[Set[T]] =
 | **scalafix** | Rewrite rules and linting using semantic analysis; automated code migrations | [scalacenter.github.io/scalafix](https://scalacenter.github.io/scalafix/) |
 | **bleep** | Build tool with macro-friendly compilation; first-class support for multi-stage builds | [github.com/oyvindberg/bleep](https://github.com/oyvindberg/bleep) |
 
-## Use-Case Cross-References
+## Related techniques and use cases
 
-- `[-> UC-01](../usecases/UC01-invalid-states.md)` Compile-time code generation for boilerplate elimination (serializers, codecs, lenses).
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Optimizing DSLs by fusing operations at compile time via quote pattern matching.
-- `[-> UC-08](../usecases/UC15-equality.md)` Conditional implicit summoning in macros with `Expr.summon`.
-- `[-> UC-11](../usecases/UC18-type-arithmetic.md)` Staged computation for performance-critical numeric code (power, polynomial evaluation).
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Custom compile-time error messages for domain-specific validation.
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Entry point: `inline def` + `${ ... }` connects inline (doc 17) to macros.
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Runtime multi-stage programming with `scala.quoted.staging`.
+- [UC12](../usecases/UC12-compile-time.md) Compile-time code generation for boilerplate elimination (serializers, codecs, lenses).
+- [UC09](../usecases/UC09-builder-config.md) Optimizing DSLs by fusing operations at compile time via quote pattern matching.
+- [T05](T05-type-classes.md) Conditional implicit summoning in macros with `Expr.summon`.
+- [UC12](../usecases/UC12-compile-time.md) Staged computation for performance-critical numeric code (power, polynomial evaluation).
+- [UC12](../usecases/UC12-compile-time.md) Custom compile-time error messages for domain-specific validation.
+- [T16](T16-compile-time-ops.md) Entry point: `inline def` + `${ ... }` connects inline (doc 17) to macros.
+- [UC12](../usecases/UC12-compile-time.md) Runtime multi-stage programming with `scala.quoted.staging`.

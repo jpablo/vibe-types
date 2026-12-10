@@ -22,8 +22,8 @@ Probe units per language (`task["lang"]`):
     plays the role of `pub`, and probes reference the API as `sol.<name>`.
   * python — a separate consumer imports the solution and Pyright checks both
     modules in basic mode. Negative probes specify the rule at the misuse.
-  * scala3 — `object sol { <solution> }` + the probe inside an `@main` stub
-    with `import sol.*`; object privacy plays the role of `pub`.
+  * scala3 — a separate caller imports sol.*. Negative probes identify the
+    diagnostic at the misuse. A disposable JVM executes the value probes.
   * lean — solution + probe commands (`#check …`) concatenated; Lean elaborates
     every command, so an ill-typed probe term is a compile error.
 
@@ -44,7 +44,6 @@ import re
 import tempfile
 import subprocess
 import sys
-import textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -55,7 +54,7 @@ from python_runtime import run_python_probe  # noqa: E402
 from typescript_runtime import run_node_probe  # noqa: E402
 import verify_python  # noqa: E402  — reuse the python-project venv's pyright
 import verify_rust  # noqa: E402  — reuse the rust-project type-checker
-import verify_scala  # noqa: E402  — reuse the scala-project pinned scala-cli
+import scala_runtime  # noqa: E402
 import verify_typescript  # noqa: E402  — reuse the typescript-project pinned tsc
 
 
@@ -209,17 +208,8 @@ def python_rejects_misuse(probe: dict, errors: list) -> bool:
 
 
 def compile_unit_scala(solution: str, probe: str) -> tuple[bool, list]:
-    """Compile `object sol { <solution> }` + `probe` (in an @main stub after
-    `import sol.*`, so object privacy applies). True iff no errors."""
-    src = f"object sol {{\n{textwrap.indent(solution.rstrip(), '  ')}\n}}\n"
-    if probe.strip():
-        src += (f"\n@main def _l2Probe(): Unit = {{\n  import sol.*\n"
-                f"{textwrap.indent(probe.rstrip(), '  ')}\n  ()\n}}\n")
-    res = verify_scala.verify(src)["scalac"]
-    errors = res["errors"] or []
-    if not res["ran"] or (not errors and res.get("raw_stderr")):
-        raise RuntimeError(f"scala-cli failed to run: {res.get('raw_stderr') or 'not available'}")
-    return (bool(res["ok"]) and not errors), errors
+    compiled, errors, _ = scala_runtime.check_scala_probe(solution, probe)
+    return compiled, errors
 
 
 def compile_unit_lean(solution: str, probe: str) -> tuple[bool, list]:
@@ -259,6 +249,8 @@ def score_solution(task: dict, solution: str) -> dict:
                 raise ValueError("Runtime probes must be positive")
             if task["lang"] == "rust":
                 compiled, passed = run_rust_probe(solution, p["code"])
+            elif task["lang"] == "scala3":
+                compiled, _, passed = scala_runtime.check_scala_probe(solution, p["code"], execute=True)
             elif task["lang"] == "typescript":
                 compiled, _, passed = check_ts_probe(solution, p["code"], execute=True)
             elif task["lang"] == "python":
@@ -272,6 +264,8 @@ def score_solution(task: dict, solution: str) -> dict:
             compiled, errors = compile_unit(task, solution, p["code"])
             if p["kind"] == "neg" and task["lang"] == "python":
                 correct = impl_compiles and python_rejects_misuse(p, errors)
+            elif p["kind"] == "neg" and task["lang"] == "scala3":
+                correct = impl_compiles and scala_runtime.rejects_misuse(p, errors)
             elif p["kind"] == "neg" and task["lang"] == "typescript":
                 correct = impl_compiles and ts_rejects_misuse(p, errors)
             else:
@@ -340,8 +334,10 @@ def main() -> int:
             runtime = f" runtime_passed={p['runtime_passed']}" if "runtime_passed" in p else ""
             print(f"      {mark}{p['kind']:3} {p['name']:28} compiled={p['compiled']}{runtime} ({p['invariant']})")
     ok = (gr["usable"] and gr["score"] > br["score"])
-    if task["lang"] in {"python", "typescript"}:
+    if task["lang"] in {"python", "typescript", "scala3"}:
         ok = gr["score"] == 1.0 and br["score"] == 0.0
+    if task["lang"] == "scala3":
+        ok = ok and br["impl_compiles"]
     if task["lang"] == "typescript":
         strict = verify_typescript.run_tsc(good)
         if not strict["ran"]:

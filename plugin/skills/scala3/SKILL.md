@@ -1,13 +1,17 @@
 ---
 name: scala3
-description: Scala 3 compile-time safety techniques — opaque types, enums/ADTs/GADTs, givens, match types, inline, capture checking. Use this skill whenever the user writes Scala 3 code, mentions type safety, asks about compiler errors, discusses ADTs, opaque types, given instances, context functions, match types, extension methods, or any Scala type system feature. Also use when porting type patterns from Rust, Python, or Haskell to Scala 3.
+description: Scala 3 compile-time safety techniques — opaque types, enums/ADTs/GADTs, givens, match types, inline, capture checking. Use this skill whenever the user writes Scala 3 code, mentions type safety, asks about compiler errors, discusses ADTs, opaque types, given instances, context functions, match types, extension methods, or any Scala type system feature. Use it for typed resource ownership and cancellation with Cats Effect or ZIO. Also use when porting type patterns from Rust, Python, or Haskell to Scala 3.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Scala 3 — Compile-Time Safety Techniques
 
 Read paths under `catalog/` and `usecases/` relative to the folder that contains this `SKILL.md`.
+
+Use the [complete guide index](README.md) for all techniques and use cases. For input validation, start with the [job parser](usecases/UC01-invalid-states.md#6--parse-a-job-at-the-input-boundary). For cancellation and resource lifetime, use the [Cats Effect ownership example](usecases/UC21-concurrency.md#2--keep-a-resource-open-until-child-cleanup-finishes).
+
+**Compiler settings.** Examples target Scala 3.8.4. Incomplete matches produce warning E029 by default. Enable `-Werror` to make them fail the build. Matchable checks use `-source:future`. Null checks use `-Yexplicit-nulls`. Capture checking and safer exceptions are experimental.
 
 ## Core tenets
 
@@ -100,14 +104,14 @@ Keep a value plain when the code uses it in one place only, and no branch depend
 - **Enums, ADTs, GADTs** — closed variant sets with exhaustive matching; per-branch type refinement → `catalog/T01-algebraic-data-types.md`
 - **Opaque types** — distinct types sharing the same representation; prevent value mix-ups, no boxing in monomorphic use (boxes when used as a type argument, like any type, with no overhead beyond the underlying type) → `catalog/T03-newtypes-opaque.md`
 - **open, export, transparent** — control extensibility; delegate via composition; suppress traits from inferred types → `catalog/T21-encapsulation.md`
-- **Matchable & TypeTest** — prevent pattern matching from breaking type abstractions; sound runtime type tests → `catalog/T14-type-narrowing.md`
+- **Matchable & TypeTest** — check abstract selectors under `-source:future` and supply runtime type-test witnesses → `catalog/T14-type-narrowing.md`
 - **Structural & refined types, named tuples** — statically-checked duck typing; lightweight records without case classes → `catalog/T07-structural-typing.md`
 - **Kind polymorphism** — type parameters ranging over any kind; universal type tags → `catalog/T35-universes-kinds.md`
 - **Inline & compile-time ops** — constant folding, dead-branch elimination, compile-time specialization → `catalog/T16-compile-time-ops.md`
 - **Macros (quotes & splices)** — type-safe compile-time code generation and AST transformation → `catalog/T17-macros-metaprogramming.md`
-- **Explicit nulls** — reference types never hold null unless explicitly `T | Null` → `catalog/T13-null-safety.md`
+- **Explicit nulls** — enable explicit nulls and narrow references of type `T | Null` → `catalog/T13-null-safety.md`
 - **Erased definitions** — compile-time-only parameters; zero-cost type-level evidence → `catalog/T27-erased-phantom.md`
-- **Capture checking & CanThrow** — track captured capabilities; effect tracking and purity enforcement at type level → `catalog/T12-effect-tracking.md`
+- **Capture checking & CanThrow** — track retained capabilities and required exception handlers → `catalog/T12-effect-tracking.md`
 - **Experimental: named type args, `into`, modularity** — selective type parameter binding; fine-grained conversion control → `catalog/T43-experimental-preview.md`
 - **Changed & dropped features** — more predictable inference and resolution; removed unsound Scala 2 features → `catalog/T44-changed-dropped.md`
 - **Refinement types** — value-level predicates enforced at compile time via Iron or refined libraries → `catalog/T26-refinement-types.md`
@@ -140,6 +144,11 @@ Keep a value plain when the code uses it in one place only, and no branch depend
 
 - **Preventing invalid states** — make impossible states impossible via ADTs, opaque types, phantom types, GADTs → `usecases/UC01-invalid-states.md`
 - **Domain modeling** — newtypes, smart constructors, closed state hierarchies, capability composition → `usecases/UC02-domain-modeling.md`
+- **Exhaustiveness** — handle every case in a closed hierarchy → `usecases/UC03-exhaustiveness.md`
+- **Generic constraints** — require type bounds and evidence before calling a function → `usecases/UC04-generic-constraints.md`
+- **Structural contracts** — select named members from unrelated types → `usecases/UC05-structural-contracts.md`
+- **Immutability** — preserve immutable state when callers retain aliases → `usecases/UC06-immutability.md`
+- **Callable contracts** — constrain argument, result and capability types → `usecases/UC07-callable-contracts.md`
 - **Access & encapsulation** — hide representations, selective delegation, controlled inheritance, scope qualifiers → `usecases/UC10-encapsulation.md`
 - **Effect tracking** — checked exceptions, capability passing, Reader/Writer patterns, tagless final → `usecases/UC11-effect-tracking.md`
 - **Compile-time programming** — inline branching, type-level arithmetic, macros for validation and codegen → `usecases/UC12-compile-time.md`
@@ -151,6 +160,7 @@ Keep a value plain when the code uses it in one place only, and no branch depend
 - **Type-level arithmetic** — enforce numeric constraints at compile time; compiletime.ops, match type recursion → `usecases/UC18-type-arithmetic.md`
 - **Serialization codecs** — auto-derive serializers with full type safety; Mirror inspection, schema validation → `usecases/UC19-serialization.md`
 - **DSL & builder patterns** — type-safe DSLs where invalid compositions are compile errors; context functions, phantom builders → `usecases/UC09-builder-config.md`
+- **Concurrency** — own fibers and resources and coordinate atomic updates → `usecases/UC21-concurrency.md`
 - **Error handling** — CanThrow capabilities, error ADTs, union type channels → `usecases/UC08-error-handling.md`
 
 

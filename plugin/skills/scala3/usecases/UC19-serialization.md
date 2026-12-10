@@ -2,50 +2,58 @@
 
 ## The Constraint
 
-Derive serializers and deserializers automatically with full type safety. Every field and variant must be accounted for at compile time — no missing-field surprises at runtime.
+Derivation requires a codec for each field. Decoding still checks external JSON at run time. Validate domain constraints during decoding so a successful result carries those guarantees.
 
 ## Feature Toolkit
 
 | Feature | Role | Link |
 |---|---|---|
-| Type class derivation (`derives`) | One-keyword automatic codec generation for ADTs | [-> T06](../catalog/T06-derivation.md)(../catalog/T06-derivation.md) |
-| Mirror (ProductOf / SumOf) | Compiler-generated structural descriptions for manual derivation | [-> T06](../catalog/T06-derivation.md)(../catalog/T06-derivation.md) |
-| Inline / compiletime | Compile-time iteration over fields; zero-overhead serialization | [-> T16](../catalog/T16-compile-time-ops.md)(../catalog/T16-compile-time-ops.md) |
-| Macros | Full compile-time code generation when inline is insufficient | [-> T17](../catalog/T17-macros-metaprogramming.md)(../catalog/T17-macros-metaprogramming.md) |
-| Match types | Compute codec types from structure (e.g., field type -> wire format) | [-> T41](../catalog/T41-match-types.md)(../catalog/T41-match-types.md) |
+| Type class derivation (`derives`) | One-keyword automatic codec generation for ADTs | [-> T06](../catalog/T06-derivation.md) |
+| Mirror (ProductOf / SumOf) | Compiler-generated structural descriptions for manual derivation | [-> T06](../catalog/T06-derivation.md) |
+| Inline / compiletime | Compile-time selection of field codecs | [-> T16](../catalog/T16-compile-time-ops.md) |
+| Macros | Full compile-time code generation when inline is insufficient | [-> T17](../catalog/T17-macros-metaprogramming.md) |
+| Match types | Compute codec types from structure (e.g., field type -> wire format) | [-> T41](../catalog/T41-match-types.md) |
 
 ## Patterns
 
-### 1 — `derives` for automatic codec derivation
+### 1 — Derive a JSON codec with a validated field
 
-The simplest path: declare a type class with a `derived` method, then attach it with `derives`.
+Add `io.circe::circe-parser:0.14.17` to the Scala CLI dependencies. Circe supplies the JSON parser and printer. The port decoder checks the numeric range. Its error retains the path to the field.
 
-```scala
-import scala.deriving.Mirror
+```scala,run
+//> using dep "io.circe::circe-parser:0.14.17"
+import io.circe.{Codec, Decoder, Encoder}
+import io.circe.parser.decode
+import io.circe.syntax.*
 
-trait JsonCodec[A]:
-  def encode(a: A): String
-  def decode(s: String): Either[String, A]
+object Ports:
+  opaque type Port = Int
+  def from(n: Int): Either[String, Port] =
+    Either.cond(n >= 1 && n <= 65535, n, "port outside 1..65535")
+  private val decoder: Decoder[Port] = Decoder.decodeJson.emap { json =>
+    json.asNumber.flatMap(_.toInt).toRight("port must be a JSON integer").flatMap(from)
+  }
+  given Codec[Port] = Codec.from(decoder, Encoder.encodeInt)
 
-// A real library provides this `derived` via a macro/inline; this stub is just
-// enough for `derives` to resolve. (See patterns 2 and 3 for a working body.)
-object JsonCodec:
-  inline given derived[A](using m: Mirror.Of[A]): JsonCodec[A] = new JsonCodec[A]:
-    def encode(a: A): String = a.toString
-    def decode(s: String): Either[String, A] = Left("not implemented")
+import Ports.Port
+import Ports.given
+case class Config(host: String, port: Port) derives Codec.AsObject
 
-// Usage is a single keyword:
-case class User(name: String, age: Int) derives JsonCodec
-
-enum Role derives JsonCodec:
-  case Admin, Editor, Viewer
-
-val json = summon[JsonCodec[User]].encode(User("Ada", 36))
+@main def codecExample(): Unit =
+  val host = "api\"\\node\n\t"
+  val cfg = Config(host, Ports.from(443).toOption.get)
+  val wire = cfg.asJson.noSpaces
+  assert(decode[Config](wire) == Right(cfg))
+  assert(decode[Config]("""{"host":"x"}""").isLeft)
+  assert(decode[Config]("""{"host":"x","port":"443"}""").isLeft)
+  assert(decode[Config]("""{"host":"x","port":0}""").isLeft)
+  assert(decode[Config]("""{"host":"x","port":1.5}""").isLeft)
+  assert(decode[Config]("""{"host":"x","port":65536}""").isLeft)
 ```
 
-### 2 — Mirror.ProductOf / Mirror.SumOf for manual derivation
+### 2 — Inspect product fields with Mirror.ProductOf
 
-Build a generic codec by inspecting the compile-time structure via `Mirror`.
+This product example pairs each label with a field value for inspection. The resulting map has no decoder.
 
 ```scala
 import scala.deriving.Mirror
@@ -79,45 +87,47 @@ val m = summon[Encoder[Point]].encode(Point(1, 2))
 // Map("x" -> 1, "y" -> 2)
 ```
 
-### 3 — Inline-based serializer without macros
+### 3 — Derive a product writer from field writers
 
-Use `inline` and `compiletime` to unroll field access at compile time — no reflection, no macros.
+Each field writer returns a JSON value. Circe's printer escapes field names and string values. Inline recursion selects each writer at compile time. Building the object still allocates at run time.
 
-```scala
-import scala.compiletime.{erasedValue, summonInline, constValue}
+```scala,run
+//> using dep "io.circe::circe-parser:0.14.17"
+import io.circe.Json
+import io.circe.parser.parse
+import scala.compiletime.{constValue, erasedValue, summonInline}
+import scala.deriving.Mirror
 
+@FunctionalInterface
 trait Write[A]:
-  def write(a: A): String
+  def write(value: A): Json
 
 object Write:
-  given Write[Int]    with { def write(a: Int)    = a.toString }
-  given Write[String] with { def write(a: String) = s""""$a"""" }
+  given Write[Int] = Json.fromInt
+  given Write[String] = Json.fromString
 
-  inline def writeElems[Ts <: Tuple, Ls <: Tuple](p: Product, i: Int): List[String] =
+  inline def fields[Ts <: Tuple, Ls <: Tuple](p: Product, i: Int): List[(String, Json)] =
     inline (erasedValue[Ts], erasedValue[Ls]) match
       case _: (EmptyTuple, EmptyTuple) => Nil
       case _: (t *: ts, l *: ls) =>
-        val label  = constValue[l].toString
-        val writer = summonInline[Write[t]]
-        val value  = writer.write(p.productElement(i).asInstanceOf[t])
-        s""""$label":$value""" :: writeElems[ts, ls](p, i + 1)
+        val label = constValue[l].toString
+        val value = summonInline[Write[t]].write(p.productElement(i).asInstanceOf[t])
+        (label -> value) :: fields[ts, ls](p, i + 1)
 
-  inline given derived[A](using m: scala.deriving.Mirror.ProductOf[A]): Write[A] =
-    (a: A) =>
-      val fields = writeElems[m.MirroredElemTypes, m.MirroredElemLabels](
-        a.asInstanceOf[Product], 0
-      )
-      fields.mkString("{", ",", "}")
+  inline def derived[A <: Product](using m: Mirror.ProductOf[A]): Write[A] =
+    a => Json.fromFields(fields[m.MirroredElemTypes, m.MirroredElemLabels](a, 0))
 
-case class Config(host: String, port: Int) derives Write
+case class Endpoint(host: String, port: Int) derives Write
 
-val json = summon[Write[Config]].write(Config("localhost", 8080))
-// {"host":"localhost","port":8080}
+@main def writerExample(): Unit =
+  val value = Endpoint("line\n\"quoted\"\\", 443)
+  val wire = summon[Write[Endpoint]].write(value).noSpaces
+  assert(parse(wire).flatMap(_.hcursor.get[String]("host")) == Right(value.host))
 ```
 
 ### 4 — Compile-time schema validation
 
-Use match types to verify at compile time that a type's structure matches an expected schema.
+This example checks the number of fields. Its simple comma-separated output assumes that field values contain no commas, quotes, or line breaks.
 
 ```scala
 import scala.compiletime.ops.int.*
@@ -150,7 +160,7 @@ toCsv(Row(1, "Ada", 100))     // compiles — 3 fields >= 2
 | Field iteration | `HList` folding with `Poly`; steep learning curve | `inline erasedValue` + `Tuple` — reads like normal Scala |
 | Sum type derivation | `Generic.Aux[A, Repr]` with `Coproduct` | `Mirror.SumOf` with `ordinal`; `enum` seals the hierarchy |
 | Compile-time reflection | Macro-based `TypeTag`, `WeakTypeTag` — fragile across versions | `Mirror` + `constValue` — stable compiler API |
-| Zero-overhead codecs | Required macro annotations (e.g., `@JsonCodec`) | `inline` unrolling — no macro annotation needed |
+| Generated codecs | Required macro annotations (e.g., `@JsonCodec`) | `inline` unrolling — no macro annotation needed |
 
 ## When to Use Which Feature
 
@@ -158,7 +168,7 @@ toCsv(Row(1, "Ada", 100))     // compiles — 3 fields >= 2
 
 **Use `Mirror` directly** when you are building a codec library or need custom derivation logic (renaming fields, skipping defaults, transforming enums). `Mirror.ProductOf` and `Mirror.SumOf` give you the structural metadata.
 
-**Use `inline` + `compiletime`** when performance matters and you want zero-reflection, zero-allocation codecs. The compiler unrolls field access into straight-line code.
+**Use `inline` + `compiletime`** when you want to select field writers without runtime reflection. The compiler unrolls field access into straight-line code.
 
 **Reach for macros** when inline derivation hits limitations — e.g., generating companion objects, producing custom error messages, or handling recursive types that exceed inline recursion depth.
 

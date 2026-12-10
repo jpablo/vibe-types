@@ -44,14 +44,14 @@ def reduce[A: Monoid as m](xs: List[A]): A =
 
 ## Interaction with other features
 
-- **Givens and using clauses.** Context bounds desugar to using clauses, and context function application relies on given instances in scope. They are the demand side; givens are the supply side. [-> UC-05](../usecases/UC12-compile-time.md)
+- **Givens and using clauses.** Context bounds desugar to using clauses, and context function application relies on given instances in scope. They are the demand side; givens are the supply side. [T05](T05-type-classes.md)
 - **Builder pattern (context functions).** Context functions enable DSL-style builder patterns where the enclosing scope provides a mutable builder as a given. The classic example is an HTML table builder where `table { row { cell("x") } }` compiles via nested context functions that thread `Table` and `Row` instances.
 - **Postconditions (context functions).** Combined with opaque type aliases and extension methods, context functions can implement zero-overhead postcondition checking: `List(1,2,3).sum.ensuring(result == 6)` where `result` is resolved from a `WrappedResult[T] ?=> Boolean` context function.
-- **Polymorphic function types.** Context bounds can be used on polymorphic function types (Scala 3.6+): `[X: Ord] => (X, X) => Boolean` desugars to `[X] => (X, X) => Ord[X] ?=> Boolean`. [-> UC-04](../usecases/UC11-effect-tracking.md)
+- **Polymorphic function types.** Context bounds can be used on polymorphic function types (Scala 3.6+): `[X: Ord] => (X, X) => Boolean` desugars to `[X] => (X, X) => Ord[X] ?=> Boolean`. [T22](T22-callable-typing.md)
 - **Aggregate context bounds.** Multiple bounds are written inside braces: `[X: {Ord, Show}]`. Named variants: `[X: {Ord as ord, Show as show}]`.
 - **Abstract type members.** Context bounds on abstract type members (Scala 3.6+) expand to deferred givens: `type Element: Ord` becomes `type Element` plus `given Ord[Element] = deferred`.
 - **Automatic wrapping.** If an expression `E` is expected to have a context function type `T ?=> U` but is not already a context function literal, the compiler rewrites it to `(x: T) ?=> E`, making `x` available as a given in `E`.
-- **Union/intersection types.** Context function parameters can be intersection types to require multiple capabilities: `(Logging & Tracing) ?=> Result`. [-> UC-01](../usecases/UC01-invalid-states.md)
+- **Union/intersection types.** Context function parameters can be intersection types to require multiple capabilities: `(Logging & Tracing) ?=> Result`. [T02](T02-union-intersection.md)
 
 ## Gotchas and limitations
 
@@ -63,10 +63,10 @@ def reduce[A: Monoid as m](xs: List[A]): A =
 6. **Debugging.** When a context function argument is not found, the error message says "no given instance of type T was found," which can be confusing if you did not realize a context function was involved. Understanding the automatic wrapping rule is key to diagnosing such errors.
 7. **Deferred givens.** Context bounds on abstract type members produce `given T = deferred`, which must be implemented in concrete subclasses. Forgetting to provide the implementation results in a compile error at the subclass, not at the abstract definition.
 
-## Use-case cross-references
+## Related techniques
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) Intersection types combine multiple capability requirements in a single context function parameter.
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Type lambdas adapt multi-parameter type constructors for use in context bounds.
-- [-> UC-03](../usecases/UC10-encapsulation.md) Match types can serve as the result type of context-bounded methods for conditional returns.
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Polymorphic function types compose with context bounds for polymorphic, context-dependent values.
-- [-> UC-05](../usecases/UC12-compile-time.md) Givens and using clauses are the supply-side counterpart to the demand expressed by context bounds and context functions.
+- [T02](T02-union-intersection.md) Intersection types combine multiple capability requirements in a single context function parameter.
+- [T40](T40-type-lambdas.md) Type lambdas adapt multi-parameter type constructors for use in context bounds.
+- [T41](T41-match-types.md) Match types can serve as the result type of context-bounded methods for conditional returns.
+- [T22](T22-callable-typing.md) Polymorphic function types compose with context bounds for polymorphic, context-dependent values.
+- [T05](T05-type-classes.md) Givens and using clauses are the supply-side counterpart to the demand expressed by context bounds and context functions.

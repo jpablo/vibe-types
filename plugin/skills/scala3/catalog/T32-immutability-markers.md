@@ -36,11 +36,11 @@ class Sub extends Base
 
 | Feature | How it composes |
 |---------|-----------------|
-| **ADTs / enums** [-> T01](T01-algebraic-data-types.md)(T01-algebraic-data-types.md) | Enum cases are implicitly `final` and `val`-like. Each case is a fixed value; adding `sealed` to the enum prevents external extension. |
-| **Opaque types** [-> T03](T03-newtypes-opaque.md)(T03-newtypes-opaque.md) | Opaque type aliases are immutable by design — there's no `var` equivalent for type aliases. The underlying value cannot be modified without going through the companion. |
-| **Case classes** [-> catalog/T31](T31-record-types.md) | Case class parameters are `val` by default. Use `copy` for functional updates: `user.copy(name = "Alice")` creates a new instance instead of mutating. |
-| **Encapsulation** [-> T21](T21-encapsulation.md)(T21-encapsulation.md) | Combine `private` with `val` and `final` for defense in depth: private vals cannot be accessed externally, final prevents override internally. |
-| **Extension methods** [-> T19](T19-extension-methods.md)(T19-extension-methods.md) | An extension method never overrides a member: a same-named member always wins, `final` or not, so the extension is silently unreachable. Nothing is rejected — the code compiles and runs the member. The compiler only flags it with an informational `[E194] Potential Issue Warning`: "Extension method `size` will never be selected from type `Box` because `Box` already has a member with the same name and compatible parameter types." |
+| **ADTs / enums** [-> T01](T01-algebraic-data-types.md) | Enum cases are implicitly `final` and `val`-like. Each case is a fixed value; adding `sealed` to the enum prevents external extension. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | An opaque alias hides a representation. An existing alias to a mutable buffer can still change it. Copy input into immutable storage before returning a value that promises a stable snapshot. |
+| **Case classes** [-> T31](T31-record-types.md) | Case class parameters are `val` by default. Use `copy` for functional updates: `user.copy(name = "Alice")` creates a new instance instead of mutating. |
+| **Encapsulation** [-> T21](T21-encapsulation.md) | Combine `private` with `val` and `final` for defense in depth: private vals cannot be accessed externally, final prevents override internally. |
+| **Extension methods** [-> T19](T19-extension-methods.md) | An extension method never overrides a member: a same-named member always wins, `final` or not, so the extension is silently unreachable. Nothing is rejected — the code compiles and runs the member. The compiler only flags it with an informational `[E194] Potential Issue Warning`: "Extension method `size` will never be selected from type `Box` because `Box` already has a member with the same name and compatible parameter types." |
 
 ## Gotchas and limitations
 
@@ -94,6 +94,24 @@ val config = DbConfig("localhost", 5432, 10)
 val updated = config.copy(host = "remote")  // functional update — new instance
 ```
 
+## Example — Copy mutable input at the boundary
+
+```scala,run
+object Snapshot:
+  opaque type NonEmptyNames = Vector[String]
+  def from(input: IterableOnce[String]): Option[NonEmptyNames] =
+    val names = Vector.from(input)
+    Option.when(names.nonEmpty)(names)
+  extension (names: NonEmptyNames) def entries: Vector[String] = names
+
+@main def snapshotExample(): Unit =
+  val source = scala.collection.mutable.ArrayBuffer("Ada")
+  val names = Snapshot.from(source).get
+  source.clear()
+  assert(names.entries == Vector("Ada"))
+  assert(Snapshot.from(source).isEmpty)
+```
+
 ## Example B — Sealed hierarchy with final cases
 
 ```scala
@@ -115,10 +133,7 @@ def describe(p: Permission): String = p match
   //   It would fail on pattern case: _: SuperAdmin
 ```
 
-The sharp edge is that `sealed` buys you nothing *within* the defining file: a
-stray subclass added next to the hierarchy quietly defeats exhaustiveness
-checking everywhere, and only a warning says so. The rejection appears only
-from a **second file**, where `class SuperAdmin extends Permission` fails with
+A direct subclass may appear in the defining file. A match that omits this subclass receives warning E029. Under `-Werror` the warning fails the build. In a **second file**, `class SuperAdmin extends Permission` fails with
 `[E112] Syntax Error: Cannot extend sealed trait Permission in a different
 source file`. Keep sealed hierarchies in a file that contains
 nothing but their cases, and treat E029 as an error (`-Werror`) if you rely on
@@ -162,9 +177,9 @@ exhaustiveness. See gotcha 6.
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) — Immutable values prevent state corruption; `sealed` enables exhaustive matching.
-- [-> UC-02](../usecases/UC02-domain-modeling.md) — Immutable case classes model domain entities safely.
-- [-> UC-10](../usecases/UC10-encapsulation.md) — `final` + `private` + `val` form defense-in-depth encapsulation.
+- [-> UC01](../usecases/UC01-invalid-states.md) — Immutable values prevent state corruption; `sealed` enables exhaustive matching.
+- [-> UC02](../usecases/UC02-domain-modeling.md) — Immutable case classes model domain entities safely.
+- [-> UC10](../usecases/UC10-encapsulation.md) — `final` + `private` + `val` form defense-in-depth encapsulation.
 
 ## Source anchors
 

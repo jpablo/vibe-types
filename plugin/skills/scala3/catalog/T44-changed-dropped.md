@@ -57,8 +57,8 @@ type AlsoValid = Container#Elem     // ok: trait prefix, abstract member project
 - **Divergence as soft failure (rule 5).** A divergent implicit search is treated as a normal failure, allowing other candidates to be tried, rather than aborting the entire search.
 - **Given disambiguation (rule 9).** From source version **3.7**, when multiple givens match an expected type, the _most general_ one is preferred (not the most specific, as in overloading resolution). Under `-source:3.5` the compiler still picks the most specific and says nothing; the change is announced by a warning under `-source:3.6`/`-source:3.6-migration` ("will change in the future release") and confirmed under `-source:3.7-migration` ("has changed"). (The scala-lang reference page dates this to 3.5; the compiler is the authority.)
 - **Recursive given avoidance (rule 10).** Since source version **3.6** this is on by default — no flag needed — so it is already active on current compilers: implicit resolution discards search results that lead back to the given definition currently being checked. This is what makes `given Ordering[Price] = summon[Ordering[BigDecimal]]` in an opaque type companion resolve to `Ordering.BigDecimal` instead of looping. Under `-source:3.5` the same code is a hard error telling you to opt in with `-source 3.6` (or the corresponding `scala.language` import).
-- **Path-dependent types replace existentials.** Any use case previously requiring `forSome` can be expressed with path-dependent types, wildcards (refined types), or match types. [-> UC-04](../usecases/UC11-effect-tracking.md)
-- **Class-type prefixes only for projection.** `T#A` is allowed when `T` is a class type — a trait or an abstract class counts, and the projected member may itself be abstract (`trait Container { type Elem }; type FromTrait = Container#Elem` compiles). What is rejected is an *abstract type* as the prefix: a type parameter or abstract type member (`type Bad[T <: Container] = T#Elem` fails with "T is not a legal path / since it is not a concrete type"). For those, use path-dependent types (`x.A` for some value `x: T`). [-> UC-04](../usecases/UC11-effect-tracking.md)
+- **Path-dependent types replace existentials.** Any use case previously requiring `forSome` can be expressed with path-dependent types, wildcards (refined types), or match types. [T53](T53-path-dependent-types.md)
+- **Class-type prefixes only for projection.** `T#A` is allowed when `T` is a class type — a trait or an abstract class counts, and the projected member may itself be abstract (`trait Container { type Elem }; type FromTrait = Container#Elem` compiles). What is rejected is an *abstract type* as the prefix: a type parameter or abstract type member (`type Bad[T <: Container] = T#Elem` fails with "T is not a legal path / since it is not a concrete type"). For those, use path-dependent types (`x.A` for some value `x: T`). [T53](T53-path-dependent-types.md)
 
 ## Gotchas and limitations
 
@@ -69,9 +69,9 @@ type AlsoValid = Container#Elem     // ok: trait prefix, abstract member project
 5. **Type projection restriction.** Dropping `T#A` for abstract `T` (type parameters and abstract type members) breaks type-level encoding tricks (e.g., the SKI combinator calculus encoding). The recommended alternative is path-dependent types, which require a value-level witness.
 6. **Given preference reversal.** The shift from "most specific" to "most general" in given disambiguation (rule 9) can silently change which instance is selected. The flip happens at source version **3.7**, not 3.5 — `-source:3.5` and `-source:3.5-migration` still pick the most specific and warn about nothing. Compile with `-source:3.6-migration` (or plain `-source:3.6`) before the switch, and `-source:3.7-migration` after it, to see every site whose selection changes.
 
-## Use-case cross-references
+## Related techniques
 
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Path-dependent types: the primary replacement for existential types and abstract type projections.
-- [-> UC-05](../usecases/UC12-compile-time.md) Given instances: all implicit resolution changes directly affect type class derivation and given search.
-- [-> UC-06](../usecases/UC13-state-machines.md) Context functions: changes to implicit resolution apply equally to `?=>` parameter synthesis.
-- [-> UC-07](../usecases/UC14-extensibility.md) Modularity: `tracked` parameters reduce the need for `Aux`-pattern workarounds that were partly motivated by type projection limitations.
+- [T53](T53-path-dependent-types.md) Path-dependent types: the primary replacement for existential types and abstract type projections.
+- [T05](T05-type-classes.md) Given instances: all implicit resolution changes directly affect type class derivation and given search.
+- [T42](T42-context-functions.md) Context functions: changes to implicit resolution apply equally to `?=>` parameter synthesis.
+- [T43](T43-experimental-preview.md) Modularity: `tracked` parameters reduce the need for `Aux`-pattern workarounds that were partly motivated by type projection limitations.

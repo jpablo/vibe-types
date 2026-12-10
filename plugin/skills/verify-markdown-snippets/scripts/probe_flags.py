@@ -18,13 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_scala as vs
 
-cfg = vs.parse_build_sbt()
-if cfg.get("scala_version") is None:
-    sys.exit("could not parse scalaVersion from build.sbt")
-
-flags = ["--scala", cfg["scala_version"]]
-for dep in cfg["dependencies"]:
-    flags += ["--dep", dep]
-for opt in vs.SNIPPET_SCALAC_OPTIONS:
-    flags += ["-O", opt]
-print(" ".join(flags))
+try:
+    print(" ".join(vs.scala_flags()))
+except (OSError, ValueError) as exc:
+    sys.exit(str(exc))

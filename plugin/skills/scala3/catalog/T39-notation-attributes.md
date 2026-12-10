@@ -56,10 +56,10 @@ def oldMethod(): Unit = ()
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Compile-time operations** [-> catalog/T16](T16-compile-time-ops.md) | `@inline` and `@tailrec` complement `inline def` (which guarantees inlining). An `inline def` is always inlined; `@inline` is a best-effort hint for non-inline methods. |
-| **Macros / metaprogramming** [-> catalog/T17](T17-macros-metaprogramming.md) | Macro annotations (experimental in Scala 3) process custom annotations at compile time to generate code. `@experimental` gates access to such unstable APIs. |
-| **Changed / dropped features** [-> catalog/T44](T44-changed-dropped.md) | `@deprecated` is the standard migration tool when features change between Scala versions. `@targetName` helps maintain binary compatibility across renames. |
-| **Extension methods** [-> catalog/T19](T19-extension-methods.md) | `@targetName` is especially useful for extension methods that define symbolic operators, ensuring readable names in bytecode and Java interop. |
+| **Compile-time operations** [-> T16](T16-compile-time-ops.md) | `@inline` and `@tailrec` complement `inline def` (which guarantees inlining). An `inline def` is always inlined; `@inline` is a best-effort hint for non-inline methods. |
+| **Macros / metaprogramming** [-> T17](T17-macros-metaprogramming.md) | Macro annotations (experimental in Scala 3) process custom annotations at compile time to generate code. `@experimental` gates access to such unstable APIs. |
+| **Changed / dropped features** [-> T44](T44-changed-dropped.md) | `@deprecated` is the standard migration tool when features change between Scala versions. `@targetName` helps maintain binary compatibility across renames. |
+| **Extension methods** [-> T19](T19-extension-methods.md) | `@targetName` is especially useful for extension methods that define symbolic operators, ensuring readable names in bytecode and Java interop. |
 
 ## Gotchas and limitations
 
@@ -112,7 +112,7 @@ def category(c: Char): String = (c: @switch) match
 
 ## Use-case cross-references
 
-- [-> UC-12](../usecases/UC12-compile-time.md) Annotations like `@tailrec`, `@switch`, and `@inline` enforce compile-time guarantees about generated code quality.
+- [-> UC12](../usecases/UC12-compile-time.md) Annotations like `@tailrec`, `@switch`, and `@inline` enforce compile-time guarantees about generated code quality.
 
 ## Source anchors
 

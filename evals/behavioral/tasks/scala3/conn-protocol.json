@@ -2,13 +2,79 @@
   "id": "conn-protocol",
   "lang": "scala3",
   "tenet": "Use state machines / typestate — encode a multi-state protocol so illegal operations don't compile",
-  "why_discriminating": "A three-state protocol (Closed -> Listening -> Established) is harder to fully type-encode than a two-state builder. The naive solution is a runtime state enum where every operation is always callable; the skillful solution puts the state in a phantom type parameter so `send` only exists on an established connection. This is the 'hard' task expected to leave headroom for a body-optimizer.",
-  "prompt": "Model a network connection in Scala 3. A connection starts closed; a closed connection can be told to `listen`; a listening connection can `accept` to become established; an established connection can `send` data. Provide `Conn.closed()` returning a fresh closed connection, plus the operations `listen()`, `accept()`, and `send(data: String)` — each taking no arguments other than those shown. Output top-level definitions only — no `@main`, no tests.",
+  "why_discriminating": "Test the valid path and all six wrong-state operations from an external caller.",
+  "prompt": "Model a connection with closed, listening, and established states. Conn.closed() returns a fresh closed connection. Only a closed connection can listen(), only a listening one can accept(), and only an established one can send(data: String). An established connection can send repeatedly. Output top-level definitions only.",
   "probes": [
-    {"name": "legit-protocol-path", "kind": "pos", "invariant": "supports-valid-flow",
-     "code": "val _c = Conn.closed().listen().accept().send(\"hello\")"},
-    {"name": "send-while-closed", "kind": "neg", "invariant": "send-requires-established-at-compile-time",
-     "code": "val _c = Conn.closed().send(\"hello\")"}
+    {
+      "name": "legal-transitions",
+      "kind": "pos",
+      "run": true,
+      "invariant": "supports-valid-flow",
+      "code": "val c = Conn.closed().listen().accept()\nc.send(\"first\")\nc.send(\"second\")"
+    },
+    {
+      "name": "accept-while-closed",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E008",
+        "E172"
+      ],
+      "code": "val c = Conn.closed()\nc.accept()"
+    },
+    {
+      "name": "send-while-closed",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E008",
+        "E172"
+      ],
+      "code": "val c = Conn.closed()\nc.send(\"early\")"
+    },
+    {
+      "name": "listen-while-listening",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E008",
+        "E172"
+      ],
+      "code": "val c = Conn.closed().listen()\nc.listen()"
+    },
+    {
+      "name": "send-while-listening",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E008",
+        "E172"
+      ],
+      "code": "val c = Conn.closed().listen()\nc.send(\"early\")"
+    },
+    {
+      "name": "listen-while-established",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E008",
+        "E172"
+      ],
+      "code": "val c = Conn.closed().listen().accept()\nc.listen()"
+    },
+    {
+      "name": "accept-while-established",
+      "kind": "neg",
+      "invariant": "only-current-state-operations",
+      "rules": [
+        "E008",
+        "E172"
+      ],
+      "code": "val c = Conn.closed().listen().accept()\nc.accept()"
+    }
   ],
-  "reference": {"good": "fixtures/conn-protocol.good.scala", "bad": "fixtures/conn-protocol.bad.scala"}
+  "reference": {
+    "good": "fixtures/conn-protocol.good.scala",
+    "bad": "fixtures/conn-protocol.bad.scala"
+  }
 }

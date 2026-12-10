@@ -43,11 +43,11 @@ println(b.show)          // OK — uses the abstract interface
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Path-dependent types** [-> catalog/T53](T53-path-dependent-types.md) | Path-dependent types are Scala 3's primary existential encoding. `b.T` is existentially hidden unless you know `b`'s concrete type. |
-| **Type aliases** [-> catalog/T23](T23-type-aliases.md) | Abstract type members (`type T`) are type aliases without a right-hand side. They become concrete when a subclass or object provides `type T = Int`. |
-| **Opaque types** [-> catalog/T03](T03-newtypes-opaque.md) | Opaque types hide their definition outside the defining scope -- a form of existential hiding with zero boxing overhead. |
-| **Variance** [-> catalog/T08](T08-variance-subtyping.md) | Wildcard bounds are written by the user and are independent of the parameter's variance (a lower bound on a covariant parameter compiles fine, and vice versa). What variance decides is whether the wildcard *adds* anything: because `List` is covariant, `List[? <: Animal]` is equivalent to `List[Animal]` and bare `List[?]` to `List[Any]`. Wildcards only carry real information for invariant constructors such as `Array[?]` or `Set[?]`. |
-| **Match types** [-> catalog/T41](T41-match-types.md) | Match types can deconstruct existentially-hidden types when enough information is available, recovering the concrete type at compile time. |
+| **Path-dependent types** [-> T53](T53-path-dependent-types.md) | Path-dependent types are Scala 3's primary existential encoding. `b.T` is existentially hidden unless you know `b`'s concrete type. |
+| **Type aliases** [-> T23](T23-type-aliases.md) | Abstract type members (`type T`) are type aliases without a right-hand side. They become concrete when a subclass or object provides `type T = Int`. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | Opaque types hide their definition outside the defining scope -- a form of existential hiding with zero boxing overhead. |
+| **Variance** [-> T08](T08-variance-subtyping.md) | Wildcard bounds are written by the user and are independent of the parameter's variance (a lower bound on a covariant parameter compiles fine, and vice versa). What variance decides is whether the wildcard *adds* anything: because `List` is covariant, `List[? <: Animal]` is equivalent to `List[Animal]` and bare `List[?]` to `List[Any]`. Wildcards only carry real information for invariant constructors such as `Array[?]` or `Set[?]`. |
+| **Match types** [-> T41](T41-match-types.md) | Match types can deconstruct existentially-hidden types when enough information is available, recovering the concrete type at compile time. |
 
 ## Gotchas and limitations
 
@@ -108,9 +108,9 @@ def firstElement(xs: List[?]): Any =
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) -- Existential types hide internal representations, preventing clients from constructing invalid states by depending on concrete types.
-- [-> UC-10](../usecases/UC10-encapsulation.md) -- Abstract type members provide the strongest encapsulation in Scala, hiding the representation behind an existential boundary.
-- [-> UC-13](../usecases/UC13-state-machines.md) -- Existentially-typed state values can hide the current state's type while exposing only valid transitions through the abstract interface.
+- [-> UC01](../usecases/UC01-invalid-states.md) -- Existential types hide internal representations, preventing clients from constructing invalid states by depending on concrete types.
+- [-> UC10](../usecases/UC10-encapsulation.md) -- Abstract type members provide the strongest encapsulation in Scala, hiding the representation behind an existential boundary.
+- [-> UC13](../usecases/UC13-state-machines.md) -- Existentially-typed state values can hide the current state's type while exposing only valid transitions through the abstract interface.
 
 ## Source anchors
 

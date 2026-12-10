@@ -89,12 +89,12 @@ val result: Int = task   // context supplied automatically
 
 | Feature | How it composes |
 |---|---|
-| **Generics & bounds** [-> catalog/T04](T04-generics-bounds.md) | Function types compose with generics: `def map[A, B](f: A => B): List[B]`. Polymorphic function types `[A] => A => A` allow universally quantified function values. |
-| **Context functions** [-> catalog/T42](T42-context-functions.md) | Context function types `A ?=> B` are a distinct function kind: the compiler supplies the argument from given instances, enabling capability-passing patterns. |
-| **Variance** [-> catalog/T08](T08-variance-subtyping.md) | `FunctionN` is contravariant in parameter types and covariant in the return type: `Function1[-A, +B]`. This means a function `Animal => Cat` is a subtype of `Cat => Animal`. |
-| **Dependent function types** [-> catalog/T09](T53-path-dependent-types.md) | `(x: A) => x.T` allows the return type to depend on the argument value, enabling type-safe extractors and interpreters as first-class values. |
-| **Given instances** [-> catalog/T05](T05-type-classes.md) | SAM conversion interacts with givens: if a given instance is defined for a SAM type, a lambda literal satisfies the given requirement. |
-| **Extension methods** [-> catalog/T19](T19-extension-methods.md) | Extension methods on function types allow adding combinators: `extension [A, B](f: A => B) def andThen[C](g: B => C): A => C`. |
+| **Generics & bounds** [-> T04](T04-generics-bounds.md) | Function types compose with generics: `def map[A, B](f: A => B): List[B]`. Polymorphic function types `[A] => A => A` allow universally quantified function values. |
+| **Context functions** [-> T42](T42-context-functions.md) | Context function types `A ?=> B` are a distinct function kind: the compiler supplies the argument from given instances, enabling capability-passing patterns. |
+| **Variance** [-> T08](T08-variance-subtyping.md) | `FunctionN` is contravariant in parameter types and covariant in the return type: `Function1[-A, +B]`. This means a function `Animal => Cat` is a subtype of `Cat => Animal`. |
+| **Dependent function types** [-> T53](T53-path-dependent-types.md) | `(x: A) => x.T` allows the return type to depend on the argument value, enabling type-safe extractors and interpreters as first-class values. |
+| **Given instances** [-> T05](T05-type-classes.md) | SAM conversion interacts with givens: if a given instance is defined for a SAM type, a lambda literal satisfies the given requirement. |
+| **Extension methods** [-> T19](T19-extension-methods.md) | Extension methods on function types allow adding combinators: `extension [A, B](f: A => B) def andThen[C](g: B => C): A => C`. |
 
 ## Gotchas and limitations
 
@@ -187,12 +187,12 @@ The compiler converts between these forms automatically where safe (eta-expansio
     process(s => s.length + s.toInt)
 ```
 
-## Use-case cross-references
+## Related techniques and use cases
 
-- [-> UC-02](../usecases/UC02-domain-modeling.md) SAM types for domain-specific callbacks and event handlers
-- [-> UC-06](../usecases/UC13-state-machines.md) Context functions for threading capabilities through state machine transitions
-- [-> UC-09](../usecases/UC09-builder-config.md) By-name parameters for lazy configuration and builder patterns
-- [-> UC-11](../usecases/UC11-effect-tracking.md) Function types in effect-tracking systems that thread capabilities
+- [UC07](../usecases/UC07-callable-contracts.md) SAM types for domain-specific callbacks and event handlers
+- [T42](T42-context-functions.md) Context functions for threading capabilities through state machine transitions
+- [UC07](../usecases/UC07-callable-contracts.md) By-name parameters for lazy configuration and builder patterns
+- [UC11](../usecases/UC11-effect-tracking.md) Function types in effect-tracking systems that thread capabilities
 
 ## Source anchors
 

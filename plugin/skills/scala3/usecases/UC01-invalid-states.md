@@ -2,24 +2,24 @@
 
 ## The Constraint
 
-Make illegal states unrepresentable at compile time. If a value exists, it is valid — no runtime checks needed, no invalid combinations possible.
+Check external values once, then construct a type whose public operations preserve the invariant. An incomplete enum match produces warning E029 by default. Enable `-Werror` to reject it.
 
 ## Feature Toolkit
 
 | Feature | Role | Link |
 |---|---|---|
-| Enums / ADTs / GADTs | Closed hierarchies; compiler-enforced exhaustive matching | [-> T01](../catalog/T01-algebraic-data-types.md)(../catalog/T01-algebraic-data-types.md) |
-| Opaque types | Distinct types over the same representation; prevents mixing | [-> T03](../catalog/T03-newtypes-opaque.md)(../catalog/T03-newtypes-opaque.md) |
-| Union types | Express "one of these" without a common supertype | [-> T02](../catalog/T02-union-intersection.md)(../catalog/T02-union-intersection.md) |
-| Match types | Compute types from types; refine at the type level | [-> T41](../catalog/T41-match-types.md)(../catalog/T41-match-types.md) |
-| Erased definitions | Phantom values with zero runtime cost | [-> T27](../catalog/T27-erased-phantom.md)(../catalog/T27-erased-phantom.md) |
-| Inline | Compile-time evaluation and branching | [-> T16](../catalog/T16-compile-time-ops.md)(../catalog/T16-compile-time-ops.md) |
+| Enums / ADTs / GADTs | Closed hierarchies support exhaustiveness checking | [-> T01](../catalog/T01-algebraic-data-types.md) |
+| Opaque types | Distinct types over the same representation; prevents mixing | [-> T03](../catalog/T03-newtypes-opaque.md) |
+| Union types | Express "one of these" without a common supertype | [-> T02](../catalog/T02-union-intersection.md) |
+| Match types | Compute types from types; refine at the type level | [-> T41](../catalog/T41-match-types.md) |
+| Erased definitions | Phantom values with zero runtime cost | [-> T27](../catalog/T27-erased-phantom.md) |
+| Inline | Compile-time evaluation and branching | [-> T16](../catalog/T16-compile-time-ops.md) |
 
 ## Patterns
 
 ### 1 — ADT with exhaustive matching
 
-Close off the state space with an `enum`. The compiler rejects incomplete matches.
+Close off the state space with an `enum`. The compiler warns when a match omits a case. With `-Werror` it rejects the match.
 
 ```scala
 enum PaymentStatus:
@@ -150,15 +150,83 @@ def connect(port: PortNumber): Unit =
 
 See: [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/)
 
+### 6 — Parse a job at the input boundary
+
+The input adapter supplies optional fields. For JSON input, decode the field types first. [JSON codec example](UC19-serialization.md#1--derive-a-json-codec-with-a-validated-field)
+
+The parser reports the first invalid field and its cause. A queued job owns a nonempty list of validated steps. A completed job has a result. The formatter accepts both states, while `firstStep` accepts only a queued job. Copy input sequences before returning to the caller.
+
+```scala,run
+//> using dep "org.typelevel::cats-core:2.13.0"
+import cats.data.NonEmptyList
+
+final case class FieldError(field: String, reason: String)
+type Parsed[A] = Either[FieldError, A]
+
+object NonBlank:
+  opaque type Text = String
+  def parse(field: String, raw: String): Parsed[Text] =
+    Either.cond(raw.exists(c => !c.isWhitespace), raw, FieldError(field, "blank"))
+  extension (text: Text) def value: String = text
+
+import NonBlank.Text
+
+final case class Fields(state: Option[String], steps: Option[scala.collection.Iterable[String]], result: Option[String])
+
+enum Job:
+  case Queued(steps: NonEmptyList[Text])
+  case Done(result: Text)
+
+object JobService:
+  def parse(raw: Fields): Parsed[Job] = raw.state match
+    case None => Left(FieldError("state", "missing"))
+    case Some("queued") =>
+      for
+        _ <- Either.cond(raw.result.isEmpty, (), FieldError("result", "unexpected for queued"))
+        steps <- raw.steps.toRight(FieldError("steps", "missing"))
+        nonempty <- NonEmptyList.fromList(steps.iterator.toList).toRight(FieldError("steps", "empty"))
+        checked <- nonempty.zipWithIndex.traverse { case (step, index) =>
+          NonBlank.parse(s"steps[$index]", step)
+        }
+      yield Job.Queued(checked)
+    case Some("done") =>
+      for
+        _ <- Either.cond(raw.steps.isEmpty, (), FieldError("steps", "unexpected for done"))
+        result <- raw.result.toRight(FieldError("result", "missing"))
+        checked <- NonBlank.parse("result", result)
+      yield Job.Done(checked)
+    case Some(other) => Left(FieldError("state", s"unknown value '$other'"))
+
+  def firstStep(job: Job.Queued): Text = job.steps.head
+
+  def render(job: Job): String = job match
+    case queued: Job.Queued => "queued: " + firstStep(queued).value
+    case Job.Done(result) => "done: " + result.value
+
+  def serve(raw: Fields): Parsed[String] = parse(raw).map(render)
+
+@main def jobExample(): Unit =
+  val input = scala.collection.mutable.ArrayBuffer("fetch", "publish")
+  val queued = Fields(Some("queued"), Some(input), None)
+  val parsed = JobService.parse(queued)
+  input.clear()
+  assert(parsed.map(JobService.render) == Right("queued: fetch"))
+  assert(JobService.serve(queued) == Left(FieldError("steps", "empty")))
+  val invalid = queued.copy(steps = Some(List("fetch", " ")))
+  assert(JobService.serve(invalid) == Left(FieldError("steps[1]", "blank")))
+  val done = Fields(Some("done"), None, Some("artifact"))
+  assert(JobService.serve(done) == Right("done: artifact"))
+```
+
 ## Scala 2 Comparison
 
 | Technique | Scala 2 | Scala 3 |
 |---|---|---|
 | Sealed hierarchies | `sealed trait` + `case class/object` — same idea, more boilerplate | `enum` — single construct, derives `ordinal`, `values` |
-| Phantom types | Worked, but required `sealed trait` trees and dummy implicit evidence | Same encoding, but `erased` definitions ([-> T27](../catalog/T27-erased-phantom.md)(../catalog/T27-erased-phantom.md)) eliminate runtime overhead entirely |
+| Phantom types | Worked, but required `sealed trait` trees and dummy implicit evidence | Same encoding, but `erased` definitions ([-> T27](../catalog/T27-erased-phantom.md)) eliminate runtime overhead entirely |
 | Preventing value mix-ups | Value classes (`extends AnyVal`) — limited, boxing pitfalls, no multi-field | Opaque types — composable, no boxing in monomorphic use; like any type, an opaque type over a primitive boxes when used as a type argument (e.g. `List[UserId]`), adding no overhead beyond the underlying type |
 | GADTs | Supported but pattern matching often required casts; limited type inference | First-class GADT support in match; compiler refines types without casts |
-| Exhaustiveness | Worked with `sealed`, but non-exhaustive match was a warning by default | Non-exhaustive match warns by default (error under `-Werror`); `@nowarn` required to silence |
+| Exhaustiveness | Worked with `sealed`, but non-exhaustive match was a warning by default | Non-exhaustive match warns by default (error under `-Werror`) |
 
 ## When to Use Which Feature
 

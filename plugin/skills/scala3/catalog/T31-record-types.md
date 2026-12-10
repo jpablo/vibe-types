@@ -78,19 +78,19 @@ val same = a == b   // false
 
 // To have the compiler reject cross-type `==`, opt into strict equality
 // (-language:strictEquality, or `import scala.language.strictEquality`)
-// and give each type a CanEqual instance. [-> catalog/T20](T20-equality-safety.md)
+// and give each type a CanEqual instance. [-> T20](T20-equality-safety.md)
 ```
 
 ## Interaction with other features
 
 | Feature | How it composes |
 |---|---|
-| **ADTs / enums** [-> catalog/T01](T01-algebraic-data-types.md) | Case classes are the product cases of algebraic data types. An `enum` with parameterized cases creates a sum of case-class products. |
-| **Type-class derivation** [-> catalog/T06](T06-derivation.md) | `case class User(...) derives Eq, Show, JsonCodec` triggers automatic derivation via `Mirror.Product`. Named tuples have `Mirror.ProductOf` instances too, and their `MirroredElemLabels` are the *field names* (`summon[Mirror.ProductOf[(name: String, age: Int)]]` gives labels `("name", "age")`), so `Mirror`-based generic derivation works on them. Only the `derives` clause is unavailable -- a type alias has no companion -- so the instance is summoned explicitly. |
-| **Opaque types** [-> catalog/T03](T03-newtypes-opaque.md) | Named tuples are implemented as opaque types internally: `opaque type NamedTuple[N <: Tuple, +V <: Tuple] >: V = V`. Names are erased at runtime. |
-| **Structural types** [-> catalog/T07](T07-structural-typing.md) | Named tuples bridge nominal and structural typing: `NamedTuple.From[User]` extracts the named tuple type corresponding to a case class, enabling typed query DSLs. |
-| **Pattern matching** [-> catalog/T14](T14-type-narrowing.md) | Case classes auto-generate `unapply` for destructuring. Named tuples support both named and positional pattern matching. |
-| **Multiversal equality** [-> catalog/T20](T20-equality-safety.md) | `case class Foo(...) derives CanEqual` restricts `==` to same-type comparisons, preventing accidental equality between unrelated case classes. |
+| **ADTs / enums** [-> T01](T01-algebraic-data-types.md) | Case classes are the product cases of algebraic data types. An `enum` with parameterized cases creates a sum of case-class products. |
+| **Type-class derivation** [-> T06](T06-derivation.md) | `case class User(...) derives Eq, Show, JsonCodec` triggers automatic derivation via `Mirror.Product`. Named tuples have `Mirror.ProductOf` instances too, and their `MirroredElemLabels` are the *field names* (`summon[Mirror.ProductOf[(name: String, age: Int)]]` gives labels `("name", "age")`), so `Mirror`-based generic derivation works on them. Only the `derives` clause is unavailable -- a type alias has no companion -- so the instance is summoned explicitly. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | Named tuples are implemented as opaque types internally: `opaque type NamedTuple[N <: Tuple, +V <: Tuple] >: V = V`. Names are erased at runtime. |
+| **Structural types** [-> T07](T07-structural-typing.md) | Named tuples bridge nominal and structural typing: `NamedTuple.From[User]` extracts the named tuple type corresponding to a case class, enabling typed query DSLs. |
+| **Pattern matching** [-> T14](T14-type-narrowing.md) | Case classes auto-generate `unapply` for destructuring. Named tuples support both named and positional pattern matching. |
+| **Multiversal equality** [-> T20](T20-equality-safety.md) | `case class Foo(...) derives CanEqual` restricts `==` to same-type comparisons, preventing accidental equality between unrelated case classes. |
 
 ## Gotchas and limitations
 
@@ -163,11 +163,11 @@ For comparison with other languages:
 
 ## Use-case cross-references
 
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Domain modeling with case classes as the primary record type
-- [-> UC-01](../usecases/UC01-invalid-states.md) Making invalid states unrepresentable with sealed case class hierarchies
-- [-> UC-09](../usecases/UC09-builder-config.md) Named tuples for lightweight configuration records
-- [-> UC-19](../usecases/UC19-serialization.md) Deriving JSON codecs for case classes via type-class derivation
-- [-> UC-12](../usecases/UC12-compile-time.md) `NamedTuple.From` for compile-time schema extraction
+- [-> UC02](../usecases/UC02-domain-modeling.md) Domain modeling with case classes as the primary record type
+- [-> UC01](../usecases/UC01-invalid-states.md) Making invalid states unrepresentable with sealed case class hierarchies
+- [-> UC09](../usecases/UC09-builder-config.md) Named tuples for lightweight configuration records
+- [-> UC19](../usecases/UC19-serialization.md) Deriving JSON codecs for case classes via type-class derivation
+- [-> UC12](../usecases/UC12-compile-time.md) `NamedTuple.From` for compile-time schema extraction
 
 ## Source anchors
 

@@ -67,7 +67,7 @@ object intOrdering extends Ordering:
 - **Named type arguments and type inference.** Named type arguments compose with local type inference: unspecified parameters are inferred as usual. All arguments must be either all named or all positional -- no mixing. This is especially useful for methods with many type parameters where only one or two are ambiguous.
 - **`into` and `Conversion`.** `into[T]` is defined as `opaque type into[+T] >: T = T` in the `Conversion` companion. The lower bound `>: T` is what makes every `T` usable where `into[T]` is expected, and the `+` is what makes `into` covariant, so `into[Int] <: into[Any]` just as `Int <: Any`. It interacts with implicit search: only when the expected type is a valid conversion target type (an `into`-wrapped type, an `into`-modified trait, or a type alias thereof) does the compiler insert a `Conversion` without requiring a language import. Vararg parameters with `into` allow different conversions for each element.
 - **`into` unwrapping in method bodies.** Inside a method, `into` wrappers on parameter types are erased from the local type, so `elems: into[IterableOnce[A]]` is seen as `elems: IterableOnce[A]` inside the body -- no `.underlying` call needed.
-- **`tracked` and dependent types.** A `tracked val` parameter `x: C` in a class `F` refines the constructor return type to `F { val x: x1.type }`, preserving path-dependent type information. This is inferred automatically when the parameter type has abstract type members. [-> UC-04](../usecases/UC11-effect-tracking.md)
+- **`tracked` and dependent types.** A `tracked val` parameter `x: C` in a class `F` refines the constructor return type to `F { val x: x1.type }`, preserving path-dependent type information. This is inferred automatically when the parameter type has abstract type members. [T53](T53-path-dependent-types.md)
 - **Applied constructor types.** With modularity enabled, `C(42)` can be used as a type, expanding to `C { val v: 42 }` for `class C(tracked val v: Any)`. This provides concise syntax for refined types.
 - **Refined-type parents.** Classes can now extend refined types directly; refinements are lifted into synthetic members. This lets you express module signatures as type aliases with refinements and then implement them as classes.
 - **Export relaxation.** Type member exports are no longer `final`, enabling multiple traits to export the same type member and then be mixed together -- essential for aggregating type-class-like givens.
@@ -81,9 +81,9 @@ object intOrdering extends Ordering:
 5. **`tracked` changes inferred types.** Making a case class parameter `tracked` can cause singleton types to be inferred where wider types were expected, potentially breaking assignments to mutable variables (e.g., `var x = Foo(1); x = Foo(2)` fails if `x` is inferred as `Foo { val v: 1 }`).
 6. **`tracked` is not default.** For backward compatibility, `tracked` is not assumed for all `val` parameters. It is only inferred when the parameter type has abstract type members.
 
-## Use-case cross-references
+## Related techniques and use cases
 
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Dependent function types: `tracked` parameters bring path-dependent typing to class constructors.
-- [-> UC-05](../usecases/UC12-compile-time.md) Type class patterns: `tracked` and modularity improvements simplify the `Aux` pattern for type classes with associated types.
-- [-> UC-06](../usecases/UC13-state-machines.md) Context functions: `into` parameters compose with context function types for ergonomic DSL design.
-- [-> UC-07](../usecases/UC14-extensibility.md) Module composition: `SetFunctor`-style patterns replace SML functors in Scala.
+- [T53](T53-path-dependent-types.md) Dependent function types: `tracked` parameters bring path-dependent typing to class constructors.
+- [T05](T05-type-classes.md) Type class patterns: `tracked` and modularity improvements simplify the `Aux` pattern for type classes with associated types.
+- [T42](T42-context-functions.md) Context functions: `into` parameters compose with context function types for ergonomic DSL design.
+- [UC14](../usecases/UC14-extensibility.md) Module composition: `SetFunctor`-style patterns replace SML functors in Scala.

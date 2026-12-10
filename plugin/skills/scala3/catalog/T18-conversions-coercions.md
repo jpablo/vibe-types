@@ -98,7 +98,7 @@ class SortedSet[A : Ord] extends Sorted:
 
 ## 6. Use-Case Cross-References
 
-- [-> UC-03](../usecases/UC10-encapsulation.md) Controlled coercion between newtypes and underlying representations
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Recursive codec derivation with by-name evidence
-- [-> UC-08](../usecases/UC15-equality.md) Trait-level type-class requirements via deferred givens
-- [-> UC-11](../usecases/UC18-type-arithmetic.md) Magnet-pattern APIs with Conversion instances
+- [UC02](../usecases/UC02-domain-modeling.md) Controlled coercion between newtypes and underlying representations
+- [UC19](../usecases/UC19-serialization.md) Recursive codec derivation with by-name evidence
+- [T05](T05-type-classes.md) Trait-level type-class requirements via deferred givens
+- [UC07](../usecases/UC07-callable-contracts.md) Magnet-pattern APIs with Conversion instances

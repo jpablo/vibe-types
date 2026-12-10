@@ -85,16 +85,16 @@ object Units:
 
 | Feature | How it composes |
 |---|---|
-| **Opaque types** [-> catalog/T03](T03-newtypes-opaque.md) | Opaque types are the "type-safe sibling" of type aliases. Use a transparent alias for convenience naming; use an opaque type when you need a distinct type that prevents accidental mixing. |
-| **Match types** [-> catalog/T41](T41-match-types.md) | A type alias can be defined as a match type: `type Elem[X] = X match { case List[t] => t; case Option[t] => t }`, enabling type-level pattern matching. |
-| **Generics & bounds** [-> catalog/T04](T04-generics-bounds.md) | Abstract type members can carry bounds (`type T >: Cat <: Animal`), providing the same constraint power as bounded type parameters but with path-dependent resolution. |
-| **Dependent types** [-> catalog/T09](T53-path-dependent-types.md) | Path-dependent types (`x.T`) arise naturally from abstract type members and form the basis of Scala's dependent typing capability. |
-| **Given instances** [-> catalog/T05](T05-type-classes.md) | Given instances can be provided for type aliases. Since the alias is transparent, an instance for `String` also serves `UserName` (if `type UserName = String`). This is a feature and a footgun -- opaque types avoid this. |
-| **Type lambdas** [-> catalog/T40](T40-type-lambdas.md) | Named parameterized type aliases (`type MapTo[V] = [K] =>> Map[K, V]`) are often more readable than inline type lambdas. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | Opaque types are the "type-safe sibling" of type aliases. Use a transparent alias for convenience naming; use an opaque type when you need a distinct type that prevents accidental mixing. |
+| **Match types** [-> T41](T41-match-types.md) | A type alias can be defined as a match type: `type Elem[X] = X match { case List[t] => t; case Option[t] => t }`, enabling type-level pattern matching. |
+| **Generics & bounds** [-> T04](T04-generics-bounds.md) | Abstract type members can carry bounds (`type T >: Cat <: Animal`), providing the same constraint power as bounded type parameters but with path-dependent resolution. |
+| **Dependent types** [-> T53](T53-path-dependent-types.md) | Path-dependent types (`x.T`) arise naturally from abstract type members and form the basis of Scala's dependent typing capability. |
+| **Given instances** [-> T05](T05-type-classes.md) | Given instances can be provided for type aliases. Since the alias is transparent, an instance for `String` also serves `UserName` (if `type UserName = String`). This is a feature and a footgun -- opaque types avoid this. |
+| **Type lambdas** [-> T40](T40-type-lambdas.md) | Named parameterized type aliases (`type MapTo[V] = [K] =>> Map[K, V]`) are often more readable than inline type lambdas. |
 
 ## Gotchas and limitations
 
-1. **No type safety from transparent aliases.** `type Meters = Double` and `type Seconds = Double` are both `Double` to the compiler. Use opaque types when you need distinct types. [-> catalog/T03](T03-newtypes-opaque.md)
+1. **No type safety from transparent aliases.** `type Meters = Double` and `type Seconds = Double` are both `Double` to the compiler. Use opaque types when you need distinct types. [-> T03](T03-newtypes-opaque.md)
 2. **Cyclic aliases are rejected.** `type A = List[A]` is illegal -- the compiler detects the cycle. Recursive types require a class or trait definition.
 3. **Abstract type members and variance.** Abstract type members cannot carry explicit `+`/`-` variance annotations. Their variance is determined by usage positions, which can be less clear than type parameter annotations.
 4. **Path-dependent type identity.** Two instances of the same class produce distinct path-dependent types: `a.T` and `b.T` are unrelated even if `a` and `b` have the same runtime class. This is powerful for type safety but can surprise when you want them to be the same.
@@ -157,10 +157,10 @@ An abstract type member (`type Elem`) is a **promise**: "this trait has an eleme
 
 ## Use-case cross-references
 
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Naming complex domain types for readability
-- [-> UC-10](../usecases/UC10-encapsulation.md) Abstract type members for encapsulating internal representations
-- [-> UC-14](../usecases/UC14-extensibility.md) Path-dependent types for module-level type safety
-- [-> UC-18](../usecases/UC18-type-arithmetic.md) Parameterized type aliases for type-level computation building blocks
+- [-> UC02](../usecases/UC02-domain-modeling.md) Naming complex domain types for readability
+- [-> UC10](../usecases/UC10-encapsulation.md) Abstract type members for encapsulating internal representations
+- [-> UC14](../usecases/UC14-extensibility.md) Path-dependent types for module-level type safety
+- [-> UC18](../usecases/UC18-type-arithmetic.md) Parameterized type aliases for type-level computation building blocks
 
 ## Source anchors
 

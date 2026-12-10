@@ -103,10 +103,10 @@ city.name      // type: Q[String]
 - **Conversion asymmetry.** Unnamed tuples are subtypes of named tuples (by position), but named tuples require an explicit `.toTuple` or compiler-inserted conversion to become unnamed tuples. Inside type constructors (e.g., `List[Person]` to `List[(String, Int)]`), automatic conversion does not apply.
 - **Arity-one source incompatibility.** `(age = 1)` is now a named tuple, not a parenthesized assignment, which is a source-level change from Scala 2.
 
-## Use-Case Cross-References
+## Related techniques and use cases
 
-- `[-> UC-02](../usecases/UC02-domain-modeling.md)` Database row access with structural types and custom `Selectable`.
-- `[-> UC-05](../usecases/UC12-compile-time.md)` Typed query DSLs using `NamedTuple.From` and computed `Fields`.
-- `[-> UC-07](../usecases/UC14-extensibility.md)` Lightweight record types for configuration or API responses without defining case classes.
-- `[-> UC-10](../usecases/UC17-variance.md)` Duck-typing interop with Java classes that share method signatures but no common interface.
-- `[-> UC-13](../usecases/UC09-builder-config.md)` Named tuple pattern matching for destructuring complex return values.
+- [UC05](../usecases/UC05-structural-contracts.md) Database row access with structural types and custom `Selectable`.
+- [UC09](../usecases/UC09-builder-config.md) Typed query DSLs using `NamedTuple.From` and computed `Fields`.
+- [UC02](../usecases/UC02-domain-modeling.md) Lightweight record types for configuration or API responses without defining case classes.
+- [UC05](../usecases/UC05-structural-contracts.md) Duck-typing interop with Java classes that share method signatures but no common interface.
+- [T31](T31-record-types.md) Named tuple pattern matching for destructuring complex return values.

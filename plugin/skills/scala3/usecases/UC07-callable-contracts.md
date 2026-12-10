@@ -8,10 +8,10 @@ Express contracts on callable values — function types, SAM conversions, by-nam
 
 | Feature | Role | Link |
 |---|---|---|
-| Function types | First-class `FunctionN` / `ContextFunctionN` types | [-> T22](../catalog/T22-callable-typing.md)(../catalog/T22-callable-typing.md) |
-| SAM types | Single-abstract-method traits usable as function literals | [-> T22](../catalog/T22-callable-typing.md)(../catalog/T22-callable-typing.md) |
-| Context functions | Functions with implicit parameters baked into the type | [-> T42](../catalog/T42-context-functions.md)(../catalog/T42-context-functions.md) |
-| By-name parameters | Delay evaluation; callee controls when (and whether) the argument is computed | [-> T22](../catalog/T22-callable-typing.md)(../catalog/T22-callable-typing.md) |
+| Function types | First-class `FunctionN` / `ContextFunctionN` types | [-> T22](../catalog/T22-callable-typing.md) |
+| SAM types | Single-abstract-method traits usable as function literals | [-> T22](../catalog/T22-callable-typing.md) |
+| Context functions | Functions with implicit parameters baked into the type | [-> T42](../catalog/T42-context-functions.md) |
+| By-name parameters | Delay evaluation; callee controls when (and whether) the argument is computed | [-> T22](../catalog/T22-callable-typing.md) |
 
 ## Patterns
 

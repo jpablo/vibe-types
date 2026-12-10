@@ -1,5 +1,7 @@
 # Feature Catalog — Reading Guide
 
+[Open the complete catalog index](../README.md#part-i-feature-catalog)
+
 ## Purpose
 
 Part I of this guide is the **Feature Catalog**: one document per Scala 3 type system feature (or feature cluster). Each document answers the question:
@@ -30,7 +32,7 @@ The catalog holds 47 documents, each with a `T`-prefixed number from `T01` to `T
 
 ## Snippet Style
 
-- Snippets show *only* the relevant type-level constraint, not complete programs.
+- Short snippets isolate one constraint. Examples marked `scala,run` also execute during the release check.
 - Type annotations are explicit where they aid understanding.
 - Comments like `// error` mark lines the compiler rejects.
 - Comments like `// OK` mark lines that compile.

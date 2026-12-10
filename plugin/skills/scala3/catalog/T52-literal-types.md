@@ -6,7 +6,7 @@
 
 In Scala 3, every literal value has a **singleton type** — a type inhabited by exactly that one value. The integer `42` has type `42`, the string `"hello"` has type `"hello"`, and `true` has type `true`. These singleton types are proper subtypes of their widened form: `42 <: Int`, `"hello" <: String`, `true <: Boolean`.
 
-Singleton types are the foundation that makes const generics ([-> catalog/T15](T15-const-generics.md)), compile-time operations ([-> catalog/T16](T16-compile-time-ops.md)), and match types ([-> catalog/T41](T41-match-types.md)) possible in Scala 3. Where other languages bolt on a separate "literal type" feature, Scala 3 integrates it directly into the subtyping lattice.
+Singleton types are the foundation that makes const generics ([-> T15](T15-const-generics.md)), compile-time operations ([-> T16](T16-compile-time-ops.md)), and match types ([-> T41](T41-match-types.md)) possible in Scala 3. Where other languages bolt on a separate "literal type" feature, Scala 3 integrates it directly into the subtyping lattice.
 
 ## What constraint it enforces
 
@@ -34,11 +34,11 @@ val n: Int = theAnswer           // OK — 42 <: Int (widening)
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Const generics** [-> catalog/T15](T15-const-generics.md) | Singleton types are the mechanism behind `Vec[3]` and `Matrix[2, 3]` — type parameters bounded by `<: Int` carry literal types. T15 builds directly on this feature. |
-| **Match types** [-> catalog/T41](T41-match-types.md) | Match types pattern-match on singleton types for type-level conditionals: `type IsZero[N <: Int] = N match { case 0 => true; case _ => false }`. |
-| **Compile-time ops** [-> catalog/T16](T16-compile-time-ops.md) | `compiletime.ops.int.*` performs arithmetic on singleton `Int` types. `constValue[T]` extracts a singleton type's value at runtime. |
-| **Union types** [-> catalog/T02](T02-union-intersection.md) | Unions of singletons create closed value sets: `type Color = "red" \| "green" \| "blue"`, similar to Python's `Literal`. |
-| **Opaque types** [-> catalog/T03](T03-newtypes-opaque.md) | Combine singleton types with opaque types for zero-cost wrappers that carry compile-time information. |
+| **Const generics** [-> T15](T15-const-generics.md) | Singleton types are the mechanism behind `Vec[3]` and `Matrix[2, 3]` — type parameters bounded by `<: Int` carry literal types. T15 builds directly on this feature. |
+| **Match types** [-> T41](T41-match-types.md) | Match types pattern-match on singleton types for type-level conditionals: `type IsZero[N <: Int] = N match { case 0 => true; case _ => false }`. |
+| **Compile-time ops** [-> T16](T16-compile-time-ops.md) | `compiletime.ops.int.*` performs arithmetic on singleton `Int` types. `constValue[T]` extracts a singleton type's value at runtime. |
+| **Union types** [-> T02](T02-union-intersection.md) | Unions of singletons create closed value sets: `type Color = "red" \| "green" \| "blue"`, similar to Python's `Literal`. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | Combine singleton types with opaque types for zero-cost wrappers that carry compile-time information. |
 
 ## Gotchas and limitations
 
@@ -123,10 +123,10 @@ val check1: "odd"  = compiletime.constValue[Parity[1]]
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) — Restrict values to a known set at compile time.
-- [-> UC-02](../usecases/UC02-domain-modeling.md) — Model domain-specific value constraints as types.
-- [-> UC-12](../usecases/UC12-compile-time.md) — Compile-time computation on type-level literals.
-- [-> UC-18](../usecases/UC18-type-arithmetic.md) — Type-level arithmetic builds on singleton Int types.
+- [-> UC01](../usecases/UC01-invalid-states.md) — Restrict values to a known set at compile time.
+- [-> UC02](../usecases/UC02-domain-modeling.md) — Model domain-specific value constraints as types.
+- [-> UC12](../usecases/UC12-compile-time.md) — Compile-time computation on type-level literals.
+- [-> UC18](../usecases/UC18-type-arithmetic.md) — Type-level arithmetic builds on singleton Int types.
 
 ## Source anchors
 

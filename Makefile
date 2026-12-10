@@ -11,7 +11,7 @@ PROBE_FLAGS := plugin/skills/verify-markdown-snippets/scripts/probe_flags.py
 VERIFY      := plugin/skills/verify-markdown-snippets/scripts/verify_markdown.py
 VERIFY_DOCS := bash plugin/skills/verify-markdown-snippets/scripts/verify_docs.sh
 
-.PHONY: help setup verify scala-probe verify-python verify-python-evals verify-rust verify-rust-evals verify-scala verify-typescript verify-typescript-evals verify-lean tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
+.PHONY: help setup verify scala-probe verify-python verify-python-evals verify-rust verify-rust-evals verify-scala verify-scala-evals verify-typescript verify-typescript-evals verify-lean tenets-check test check release-check clean eval-triggering eval-behavioral eval-all optimize optimize-all
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) \
@@ -42,6 +42,10 @@ verify-rust-evals: ## Check the four Rust evaluation tasks and division regressi
 
 verify-scala: ## Verify every Scala doc snippet (slow; first run fetches the compiler): make verify-scala [MATCH=1]
 	@$(VERIFY_DOCS) scala3 scala-project $(if $(MATCH),--match-errors,)
+
+verify-scala-evals: ## Check Scala task fixtures, scorer regressions, and executable guide examples
+	@for task in evals/behavioral/tasks/scala3/*.json; do python3 evals/behavioral/score.py "$$task" --validate || exit $$?; done
+	uv run --with pytest pytest -q evals/behavioral/test_scala_probes.py $(SC_PROJECT)/test_skill_examples.py
 
 verify-typescript: ## Verify every TypeScript doc snippet (run `make setup` first): make verify-typescript [MATCH=1]
 	@$(VERIFY_DOCS) typescript typescript-project $(if $(MATCH),--match-errors,)
@@ -109,7 +113,7 @@ test: ## Run the snippet extractor and verifier tests
 
 check: tenets-check test ## Run the fast, dependency-light checks (tenets sync + extractor tests)
 
-release-check: check verify-python verify-python-evals verify-rust verify-rust-evals verify-typescript verify-typescript-evals ## Verify Python, Rust, and TypeScript, portable skill installs, and Claude commands
+release-check: check verify-scala verify-scala-evals verify-python verify-python-evals verify-rust verify-rust-evals verify-typescript verify-typescript-evals ## Verify Scala, Python, Rust, and TypeScript, portable skill installs, and Claude commands
 	uv run --script scripts/check_release.py
 
 clean: ## Remove caches and generated snippet reports

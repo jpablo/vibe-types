@@ -44,12 +44,12 @@ dogCage.admit(dogCage.resident)   // OK — types align
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Type aliases** [-> catalog/T23](T23-type-aliases.md) | Type members are type aliases scoped to an instance. Abstract type members are aliases without a right-hand side — filled in by subclasses or concrete objects. |
+| **Type aliases** [-> T23](T23-type-aliases.md) | Type members are type aliases scoped to an instance. Abstract type members are aliases without a right-hand side — filled in by subclasses or concrete objects. |
 | **Dependent function types** | A method `def get(k: Key): k.Value` uses path-dependent types through dependent method types. Scala 3 makes these first-class with `(k: Key) => k.Value`. See section below. |
-| **Encapsulation** [-> catalog/T21](T21-encapsulation.md) | Abstract type members hide representations. Clients see `graph.Node` without knowing it is `Int` internally — stronger than private constructors. |
-| **Type classes** [-> catalog/T05](T05-type-classes.md) | Abstract type members are an alternative to type parameters on traits. Type members avoid "type parameter pollution" in deeply nested generic code. |
-| **Match types** [-> catalog/T41](T41-match-types.md) | A type member can be defined as a match type: `type Elem = this.type match { case IntCol => Int; case StrCol => String }`. |
-| **Opaque types** [-> catalog/T03](T03-newtypes-opaque.md) | Opaque types are conceptually type members whose definition is hidden outside the defining scope. They complement path-dependent types for encapsulation. |
+| **Encapsulation** [-> T21](T21-encapsulation.md) | Abstract type members hide representations. Clients see `graph.Node` without knowing it is `Int` internally — stronger than private constructors. |
+| **Type classes** [-> T05](T05-type-classes.md) | Abstract type members are an alternative to type parameters on traits. Type members avoid "type parameter pollution" in deeply nested generic code. |
+| **Match types** [-> T41](T41-match-types.md) | A type member can be defined as a match type: `type Elem = this.type match { case IntCol => Int; case StrCol => String }`. |
+| **Opaque types** [-> T03](T03-newtypes-opaque.md) | Opaque types are conceptually type members whose definition is hidden outside the defining scope. They complement path-dependent types for encapsulation. |
 
 ## Gotchas and limitations
 
@@ -195,10 +195,10 @@ def transform(store: Store)(keys: List[Key])(
 
 ## Use-case cross-references
 
-- [-> UC-10](../usecases/UC10-encapsulation.md) -- Hide implementations behind abstract type members; clients program against `graph.Node` without knowing the concrete representation.
-- [-> UC-02](../usecases/UC02-domain-modeling.md) -- Type-safe heterogeneous collections where each key determines its value type.
-- [-> UC-14](../usecases/UC14-extensibility.md) -- Abstract type members as extension points: plugins define their own node/edge/config types.
-- [-> UC-13](../usecases/UC13-state-machines.md) -- Type members can track per-instance state, making state transitions path-dependent.
+- [-> UC10](../usecases/UC10-encapsulation.md) -- Hide implementations behind abstract type members; clients program against `graph.Node` without knowing the concrete representation.
+- [-> UC02](../usecases/UC02-domain-modeling.md) -- Type-safe heterogeneous collections where each key determines its value type.
+- [-> UC14](../usecases/UC14-extensibility.md) -- Abstract type members as extension points: plugins define their own node/edge/config types.
+- [-> UC13](../usecases/UC13-state-machines.md) -- Type members can track per-instance state, making state transitions path-dependent.
 
 ## Source anchors
 

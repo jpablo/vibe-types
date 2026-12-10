@@ -1,18 +1,18 @@
-# UC-09 -- Nullability and Optionality
+# Nullability and Optionality
 
 ## 1. The Constraint
 
 **Drastically reduce NPEs through the type system.**
-Every reference is non-nullable by default. Nullability must be declared explicitly in the type, and every nullable value must be checked before use. The compiler rejects code that dereferences a potentially-null reference without proof of non-nullness. The guarantee is not total: a non-nullable field can still hold `null` during construction before its initializer runs (use `-Wsafe-init` to detect this), and Java-interop flexible types can let `null` slip through at the boundary.
+With `-Yexplicit-nulls`, ordinary Scala reference types exclude `null`. Nullability must be declared explicitly in the type, and every nullable value must be checked before use. The compiler rejects code that dereferences a potentially-null reference without proof of non-nullness. The guarantee is not total: a non-nullable field can still hold `null` during construction before its initializer runs (use `-Wsafe-init` to detect this), and Java-interop flexible types can let `null` slip through at the boundary.
 
 ## 2. Feature Toolkit
 
 | Feature | Role | Link |
 |---|---|---|
-| Explicit nulls | Under `-Yexplicit-nulls`, `Null` is no longer a subtype of reference types; nullable values must be typed `T \| Null`. | [-> T13](../catalog/T13-null-safety.md)(../catalog/T13-null-safety.md) |
-| Union types | `T \| Null` is the standard encoding of "nullable T," reusing first-class union types. | [-> T02](../catalog/T02-union-intersection.md)(../catalog/T02-union-intersection.md) |
-| Opaque types | Wrap nullable representations with a safe API that hides the `null` from callers. | [-> T03](../catalog/T03-newtypes-opaque.md)(../catalog/T03-newtypes-opaque.md) |
-| Match types | Compute at the type level whether a type is nullable, or strip nullability generically. | [-> T41](../catalog/T41-match-types.md)(../catalog/T41-match-types.md) |
+| Explicit nulls | Under `-Yexplicit-nulls`, `Null` is no longer a subtype of reference types; nullable values must be typed `T \| Null`. | [-> T13](../catalog/T13-null-safety.md) |
+| Union types | `T \| Null` is the standard encoding of "nullable T," reusing first-class union types. | [-> T02](../catalog/T02-union-intersection.md) |
+| Opaque types | Wrap nullable representations with a safe API that hides the `null` from callers. | [-> T03](../catalog/T03-newtypes-opaque.md) |
+| Flow typing | A null check narrows a stable reference in the non-null branch. | [T13](../catalog/T13-null-safety.md) |
 
 ## 3. Patterns
 
@@ -21,7 +21,7 @@ Every reference is non-nullable by default. Nullability must be declared explici
 Enable `-Yexplicit-nulls` in the compiler options. Every reference type `T` becomes non-nullable. To express nullability, use `T | Null`.
 
 ```scala
-// scalacOptions += "-Yexplicit-nulls"
+//> using option "-Yexplicit-nulls"
 
 val name: String = "Ada"
 // val bad: String = null      // error: found Null, required String
@@ -41,9 +41,10 @@ val forced: String = nullable.nn
 
 ### Pattern B: `T | Null` for Nullable Values and `.nn` for Assertion
 
-Model nullable data explicitly. Use pattern matching, `Option` conversion, or `.nn` to safely extract values.
+Model nullable data explicitly. Use a null check or a match to obtain a value. The `.nn` assertion throws if the value is null.
 
 ```scala
+//> using option "-Yexplicit-nulls"
 def findUser(id: Long): User | Null =
   if id > 0 then User(id, "found") else null
 
@@ -55,7 +56,9 @@ findUser(42) match
   case null    => println("not found")
 
 // Convert to Option for idiomatic Scala:
-val maybeUser: Option[User] = Option(findUser(42))  // None if null
+val maybeUser: Option[User] = findUser(42) match
+  case null => None
+  case u: User => Some(u)
 
 // Chain with .nn when you are certain it is non-null:
 val user: User = findUser(42).nn  // throws NPE if null
@@ -92,27 +95,17 @@ import scala.language.unsafeNulls
 val unsafeUser: User = repo.findById(1)  // compiles, but may NPE
 ```
 
-### Pattern D: Match Type to Strip Nullability
+### Pattern D: Narrow a nullable reference
 
-Define a match type that removes `| Null` from a type, useful in generic code that must handle both nullable and non-nullable type parameters.
+```scala,run
+//> using option "-Yexplicit-nulls"
+def nonNull[A <: AnyRef](value: A | Null): Option[A] =
+  if value == null then None else Some(value)
 
-```scala
-//> using option -source:3.3
-
-// A capture variable in a union pattern (`t | Null`) is allowed under the
-// 3.3 match-type rules; the catch-all returns the input type `T` unchanged.
-type StripNull[T] = T match
-  case t | Null => t
-  case _        => T
-
-// StripNull[String | Null]  =  String
-// StripNull[String]         =  String
-
-def unwrap[T](value: T)(using ev: T =:= (StripNull[T] | Null)): Option[StripNull[T]] =
-  val v = ev(value)
-  if v != null then Some(v.asInstanceOf[StripNull[T]]) else None
-
-// Useful in generic APIs that abstract over nullable/non-nullable parameters.
+@main def nullExample(): Unit =
+  val present: Option[String] = nonNull[String]("ok")
+  assert(present.contains("ok"))
+  assert(nonNull[String](null).isEmpty)
 ```
 
 ## 4. Scala 2 Comparison
@@ -132,6 +125,6 @@ def unwrap[T](value: T)(using ev: T =:= (StripNull[T] | Null)): Option[StripNull
 | Project-wide null safety | Enable **`-Yexplicit-nulls`** (Pattern A). Let the compiler find every unhandled null. |
 | Idiomatic nullable return values | Use **`T \| Null`** at API boundaries and convert to **`Option`** immediately (Pattern B). |
 | Safe Java interop | Annotate Java code with **`@NonNull`** / **`@Nullable`** (Pattern C). Use `-Yno-flexible-types` for strictest checking. |
-| Generic null stripping | Use a **match type** (Pattern D) to compute the non-nullable version of a type parameter. |
+| Generic nullable references | Use **flow typing** (Pattern D) to return `Option[A]`. |
 | Gradual migration from Scala 2 | Start with **`unsafeNulls`** import in files that are not yet migrated; remove it file by file. |
 | A safe wrapper over a nullable representation | Use an **opaque type** whose companion provides a smart constructor that rejects `null`, hiding the representation from callers. |

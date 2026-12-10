@@ -2,7 +2,7 @@
 """Verify a single Scala snippet with `scala-cli compile`.
 
 Reads snippet source from --source-file, or stdin if --source-file is '-'.
-Writes the snippet into `projects/scala-project/snippet_tmp/` and compiles it
+Writes the snippet into a temporary directory and compiles it
 with scala-cli, pinned to the Scala version and library dependencies declared
 in `projects/scala-project/build.sbt` (parsed here, so build.sbt stays the
 single source of truth).
@@ -48,7 +48,7 @@ import json
 import re
 import subprocess
 import sys
-import uuid
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -92,18 +92,20 @@ _CARETS_ONLY = re.compile(r"^\^+$")
 
 
 def parse_build_sbt() -> dict:
-    """Extract the Scala version and dependency coordinates from build.sbt."""
+    """Read the pinned Scala version, library coordinates and compiler options."""
     text = BUILD_SBT.read_text(encoding="utf-8")
     version = None
     m = _SCALA_VERSION.search(text)
     if m:
         version = m.group(1) or m.group(2)
     deps = [f"{org}::{name}:{ver}" for org, name, ver in _DEPENDENCY.findall(text)]
-    return {"scala_version": version, "dependencies": deps}
+    options_block = re.search(r"scalacOptions\s*\+\+=\s*Seq\((.*?)^\s*\),", text, re.M | re.S)
+    options = re.findall(r'^\s*"(-[^"]+)"', options_block[1], re.M) if options_block else []
+    return {"scala_version": version, "dependencies": deps, "options": options}
 
 
-def parse_diagnostics(output: str, target_filename: str) -> tuple[list[dict], list[dict]]:
-    """Parse Scala 3 console diagnostics, keeping only those from our snippet file."""
+def parse_diagnostics(output: str) -> tuple[list[dict], list[dict]]:
+    """Parse positioned diagnostics. The caller checks which input file owns each one."""
     errors: list[dict] = []
     warnings: list[dict] = []
     current: dict | None = None
@@ -125,9 +127,8 @@ def parse_diagnostics(output: str, target_filename: str) -> tuple[list[dict], li
         m = _DIAG_HEADER.match(raw_line)
         if m:
             flush()
-            if not m.group("path").endswith(target_filename):
-                continue  # diagnostic from another file (stale workspace entry)
             current = {
+                "file": str((SCALA_PROJECT / m.group("path")).resolve()),
                 "line": int(m.group("line")),
                 "col": int(m.group("col")),
                 "severity": m.group("sev").lower(),
@@ -159,129 +160,132 @@ def parse_diagnostics(output: str, target_filename: str) -> tuple[list[dict], li
 _TOPLEVEL_STATEMENT_RULE = "E103"
 
 
-def _wrap(source: str) -> str:
-    """Wrap a REPL-style snippet in an @main stub.
+def scala_flags(*, reference_options: bool = False) -> list[str]:
+    config = parse_build_sbt()
+    if not config["scala_version"]:
+        raise ValueError(f"could not parse scalaVersion from {BUILD_SBT}")
+    flags = ["--scala", config["scala_version"]]
+    for dep in config["dependencies"]:
+        flags.extend(["--dep", dep])
+    options = SNIPPET_SCALAC_OPTIONS
+    if reference_options:
+        if not config["options"]:
+            raise ValueError(f"could not parse scalacOptions from {BUILD_SBT}")
+        options = dict.fromkeys([*config["options"], *options])
+    for opt in options:
+        flags.extend(["-O", opt])
+    return flags
 
-    Adds exactly one line above the snippet and two columns of indentation,
-    so diagnostics map back as line - 1 / col - 2. Local classes, enums,
-    givens, and imports are all legal inside a method body, so definition
-    snippets survive the wrap too.
-    """
-    indented = "\n".join(
-        f"  {line}" if line.strip() else line for line in source.splitlines()
-    )
-    return f"@main def _snippetMain(): Unit =\n{indented}\n"
+
+def tool_error(message: str, exit_code: int | None = None) -> dict:
+    return {"ok": False, "ran": False, "errors": [], "warnings": [],
+            "raw_stderr": message, "exit_code": exit_code, "wrapped": False}
 
 
-def run_scala_cli(source: str) -> dict:
-    result = _compile_once(source, wrapped=False)
-    if result["ran"] and any(
-        e.get("rule") == _TOPLEVEL_STATEMENT_RULE for e in result["errors"]
-    ):
-        retry = _compile_once(_wrap(source), wrapped=True)
-        # Keep the wrapped result only if wrapping actually fixed the
-        # top-level-statement parse (otherwise the original errors are the
-        # honest report).
-        if retry["ran"] and not any(
-            e.get("rule") == _TOPLEVEL_STATEMENT_RULE for e in retry["errors"]
-        ):
-            return retry
+def check_files(files: list[Path], *, classpath: bool = False, options: tuple[str, ...] = ()) -> dict:
+    inputs = {p.resolve() for p in files}
+    try:
+        cmd = ["scala-cli", "compile", "--server=false", *scala_flags(), *options]
+        if classpath:
+            cmd.append("--print-class-path")
+        proc = subprocess.run([*cmd, *(str(p.resolve()) for p in files)], cwd=SCALA_PROJECT,
+                              capture_output=True, text=True, timeout=600)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        return tool_error(str(exc))
+
+    output = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    errors, warnings = parse_diagnostics(output)
+    if proc.returncode and re.search(r"(?m)^No warnings can be incurred under -Werror\s*$", output):
+        errors.extend({**w, "severity": "error"} for w in warnings)
+        warnings = []
+    if (proc.returncode < 0 or (proc.returncode and not errors)
+            or any(Path(e["file"]) not in inputs for e in errors)):
+        return tool_error(output.strip()[:4000] or f"scala-cli exited with code {proc.returncode} without a diagnostic",
+                          proc.returncode)
+    result = {"ok": proc.returncode == 0 and not errors, "ran": True, "errors": errors,
+              "warnings": warnings, "raw_stderr": None, "exit_code": proc.returncode, "wrapped": False}
+    if classpath and result["ok"]:
+        result["classpath"] = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
+        if not result["classpath"]:
+            return tool_error("scala-cli produced no runtime classpath", proc.returncode)
     return result
 
 
-def _compile_once(source: str, *, wrapped: bool) -> dict:
-    if not SCALA_PROJECT.exists() or not BUILD_SBT.exists():
-        return {
-            "ok": False, "ran": False, "errors": [], "warnings": [],
-            "raw_stderr": f"scala-project not found at {SCALA_PROJECT}",
-            "exit_code": None, "wrapped": wrapped,
-        }
+def run_scala_cli(source: str) -> dict:
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "Snippet.scala"
+        path.write_text(source, encoding="utf-8")
+        original = check_files([path])
+        if not any(e["rule"] == _TOPLEVEL_STATEMENT_RULE for e in original["errors"]):
+            return original
 
-    config = parse_build_sbt()
-    if not config["scala_version"]:
-        return {
-            "ok": False, "ran": False, "errors": [], "warnings": [],
-            "raw_stderr": f"could not parse scalaVersion from {BUILD_SBT}",
-            "exit_code": None, "wrapped": wrapped,
-        }
+        # Keep complete leading comment lines outside the wrapper. A block
+        # comment ending on a code line belongs inside it, starting at its opener.
+        header = 0
+        depth = 0
+        lines = source.splitlines()
+        for i, line in enumerate(lines):
+            has_code = False
+            for token in re.finditer(r"/\*|\*/|//|\S", line):
+                if depth == 0 and token[0] == "//":
+                    break
+                if token[0] == "/*":
+                    depth += 1
+                elif depth and token[0] == "*/":
+                    depth -= 1
+                elif depth == 0:
+                    has_code = True
+                    break
+            if has_code:
+                break
+            if depth == 0:
+                header = i + 1
+        wrapped = [*lines[:header], "@main def _snippetMain(): Unit =",
+                   *("  " + line if line.strip() else line for line in lines[header:])]
+        path.write_text("\n".join(wrapped) + "\n", encoding="utf-8")
+        retry = check_files([path])
+        if not retry["ran"]:
+            return retry
+        if any(e["rule"] == _TOPLEVEL_STATEMENT_RULE for e in retry["errors"]):
+            return original
+        for diagnostic in (*retry["errors"], *retry["warnings"]):
+            if diagnostic["line"] > header + 1:
+                diagnostic["line"] -= 1
+                diagnostic["col"] = max(0, diagnostic["col"] - 2)
+        retry["wrapped"] = True
+        return retry
 
-    tmp_dir = SCALA_PROJECT / "snippet_tmp"
-    tmp_dir.mkdir(parents=True, exist_ok=True)
-    target_name = f"_snippet_{uuid.uuid4().hex[:12]}.scala"
-    target_path = tmp_dir / target_name
-    target_path.write_text(source, encoding="utf-8")
 
-    cmd = [
-        "scala-cli", "compile",
-        # Bypass the Bloop compile server: Bloop shipped with scala-cli (as of
-        # 1.8.x) fails to resolve the multi-jar compiler bridge of Scala 3.8+
-        # ("Expected single file for component ...scala3-sbt-bridge...").
-        # Plain in-process scalac is slower per snippet but always correct.
-        "--server=false",
-        "--scala", config["scala_version"],
-    ]
-    for dep in config["dependencies"]:
-        cmd += ["--dep", dep]
-    for opt in SNIPPET_SCALAC_OPTIONS:
-        cmd += ["-O", opt]
-    cmd.append(str(target_path))
-
-    try:
-        proc = subprocess.run(
-            cmd,
-            cwd=SCALA_PROJECT,
-            capture_output=True,
-            text=True,
-            # Generous: the first run may download the Scala 3 compiler and
-            # all dependencies.
-            timeout=600,
-        )
-    except FileNotFoundError:
-        target_path.unlink(missing_ok=True)
-        return {
-            "ok": False, "ran": False, "errors": [], "warnings": [],
-            "raw_stderr": "`scala-cli` is not installed or not on PATH",
-            "exit_code": None, "wrapped": wrapped,
-        }
-    except subprocess.TimeoutExpired:
-        target_path.unlink(missing_ok=True)
-        return {
-            "ok": False, "ran": False, "errors": [], "warnings": [],
-            "raw_stderr": "scala-cli compile timed out after 600s",
-            "exit_code": None, "wrapped": wrapped,
-        }
-    finally:
-        target_path.unlink(missing_ok=True)
-
-    # scala-cli writes compiler diagnostics to stderr; parse both streams to
-    # be safe across versions.
-    combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
-    errors, warnings = parse_diagnostics(combined, target_name)
-
-    if wrapped:
-        # Map positions in the wrapped file back to the original snippet:
-        # _wrap() adds one header line and two columns of indentation.
-        for diag in (*errors, *warnings):
-            diag["line"] = max(diag["line"] - 1, 0)
-            diag["col"] = max(diag["col"] - 2, 0)
-
-    raw_stderr = None
-    if proc.returncode != 0 and not errors:
-        # scala-cli itself failed (bad dep coordinates, download failure, …)
-        raw_stderr = (proc.stderr or "")[:4000]
-
-    return {
-        # Clean only when the compiler exited 0 with no errors from our file.
-        # (rc != 0 with zero parsed errors means scala-cli itself failed —
-        # raw_stderr carries the explanation in that case.)
-        "ok": proc.returncode == 0 and not errors,
-        "ran": True,
-        "errors": errors,
-        "warnings": warnings,
-        "raw_stderr": raw_stderr,
-        "exit_code": proc.returncode,
-        "wrapped": wrapped,
-    }
+def diagnostic_mismatches(source: str, markers: list[dict], attributes: set[str], errors: list[dict]) -> list[str]:
+    lines = source.splitlines()
+    codes = {a.upper() for a in attributes if re.fullmatch(r"E\d{3}", a, re.I)}
+    problems = [f"missing {code}" for code in sorted(codes - {e["rule"] for e in errors})]
+    matched = set()
+    for marker in markers:
+        line = marker["line"]
+        while line <= len(lines) and (not lines[line - 1].strip() or lines[line - 1].lstrip().startswith("//")):
+            line += 1
+        description = marker["comment"]
+        code = re.match(r"\[(E\d{3})\]", description, re.I)
+        for i, error in enumerate(errors):
+            if i in matched or error["line"] != line:
+                continue
+            if code:
+                applies = error["rule"] == code[1].upper()
+            else:
+                message = " ".join(error["message"].casefold().split())
+                applies = " ".join(description.casefold().split()) in message
+            if applies:
+                matched.add(i)
+                break
+        else:
+            problems.append(f"missing {code[1] if code else description} on line {line}")
+    if not markers:
+        problems.append("mark the rejected line with // error[E007] or // error: message")
+    for i, error in enumerate(errors):
+        if i not in matched:
+            problems.append(f"unexpected {error['rule'] or error['message']} on line {error['line']}")
+    return problems
 
 
 def verify(source: str) -> dict:

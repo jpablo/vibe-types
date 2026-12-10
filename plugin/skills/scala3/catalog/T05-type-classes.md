@@ -49,11 +49,11 @@ import Instances.{given Ordering[?]}  // imports intOrd only
 
 ## Interaction with other features
 
-- **Context bounds.** A context bound `[T: Ord]` is syntactic sugar for a `using Ord[T]` parameter. Named context bounds (`[T: Ord as ord]`, Scala 3.6+) give the witness a name. [-> UC-06](../usecases/UC13-state-machines.md)
-- **Context functions.** Context function types `T ?=> U` abstract over the passing of using parameters, making givens available inside lambda bodies. [-> UC-06](../usecases/UC13-state-machines.md)
-- **Union/intersection types.** A given can require combined evidence from several type classes at once via a multi-parameter context bound: `given [T: {Ord, Show}] => Pretty[T] = ...` (Scala 3.6+), or the older repeated form `[T: Ord : Show]`. Writing `[T: Ord & Show]` is a kind error -- `Ord & Show` intersects two *type constructors*, and a context bound needs a type constructor applied to `T`. [-> UC-01](../usecases/UC01-invalid-states.md)
-- **Match types.** Given instances can use match types in their result type for conditional type-class derivation. [-> UC-03](../usecases/UC10-encapsulation.md)
-- **Type lambdas.** When a type class expects `F[_]` and you have `Either[E, A]`, a type lambda `[A] =>> Either[E, A]` adapts the shape for the given definition. [-> UC-02](../usecases/UC02-domain-modeling.md)
+- **Context bounds.** A context bound `[T: Ord]` is syntactic sugar for a `using Ord[T]` parameter. Named context bounds (`[T: Ord as ord]`, Scala 3.6+) give the witness a name. [T42](T42-context-functions.md)
+- **Context functions.** Context function types `T ?=> U` abstract over the passing of using parameters, making givens available inside lambda bodies. [T42](T42-context-functions.md)
+- **Union/intersection types.** A given can require combined evidence from several type classes at once via a multi-parameter context bound: `given [T: {Ord, Show}] => Pretty[T] = ...` (Scala 3.6+), or the older repeated form `[T: Ord : Show]`. Writing `[T: Ord & Show]` is a kind error -- `Ord & Show` intersects two *type constructors*, and a context bound needs a type constructor applied to `T`. [T02](T02-union-intersection.md)
+- **Match types.** Given instances can use match types in their result type for conditional type-class derivation. [T41](T41-match-types.md)
+- **Type lambdas.** When a type class expects `F[_]` and you have `Either[E, A]`, a type lambda `[A] =>> Either[E, A]` adapts the shape for the given definition. [T40](T40-type-lambdas.md)
 - **Anonymous givens.** Givens can be anonymous; the compiler synthesizes a name based on the type. Publicly available libraries should prefer named instances for binary compatibility.
 - **Alias givens.** `given global: ExecutionContext = ForkJoinPool()` defines a given as a lazy, thread-safe value equal to an expression.
 - **Initialization.** Unconditional givens without parameters are initialized on demand (lazy). Conditional givens (with type or term parameters) create a fresh instance per use.
@@ -81,10 +81,10 @@ import Instances.{given Ordering[?]}  // imports intOrd only
 
 Scala's `given`/`using` corresponds directly to Lean's `class`/`instance`. Where Lean writes `class Ord (α : Type) where le : α → α → Bool` and `instance : Ord Nat where le := Nat.ble`, Scala writes `trait Ord[A]: def le(a: A, b: A): Boolean` and `given Ord[Int] with def le(a: Int, b: Int) = a <= b`. Both use automatic instance resolution. Lean's type classes additionally serve as the mechanism for dependent type dispatch — a role filled by match types and inline in Scala.
 
-## Use-case cross-references
+## Related techniques
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) Given instances can be defined for intersection types, combining multiple type-class constraints.
-- [-> UC-02](../usecases/UC02-domain-modeling.md) Type lambdas adapt multi-parameter types for use in given definitions targeting unary type classes.
-- [-> UC-03](../usecases/UC10-encapsulation.md) Match types enable conditional given derivation based on the scrutinee type.
-- [-> UC-04](../usecases/UC11-effect-tracking.md) Polymorphic function types can be provided as given instances for polymorphic capability values.
-- [-> UC-06](../usecases/UC13-state-machines.md) Context bounds and context functions build directly on top of givens and using clauses.
+- [T02](T02-union-intersection.md) Given instances can be defined for intersection types, combining multiple type-class constraints.
+- [T40](T40-type-lambdas.md) Type lambdas adapt multi-parameter types for use in given definitions targeting unary type classes.
+- [T41](T41-match-types.md) Match types enable conditional given derivation based on the scrutinee type.
+- [T22](T22-callable-typing.md) Polymorphic function types can be provided as given instances for polymorphic capability values.
+- [T42](T42-context-functions.md) Context bounds and context functions build directly on top of givens and using clauses.

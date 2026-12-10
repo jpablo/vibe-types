@@ -107,10 +107,10 @@ val program: Counter[String] =
 
 ## Use-case cross-references
 
-- [-> UC-01](../usecases/UC01-invalid-states.md) -- `EitherT` and `OptionT` ensure error and absence handling is threaded through the entire computation.
-- [-> UC-09](../usecases/UC09-builder-config.md) -- `ReaderT` (Kleisli) injects configuration through a computation stack without explicit parameter passing.
-- [-> UC-11](../usecases/UC11-effect-tracking.md) -- Transformer stacks make the full set of effects visible in the type signature.
-- [-> UC-13](../usecases/UC13-state-machines.md) -- `StateT` encodes state-machine transitions as pure, composable monadic computations.
+- [-> UC01](../usecases/UC01-invalid-states.md) -- `EitherT` and `OptionT` ensure error and absence handling is threaded through the entire computation.
+- [-> UC09](../usecases/UC09-builder-config.md) -- `ReaderT` (Kleisli) injects configuration through a computation stack without explicit parameter passing.
+- [-> UC11](../usecases/UC11-effect-tracking.md) -- Transformer stacks make the full set of effects visible in the type signature.
+- [-> UC13](../usecases/UC13-state-machines.md) -- `StateT` encodes state-machine transitions as pure, composable monadic computations.
 
 ## Source anchors
 
