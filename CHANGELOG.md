@@ -6,6 +6,13 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-10 — Rust and Scala 3 skill descriptions (1.11.1)
+
+- The Rust skill description (`0.3.1`) now covers wildcard match arms that hide new enum variants, overlapping mutable borrows, and consuming typestate transitions.
+- The Scala 3 skill description (`0.3.2`) now covers extension method imports across packages and type class derivation with `derives`.
+
+---
+
 ## 2026-12-09 — Language guides and behavioral evaluations (1.11.0)
 
 - Updated the Python, Scala 3, and TypeScript skills to `0.3.1`. The Python examples cover integer division overflow and how to schedule callbacks in a task group. The Scala and TypeScript examples test the exact calls that a client makes to a connection or request builder.

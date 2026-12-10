@@ -1,8 +1,8 @@
 ---
 name: scala3
-description: Scala 3 type safety for Scala code and ports to Scala 3. Use for opaque types, enums, ADTs, GADTs, givens, match types, context functions, inline, capture checking, Scala compiler errors, and resource ownership or cancellation in Cats Effect and ZIO.
+description: Scala 3 type safety for Scala code and ports to Scala 3. Use for opaque types, enums, ADTs, GADTs, givens, match types, context functions, inline, capture checking, Scala compiler errors, and resource ownership or cancellation in Cats Effect and ZIO. Consult for type class derivation with `derives` and extension method lookup, including how to import a method on String or another receiver across packages.
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
 ---
 
 # Scala 3 — Compile-Time Safety Techniques
