@@ -1,6 +1,6 @@
 # Erased Definitions (`erased` parameters, `erased` vals, `compiletime.Erased`)
 
-> **Status:** Experimental | **Since:** Scala 3.0 (`erased` parameters) and Scala 3.7.3 (`Erased` base trait).
+> **Status in Scala 3.10.1** Experimental | **Since:** Scala 3.0 (`erased` parameters) and Scala 3.7.3 (`Erased` base trait).
 
 ## What it is
 
@@ -11,6 +11,8 @@ Erased definitions are an experimental feature (`import scala.language.experimen
 **A function can require compile-time proof (evidence) of an arbitrary type-level property without paying any runtime cost for that proof.** The `erased` modifier guarantees that evidence values are checked during compilation and then stripped entirely, producing bytecode with no trace of the evidence parameters.
 
 ## Minimal snippet
+
+The package-level import enables `erased` in this file. Use `-language:experimental.erasedDefinitions` to enable the same feature through the compiler. With `-experimental` alone, the compiler rejects the `erased` parameter syntax. [Erased definitions](https://docs.scala-lang.org/scala3/reference/experimental/erased-defs.html)
 
 ```scala
 import scala.language.experimental.erasedDefinitions

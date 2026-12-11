@@ -1,16 +1,18 @@
 # Explicit Nulls (`T | Null`, `.nn`, `unsafeNulls`)
 
-> **Status:** Experimental | **Since:** Scala 3.0
+> **Status in Scala 3.10.1** Experimental | **Since:** Scala 3.0
 
 ## What it is
 
-Explicit nulls is an opt-in feature (enabled with `-Yexplicit-nulls`) that modifies the Scala 3 type hierarchy so that `Null` is no longer a subtype of every reference type. Instead, `Null` becomes a subtype only of `Any` and `Matchable`. To represent a nullable reference you must write `T | Null` explicitly as a union type, and the compiler will reject any attempt to use a nullable value without first proving it is non-null. The feature also provides flow-sensitive type narrowing, Java interop via flexible types, and an escape-hatch import `unsafeNulls` for gradual migration.
+Explicit nulls is an experimental compiler mode. With `-Yexplicit-nulls`, Scala removes the subtype relationship between `Null` and ordinary reference types such as `String`. In this hierarchy, `Null` remains a subtype of `Matchable` and `Any`.
 
 ## What constraint it lets you express
 
-**A reference type `T` can never hold `null` unless its type explicitly says `T | Null`, forcing every potential null dereference to be handled statically.** This moves null-safety from a runtime concern (NullPointerException) to a compile-time guarantee.
+**A reference type such as `String` can exclude `null`.** Express a nullable string as `String | Null` and check for `null` before accessing its members. Java flexible types and `unsafeNulls` allow existing Java or unchecked Scala APIs to interoperate with this mode.
 
 ## Minimal snippet
+
+Enable the check with `-Yexplicit-nulls`. The Scala CLI directive in the snippet passes that flag. Scala 3.10.1 accepts the first assignment under default settings, with `-experimental` alone, or with `-preview` alone. With `-Yexplicit-nulls`, it reports E007. [Explicit nulls](https://docs.scala-lang.org/scala3/reference/experimental/explicit-nulls.html)
 
 ```scala
 //> using option "-Yexplicit-nulls"

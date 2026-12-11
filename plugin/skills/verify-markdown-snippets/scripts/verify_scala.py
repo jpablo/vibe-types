@@ -67,9 +67,8 @@ SNIPPET_SCALAC_OPTIONS = [
     "-unchecked",
     "-Wvalue-discard",
     "-Wnonunit-statement",
-    # Catalog entries demonstrate experimental features (capture checking,
-    # safer exceptions, erased definitions). On a stable Scala release those
-    # imports are rejected unless the compiler runs in experimental mode.
+    # Permit references to @experimental definitions. Syntax still uses its
+    # feature-specific import or compiler option.
     "-experimental",
     # Keep diagnostics machine-parseable.
     "-color:never",

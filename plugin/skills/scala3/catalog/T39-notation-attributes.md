@@ -46,7 +46,7 @@ def oldMethod(): Unit = ()
 | `@inline` | Requests the compiler/JIT to inline the method body at call sites | Hint only |
 | `@targetName(name)` | Sets the JVM-level name of a definition; enables symbolic operator names with readable bytecode names | Yes (name collision check) |
 | `@deprecated(msg, since)` | Emits a deprecation warning when the definition is referenced | Yes (warning) |
-| `@experimental` | Marks a definition as experimental; using it requires `@experimental` on the call site, a package-level `import scala.language.experimental.X`, or the project-wide `-experimental` compiler flag | Yes |
+| `@experimental` | Restricts use of a definition to an experimental scope | Yes |
 | `@main` | Generates a program entry point with argument parsing | Yes |
 | `@throws(classOf[E])` | Declares checked exceptions for Java interop | Metadata only |
 | `@unchecked` | Suppresses exhaustivity warnings in pattern matches | Yes (suppresses) |
@@ -57,7 +57,7 @@ def oldMethod(): Unit = ()
 | Feature | How it composes |
 |---------|-----------------|
 | **Compile-time operations** [-> T16](T16-compile-time-ops.md) | `@inline` and `@tailrec` complement `inline def` (which guarantees inlining). An `inline def` is always inlined; `@inline` is a best-effort hint for non-inline methods. |
-| **Macros / metaprogramming** [-> T17](T17-macros-metaprogramming.md) | Macro annotations (experimental in Scala 3) process custom annotations at compile time to generate code. `@experimental` gates access to such unstable APIs. |
+| **Macros / metaprogramming** [-> T17](T17-macros-metaprogramming.md) | A macro annotation can transform a definition at compile time. Scala 3.10.1 marks the `MacroAnnotation` API as experimental. Define and use a macro annotation in an experimental scope. [Scala 3.10.1 API](https://www.scala-lang.org/api/3.10.1/scala/annotation/MacroAnnotation.html) |
 | **Changed / dropped features** [-> T44](T44-changed-dropped.md) | `@deprecated` is the standard migration tool when features change between Scala versions. `@targetName` helps maintain binary compatibility across renames. |
 | **Extension methods** [-> T19](T19-extension-methods.md) | `@targetName` is especially useful for extension methods that define symbolic operators, ensuring readable names in bytecode and Java interop. |
 
@@ -69,7 +69,7 @@ def oldMethod(): Unit = ()
 
 3. **`@switch` is advisory, and often silent.** It is a *warning*, not an error: an unswitchable match yields `[E115] Syntax Warning: Could not emit switch for @switch annotated match` and the build still succeeds unless you also pass `-Werror`. It is also easy to get no diagnostic at all, because the check never runs on matches with fewer than four cases — `(x: @switch) match { case _: Int => …; case _: String => …; case _ => … }` compiles silently, and only warns once a fourth case is added. Absence of a warning is therefore not proof that a switch was emitted. As for what actually switches: literal constants and `final val` constants work, and so do `String` constants, which Scala 3 compiles to a `hashCode`-based `tableswitch`. Guards, extractors and type patterns prevent it — and so do Scala 3 `enum` values, which are matched by reference rather than by tag, so a five-case match on `enum Color { case Red, Green, Blue, Cyan, Magenta }` warns despite looking like the textbook switch.
 
-4. **`@experimental` propagation.** There is no `-language:experimental` option (Scala 3.8.4 rejects it with "invalid choice(s) for -language: experimental"). The three real opt-ins are: mark the *use site* `@experimental`, so the requirement cascades to its callers; add a package-level experimental language import for the specific feature (`import scala.language.experimental.modularity`, `...namedTypeArguments`, `...captureChecking`, …); or pass the standalone `-experimental` compiler flag, which opts the whole *project* in at once rather than a single compilation unit.
+4. **`@experimental` propagation in Scala 3.10.1.** Mark a caller or an enclosing definition `@experimental` to allow the reference. A package-level experimental feature import marks top-level definitions in its scope as experimental. A local feature import requires an existing experimental scope. The `-experimental` flag marks top-level definitions throughout the project. Scala rejects `-language:experimental`. To enable specific syntax, use the corresponding feature import or `-language:experimental.<feature>`. [Experimental definitions](https://docs.scala-lang.org/scala3/reference/other-new-features/experimental-defs.html) · [Feature-specific options](T43-experimental-preview.md)
 
 5. **Java annotation interop.** Not all Java annotation retention policies are supported. `SOURCE`-retained annotations are discarded before reaching Scala's compiler phases. `RUNTIME`-retained annotations are preserved in bytecode and accessible via reflection.
 
@@ -108,6 +108,17 @@ def category(c: Char): String = (c: @switch) match
 // Note: with only three cases this match is below the size at which the
 // compiler bothers to check @switch at all, so a silent compile here is not
 // by itself evidence that the annotation was honoured.
+```
+
+## Example C — Call an experimental method
+
+Suppose a library marks `next` as experimental. The annotation on `result` lets its initializer call `next`. If you remove the annotation from `result`, Scala 3.10.1 rejects the call under default settings. The project-wide `-experimental` flag also permits the call.
+
+```scala
+import scala.annotation.experimental
+
+@experimental def next(n: Int): Int = n + 1
+@experimental val result = next(1)
 ```
 
 ## Use-case cross-references

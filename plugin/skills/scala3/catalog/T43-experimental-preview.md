@@ -1,93 +1,121 @@
-# Named Type Arguments, `into`, and Modularity
+# Named Type Arguments, `into`, Modularity, and Preview Syntax
 
-> **Status:** Named type arguments: experimental since 3.0 | `into`: preview in 3.8 and stable in 3.9 | Modularity: experimental since 3.5
+> **Status in Scala 3.10.1** Named type arguments and modularity are experimental. `into` has been stable since Scala 3.9. Relaxed lambda syntax is in preview.
 
 ## What it is
 
-**Named type arguments** (experimental) let callers bind type parameters by name rather than position, allowing unneeded parameters to be inferred. **The `into` type** (stable since Scala 3.9) provides fine-grained control over where implicit conversions using `scala.Conversion` are allowed, removing the need for a blanket `import scala.language.implicitConversions`. **Modularity improvements** (experimental; opt in with `import scala.language.experimental.modularity`, or equivalently the `-language:experimental.modularity` flag — `-source:future` is *not* required) add `tracked` class parameters, applied constructor types, and refined-type parents, making dependent-typing-based module composition in Scala as natural as SML functors -- without the infamous `Aux` pattern.
+**Named type arguments** let a caller specify type parameters by name. The compiler can infer the parameters the caller omits. **`into`** marks a type as a permitted target for a `scala.Conversion`. **Modularity** adds tracked class parameters, applied constructor types, and refined-type parents. **Relaxed lambda syntax** lets a lambda and its body start on the same line as a colon argument.
 
 ## What constraint it lets you express
 
-**Named type arguments let you selectively specify only the type parameters the compiler cannot infer; `into` restricts implicit conversions to specific parameter sites instead of enabling them globally; `tracked` parameters preserve dependent type information through class constructors, enabling sound modular composition with abstract type members.**
+A caller can fix a type argument by name and leave the remaining arguments to inference. A library can mark particular parameter or target types for implicit conversion. A tracked parameter lets a constructor result preserve the exact value of a field, so methods can use the field's dependent types.
 
-## Minimal snippet
+## Compiler settings
+
+| Feature | Setting for the example |
+|---|---|
+| Named type arguments | Import `scala.language.experimental.namedTypeArguments` or use `-language:experimental.namedTypeArguments`. |
+| `into` | Use the default compiler settings. Import `scala.Conversion.into` for the short type name `into[T]`. The declaration modifier is available directly. |
+| Modularity | Import `scala.language.experimental.modularity` or use `-language:experimental.modularity`. |
+| Relaxed lambda syntax | Use `-preview`. The Scala CLI directive in the snippet passes this flag to the compiler. |
+
+Use the specific opt-in for each experimental syntax example. The project-wide `-experimental` flag permits access to experimental definitions. With that flag alone, the named type argument and modularity snippets each fail. [Experimental definitions](https://docs.scala-lang.org/scala3/reference/other-new-features/experimental-defs.html) · [Named type arguments](https://docs.scala-lang.org/scala3/reference/experimental/named-typeargs.html) · [Modularity](https://docs.scala-lang.org/scala3/reference/experimental/modularity.html)
+
+## Minimal snippets
+
+Save a single snippet as `Example.scala`. Check it with `scala-cli compile --server=false --scala 3.10.1 Example.scala`.
+
+### Name type arguments
+
+The `keepSecond` function takes two values and returns the second. The first call specifies both type arguments by name in reverse order. The second call lets the compiler infer `A` from the integer argument.
+
+```scala
+import scala.language.experimental.namedTypeArguments
+
+def keepSecond[A, B](first: A, second: B): B = second
+
+val reordered = keepSecond[B = String, A = Int](1, "ready")
+val inferred = keepSecond[B = String](1, "ready")
+```
+
+### Mark conversion targets with `into`
+
+Suppose a display function takes a `Label` and callers sometimes have a string. An `into[Label]` parameter lets the compiler apply the string conversion at that call. The second example marks the `Rule` trait itself so functions that take a `Rule` can accept a string via `Conversion`. Both calls compile with `-feature -Werror`. Removing `into[...]` from the `Label` parameter makes the first call issue an implicit-conversion warning unless `implicitConversions` is enabled. [The `into` type and modifier](https://docs.scala-lang.org/scala3/reference/other-new-features/into.html)
+
+```scala
+import scala.Conversion.into
+
+case class Label(text: String)
+given Conversion[String, Label] = Label(_)
+def show(label: into[Label]): String = label.text
+val labelText = show("ready")
+
+into trait Rule:
+  def name: String
+
+case class NamedRule(name: String) extends Rule
+given Conversion[String, Rule] = NamedRule(_)
+def showRule(rule: Rule): String = rule.name
+val ruleName = showRule("ready")
+```
+
+### Track a constructor argument
+
+A formatter specifies the type of value it can show. `IntFormat` specifies `Int`. The renderer tracks that exact formatter in its result type, so the compiler knows that `intRenderer.show` accepts an `Int`.
+
+```scala
+import scala.language.experimental.modularity
+
+trait Format:
+  type Value
+  def show(value: Value): String
+
+object IntFormat extends Format:
+  type Value = Int
+  def show(value: Int): String = value.toString
+
+class Renderer(tracked val format: Format):
+  def show(value: format.Value): String = format.show(value)
+
+val intRenderer: Renderer(IntFormat) = Renderer(IntFormat)
+val text = intRenderer.show(3)
+```
+
+### Use a preview lambda
+
+The lambda below adds one to each number in a list. With `-preview`, the lambda and its body can follow the colon on the same line. Scala 3.10.1 still accepts the old `scala.language.experimental.relaxedLambdaSyntax` import and its `-language:experimental.relaxedLambdaSyntax` option with a deprecation warning. [Relaxed lambda syntax](https://docs.scala-lang.org/scala3/reference/preview/relaxed-lambdas.html)
 
 ```scala
 //> using option "-preview"
-// `into` is a preview feature, so this file opts in with `-preview`.
-import scala.language.experimental.namedTypeArguments
-import scala.language.experimental.modularity
-import scala.Conversion.into
-
-// --- Named type arguments ---
-def construct[Elem, Coll[_]](xs: Elem*): Coll[Elem] = ???
-
-// --- into (preview, Scala 3.8+) ---
-// As a type constructor: conversions allowed only at marked sites
-def prepend(elems: into[IterableOnce[Int]]): List[Int] = ???
-
-given Conversion[Array[Int], IterableOnce[Int]] = _.toList
-
-// As a modifier: conversions allowed for any parameter of this type
-into trait Modifier
-given Conversion[String, Modifier] = ???
-
-def f(m: Modifier): Unit = ()
-
-// --- Tracked parameters (modularity) ---
-trait Ordering:
-  type T
-  def compare(t1: T, t2: T): Int
-
-class SetFunctor(tracked val ord: Ordering):
-  type Set = List[ord.T]
-  def empty: Set = Nil
-  extension (s: Set)
-    def add(x: ord.T): Set = x :: s
-
-object intOrdering extends Ordering:
-  type T = Int
-  def compare(t1: Int, t2: Int): Int = t1 - t2
-
-@main def demo(): Unit =
-  val xs1 = construct[Coll = List, Elem = Int](1, 2, 3)  // both named, any order
-  val xs2 = construct[Coll = List](1, 2, 3)               // Elem inferred
-
-  val ys = prepend(Array(2, 3))  // conversion applied, no language import needed
-
-  f("hello")  // ok, Modifier is declared `into`
-
-  val IntSet = SetFunctor(intOrdering)
-  import IntSet.add                    // bring the extension method into scope
-  val s = IntSet.empty.add(1).add(2)   // element type Int is preserved
+val codes = List(1, 2).map: n => n + 1
 ```
 
 ## Interaction with other features
 
-- **Named type arguments and type inference.** Named type arguments compose with local type inference: unspecified parameters are inferred as usual. All arguments must be either all named or all positional -- no mixing. This is especially useful for methods with many type parameters where only one or two are ambiguous.
-- **`into` and `Conversion`.** `into[T]` is defined as `opaque type into[+T] >: T = T` in the `Conversion` companion. The lower bound `>: T` is what makes every `T` usable where `into[T]` is expected, and the `+` is what makes `into` covariant, so `into[Int] <: into[Any]` just as `Int <: Any`. It interacts with implicit search: only when the expected type is a valid conversion target type (an `into`-wrapped type, an `into`-modified trait, or a type alias thereof) does the compiler insert a `Conversion` without requiring a language import. Vararg parameters with `into` allow different conversions for each element.
-- **`into` unwrapping in method bodies.** Inside a method, `into` wrappers on parameter types are erased from the local type, so `elems: into[IterableOnce[A]]` is seen as `elems: IterableOnce[A]` inside the body -- no `.underlying` call needed.
-- **`tracked` and dependent types.** A `tracked val` parameter `x: C` in a class `F` refines the constructor return type to `F { val x: x1.type }`, preserving path-dependent type information. This is inferred automatically when the parameter type has abstract type members. [T53](T53-path-dependent-types.md)
-- **Applied constructor types.** With modularity enabled, `C(42)` can be used as a type, expanding to `C { val v: 42 }` for `class C(tracked val v: Any)`. This provides concise syntax for refined types.
-- **Refined-type parents.** Classes can now extend refined types directly; refinements are lifted into synthetic members. This lets you express module signatures as type aliases with refinements and then implement them as classes.
-- **Export relaxation.** Type member exports are no longer `final`, enabling multiple traits to export the same type member and then be mixed together -- essential for aggregating type-class-like givens.
+- **Type inference.** Named type arguments can appear in any order. Unspecified arguments use local type inference. Supply either all arguments by name or all by position within one type argument list.
+- **`into` and `Conversion`.** The type constructor marks individual parameters. The modifier marks a class, trait, or opaque type alias as a conversion target. Both use a suitable `Conversion` when the argument needs adaptation. An `into` vararg parameter permits conversion of each element.
+- **Parameter types inside a method.** In `show`, the body sees `label: Label`. The wrapper controls argument conversion at the call. Scala keeps `into` wrappers in contravariant positions, such as the parameter type of a callback.
+- **`tracked` and dependent types.** A `tracked val` field refines the constructor result to preserve the argument value's type. With modularity enabled, Scala can infer tracking for a `val` parameter whose type has abstract type members. [T53](T53-path-dependent-types.md)
+- **Applied constructor types.** `Renderer(IntFormat)` in a type position describes a renderer whose `format` field has the singleton type `IntFormat.type`.
+- **Refined-type parents.** A class can extend a refined type directly. The compiler turns its refinements into members of the class.
+- **Exported type members.** Modularity permits multiple traits to export type members and mix those traits together.
 
 ## Gotchas and limitations
 
-1. **Named type arguments: no mixing.** You cannot mix positional and named type arguments in the same application. It is all-named or all-positional.
-2. **`into` subclasses.** Subclasses of an `into`-declared type are _not_ automatically valid conversion targets. If `class C extends T` and `T` is `into`, parameters of type `C` still require a language import for conversions.
-3. **`into` and type parameter instantiation.** Type parameters that are not explicitly instantiated to an `into` type do not count as valid conversion targets. For example, `List("a", "b")` where the list element type is inferred (not explicitly `into[Keyword]`) will not allow conversions on the elements.
-4. **Two `into` schemes are complementary.** `into` as a type constructor gives per-parameter control (library author wraps specific parameters). `into` as a modifier gives per-type control (all parameters of that type accept conversions). Using too many `into` modifiers weakens the protection that the language import was designed to provide.
-5. **`tracked` changes inferred types.** Making a case class parameter `tracked` can cause singleton types to be inferred where wider types were expected, potentially breaking assignments to mutable variables (e.g., `var x = Foo(1); x = Foo(2)` fails if `x` is inferred as `Foo { val v: 1 }`).
-6. **`tracked` is not default.** For backward compatibility, `tracked` is not assumed for all `val` parameters. It is only inferred when the parameter type has abstract type members.
+- **`into` belongs to the target type.** A subclass of a type declared with `into` needs its own marker or an `into[Subclass]` parameter to allow conversions to the subclass without a feature warning.
+- **Generic conversion targets.** When a method needs a conversion to a type parameter, an explicit type argument such as `into[Label]` can make the target eligible.
+- **Tracked fields can narrow inferred types.** A mutable variable initialized with a tracked constructor result can infer a singleton refinement. Give the variable a wider type if it must later accept another result.
 
 ## Related techniques and use cases
 
-- [T53](T53-path-dependent-types.md) Dependent function types: `tracked` parameters bring path-dependent typing to class constructors.
-- [T05](T05-type-classes.md) Type class patterns: `tracked` and modularity improvements simplify the `Aux` pattern for type classes with associated types.
-- [T42](T42-context-functions.md) Context functions: `into` parameters compose with context function types for ergonomic DSL design.
-- [UC14](../usecases/UC14-extensibility.md) Module composition: `SetFunctor`-style patterns replace SML functors in Scala.
+- [T53](T53-path-dependent-types.md) covers the dependent types preserved by tracked parameters.
+- [T05](T05-type-classes.md) covers associated types in type classes.
+- [T42](T42-context-functions.md) covers context function types that can take `into` parameters.
+- [T39](T39-notation-attributes.md) explains which scopes can use an experimental definition.
+- [UC14](../usecases/UC14-extensibility.md) covers module composition.
 
 ## Release history
 
-Scala 3.0 (2021) included an experimental switch for named type arguments. Scala 3.5 (2024) included the experimental modularity switch. An earlier experimental form of `into` used a different interface. The SIP-71 version entered preview in Scala 3.8 (2026) and became stable in Scala 3.9 (2026). [Scala 3.0.0 feature declarations](https://github.com/scala/scala3/blob/3.0.0/library/src/scala/runtime/stdLibPatches/language.scala#L1) [Scala 3.5.0 feature declarations](https://github.com/scala/scala3/blob/3.5.0/library/src/scala/runtime/stdLibPatches/language.scala#L1) [Scala 3 reference on modularity](https://docs.scala-lang.org/scala3/reference/experimental/modularity.html) [Scala 3.8 announcement](https://www.scala-lang.org/news/3.8/) [Scala 3.9 announcement](https://www.scala-lang.org/news/3.9/)
+Scala 3.0 (2021) included an experimental switch for named type arguments. Scala 3.5 (2024) included the experimental modularity switch. The SIP-71 form of `into` entered preview in Scala 3.8 (2026) and became stable in Scala 3.9 (2026). [Scala 3.0.0 feature declarations](https://github.com/scala/scala3/blob/3.0.0/library/src/scala/runtime/stdLibPatches/language.scala#L1) · [Scala 3.5.0 feature declarations](https://github.com/scala/scala3/blob/3.5.0/library/src/scala/runtime/stdLibPatches/language.scala#L1) · [Scala 3.8 release](https://www.scala-lang.org/news/3.8/) · [Scala 3.9 release](https://www.scala-lang.org/news/3.9/)
+
+Scala 3.10 (2026) introduced preview support for relaxed lambda syntax, `@unroll`, and referenceable package objects. Scala 3.10.1 added experimental method block end markers. Enable those markers with `import scala.language.experimental.methodBlockEndMarkers` or `-language:experimental.methodBlockEndMarkers`. [Scala 3.10 release](https://www.scala-lang.org/news/3.10/) · [Scala 3.10.1 release](https://www.scala-lang.org/news/3.10.1/)

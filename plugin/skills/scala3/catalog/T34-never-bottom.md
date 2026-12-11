@@ -1,10 +1,10 @@
 # Nothing & Bottom Type
 
-> **Since:** Scala 2.3 (`Nothing` and `Null` names) | **Latest changes:** none for `Nothing`; explicit nulls is still experimental -- as of 3.8.4 it is only the private option `-Yexplicit-nulls` (there is no stable `-explicit-nulls` alias)
+> **Since:** Scala 2.3 (`Nothing` and `Null` names) | **Status in Scala 3.10.1** Explicit nulls remains experimental.
 
 ## What it is
 
-`Nothing` is Scala's **bottom type**: it is a subtype of every other type and has no inhabitants -- no value can ever have type `Nothing`. Expressions typed as `Nothing` must diverge (throw an exception, loop forever, or call `sys.error`). Because `Nothing` is a subtype of everything, it serves as the identity element for covariant type parameters: an empty `List[Nothing]` is assignable to `List[Int]`, `List[String]`, or any `List[A]`. The related `Null` type is the type of the `null` literal; under standard Scala it is a subtype of all reference types (but not value types), and under the explicit-nulls flag (`-Yexplicit-nulls`) it is removed from the subtype hierarchy, making `null` assignment a compile error without an explicit `T | Null` union.
+`Nothing` is Scala's **bottom type**: it is a subtype of every other type and has no inhabitants -- no value can ever have type `Nothing`. Expressions typed as `Nothing` must diverge (throw an exception, loop forever, or call `sys.error`). Because `Nothing` is a subtype of everything, it serves as the identity element for covariant type parameters: an empty `List[Nothing]` is assignable to `List[Int]`, `List[String]`, or any `List[A]`. The related `Null` type is the type of the `null` literal; under standard Scala it is a subtype of all reference types (but not value types), and with `-Yexplicit-nulls`, Scala rejects `null` as a `String` and accepts it as a `String | Null`.
 
 ## What constraint it lets you express
 
@@ -82,9 +82,9 @@ val strOpt: Opt[String] = Opt.Non  // same: widens to any Opt[A]
 1. **`Nothing` has no values.** You cannot create a value of type `Nothing`. Any attempt to do so (e.g., `val x: Nothing = ???`) will throw at runtime. `Nothing` is useful only as a type, never as a value.
 2. **Type inference and `Nothing`.** When the compiler cannot infer a type parameter, it sometimes defaults to `Nothing`, producing confusing errors downstream. For example, `List()` infers `List[Nothing]`, which may cause type mismatches when elements are added later.
 3. **`Null` vs. `None` vs. `Nothing`.** These three are commonly confused. `Null` is the type of `null` (a value exists: `null`). `Nothing` has no values at all. `None` is a value of type `Option[Nothing]`. They sit at different levels: `Nothing <: Null <: AnyRef` (without explicit nulls).
-4. **Explicit nulls is not the default, and is not stable.** It is still gated behind the private option `-Yexplicit-nulls` (the `-Y` prefix marks it experimental; there is no stable `-explicit-nulls` spelling in 3.8.4), and it must be enabled explicitly. Without it, `null` can be assigned to any reference type, and `Null` remains a subtype of all `AnyRef` subtypes.
+4. **Explicit nulls is opt-in.** The snippet enables the check with `-Yexplicit-nulls`. Scala 3.10.1 warns that it ignored `-explicit-nulls`. In the default mode, Scala accepts `null` at an ordinary reference type such as `String`. [Explicit nulls](T13-null-safety.md)
 5. **`throw` is an expression of type `Nothing`.** In Scala 3, `throw` is an expression, not a statement. Its type is `Nothing`, which is why `if cond then value else throw ...` type-checks: the `else` branch has type `Nothing`, which widens to the `then` branch's type.
-6. **Java interop and `null`.** Java methods routinely return `null`. With explicit nulls, their return types are widened to `T | Null`, requiring explicit null checks. Without explicit nulls, the `null` flows through unchecked.
+6. **Java interop and `null`.** With explicit nulls, Scala usually treats Java reference return types as flexible. The compiler can accept the result as `T` or `T | Null`. Add `-Yno-flexible-types` to use `T | Null` for these results and require a null check before member access. [Java interop and flexible types](https://docs.scala-lang.org/scala3/reference/experimental/explicit-nulls.html#java-interoperability-and-flexible-types)
 7. **`Nothing` and covariant type parameter defaults.** Libraries that define `type F[+A] = ...` may use `Nothing` as a default. For instance, `Either[Nothing, Int]` represents a right-biased value with no left case. Accidentally using `Nothing` (from failed inference) can mask logic errors.
 
 ## Beginner mental model

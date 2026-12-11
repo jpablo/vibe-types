@@ -1,12 +1,12 @@
 # Typestate
 
-> **Since:** Scala 3.0 (phantom types since Scala 2; `erased` definitions are Experimental since Scala 3.0, requiring `import scala.language.experimental.erasedDefinitions`)
+> **Since:** Scala 3.0 (phantom types since Scala 2) | **Status in Scala 3.10.1** Erased definitions remain experimental.
 
 ## What it is
 
 Typestate programming uses **phantom type parameters** to encode an object's state at the type level, so that methods are only available when the object is in the correct state. A `Door[Open]` has an `enter` method; a `Door[Closed]` has an `open` method. Calling `enter` on a `Door[Closed]` is a compile-time error, not a runtime exception.
 
-In Scala 3, typestate is implemented using **phantom type parameters** — type parameters that appear in the type signature but carry no runtime data. State transitions return a new object (or the same object cast to the new state type). The `=:=` type equality evidence can constrain methods to specific states; that evidence is already effectively free, because `=:=.refl` hands back one cached singleton shared by every `=:=` (and every `<:<`) in the program. The experimental **`erased`** definitions feature (`import scala.language.experimental.erasedDefinitions`) removes the evidence *parameter* itself before code generation, but it works only with hand-rolled evidence traits — it cannot be applied to `=:=` (see gotcha 3).
+In Scala 3, typestate is implemented using **phantom type parameters** — type parameters that appear in the type signature but carry no runtime data. State transitions return a new object (or the same object cast to the new state type). The `=:=` type equality evidence can constrain methods to specific states; that evidence is already effectively free, because `=:=.refl` hands back one cached singleton shared by every `=:=` (and every `<:<`) in the program. In Scala 3.10.1, the experimental **`erased`** definitions feature removes the evidence parameter before code generation. Enable the erased example with the package-level `import scala.language.experimental.erasedDefinitions` or with `-language:experimental.erasedDefinitions`. It uses its own evidence traits (see gotcha 3).
 
 Typestate is particularly useful for builder patterns, protocol enforcement (e.g., "must authenticate before querying"), and resource lifecycle management (e.g., "must open before reading, must close after use").
 
@@ -76,7 +76,7 @@ opened.enter         // OK
    object ErasedDoor:
      def closed: ErasedDoor[Closed] = ErasedDoor()
 
-   ErasedDoor.closed.open.enter    // OK — both parameters erased before code generation
+   def enterAfterOpening(): Unit = ErasedDoor.closed.open.enter
    // ErasedDoor.closed.enter      // error: No given instance of type IsOpen[Closed]
    ```
 

@@ -91,7 +91,7 @@ Use these defaults in design and review. If a type checker is available, state w
 - **Explicit nulls** — enable explicit nulls and narrow references of type `T | Null` → `catalog/T13-null-safety.md`
 - **Erased definitions** — compile-time-only parameters; zero-cost type-level evidence → `catalog/T27-erased-phantom.md`
 - **Capture checking & CanThrow** — track retained capabilities and required exception handlers → `catalog/T12-effect-tracking.md`
-- **Experimental: named type args, `into`, modularity** — selective type parameter binding; fine-grained conversion control → `catalog/T43-experimental-preview.md`
+- **Named type arguments, `into`, modularity, and preview syntax** — selective type parameter binding; fine-grained conversion control → `catalog/T43-experimental-preview.md`
 - **Changed & dropped features** — more predictable inference and resolution; removed unsound Scala 2 features → `catalog/T44-changed-dropped.md`
 - **Refinement types** — value-level predicates enforced at compile time via Iron or refined libraries → `catalog/T26-refinement-types.md`
 - **Generics & bounded polymorphism** — upper/lower bounds, context bounds, F-bounded polymorphism → `catalog/T04-generics-bounds.md`

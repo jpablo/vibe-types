@@ -57,7 +57,7 @@ An exhaustive reference mapping every Scala 3 type system feature to the constra
 | T40 | [Type lambdas](catalog/T40-type-lambdas.md) | abstract over type constructors inline; partially apply binary constructors for type-class shapes |
 | T41 | [Match types](catalog/T41-match-types.md) | compute types from types via pattern matching; type-level conditional logic |
 | T42 | [Context functions & context bounds](catalog/T42-context-functions.md) | abstract over contextual dependencies as types; lightweight capability annotation |
-| T43 | [Experimental: named type args, `into`, modularity](catalog/T43-experimental-preview.md) | selective type parameter binding; fine-grained conversion control |
+| T43 | [Named type arguments, `into`, modularity, and preview syntax](catalog/T43-experimental-preview.md) | selective type parameter binding; fine-grained conversion control |
 | T44 | [Changed & dropped features](catalog/T44-changed-dropped.md) | more predictable inference and resolution; removed unsound Scala 2 features |
 | T49 | [Associated types](catalog/T49-associated-types.md) | abstract type members in traits; alternative to type parameters |
 | T52 | [Literal types](catalog/T52-literal-types.md) | every literal has a singleton type; foundation for type-level computation and value discrimination |

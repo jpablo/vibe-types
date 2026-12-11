@@ -27,13 +27,13 @@ A declaration gives the checker a signature. The runtime must also provide the o
 
 ## Example of checking a call with a selected setup
 
-Suppose a caller wants to identify generic arguments by name so it can pass them in a different order. In Scala, the compiler flag and language import enable named type arguments. Selecting `A = Int` still requires an integer as the first value argument. A string in that position fails the ordinary check.
+Suppose a caller wants to identify generic arguments by name so it can pass them in a different order. In Scala 3.10.1, either the package-level `scala.language.experimental.namedTypeArguments` import or the compiler option `-language:experimental.namedTypeArguments` enables named type arguments. Selecting `A = Int` still requires an integer as the first value argument. A string in that position fails the ordinary check.
 
 A program that groups objects by a key also needs the appropriate library declaration. Under the configured ES2022 library, TypeScript rejects `Object.groupBy`. With the ES2024 library the declaration is available.
 
 | Language | Mechanism | Result in this example | Reference |
 |---|---|---|---|
-| Scala 3 | Experimental named type arguments | Scala 3.8.4 with the verifier's `-experimental` flag and the language import accepts `B` before `A`. | [Scala 3 T43](../../plugin/skills/scala3/catalog/T43-experimental-preview.md) |
+| Scala 3.10.1 | Experimental named type arguments | The feature import lets the call supply `B` before `A`. | [Scala 3 T43](../../plugin/skills/scala3/catalog/T43-experimental-preview.md) |
 | Python | Versioned generic syntax | The project interpreter accepts the type parameter list introduced in Python 3.12. | [Python T04](../../plugin/skills/python/catalog/T04-generics-bounds.md) |
 | Rust | Nightly-only gate | The stable project compiler rejects the crate-level feature request. | [Rust T34](../../plugin/skills/rust/catalog/T34-never-bottom.md) |
 | Lean 4 | Elaborator option | With automatic implicit binding disabled, an undeclared type variable fails lookup. | [Lean 4 T38](../../plugin/skills/lean/catalog/T38-implicits-auto-bound.md) |

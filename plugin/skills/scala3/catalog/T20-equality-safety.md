@@ -1,6 +1,6 @@
 # Multiversal Equality
 
-> **Since:** Scala 3.0
+> **Since:** Scala 3.0 | **Latest change:** Scala 3.10 stabilized SIP-67 for pattern matching under strict equality.
 
 ## 1. What It Is
 
@@ -48,6 +48,21 @@ class Id(val v: Int)   // no CanEqual instance of its own
 Id(1) == Id(2)         // error[E172]: Values of types Id and Id cannot be compared with == or !=
 ```
 
+### Match an enum under strict equality
+
+The import enables strict equality in this file. The compiler option `-language:strictEquality` enables the same mode. In Scala 3.10.1 the enum case patterns compile without providing `CanEqual`. Comparing two `Mode` values with `==` under the same import requires comparison evidence. [Scala 3.10 release](https://www.scala-lang.org/news/3.10/)
+
+```scala
+import scala.language.strictEquality
+
+enum Mode:
+  case Read, Write
+
+def name(mode: Mode): String = mode match
+  case Mode.Read => "read"
+  case Mode.Write => "write"
+```
+
 ## 4. Interaction with Other Features
 
 | Feature | How it composes |
@@ -75,4 +90,4 @@ Id(1) == Id(2)         // error[E172]: Values of types Id and Id cannot be compa
 
 ## Release history
 
-Scala 3.0 (2021) introduced multiversal equality. With `strictEquality` enabled, the compiler requires `CanEqual` evidence for comparisons such as `a == b`. Scala 3.8 (2026) added an experimental option for matching enum cases and case objects under strict equality without having to supply comparison evidence for the pattern. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on multiversal equality](https://docs.scala-lang.org/scala3/reference/contextual/multiversal-equality.html) [Scala 3.8 announcement](https://www.scala-lang.org/news/3.8/)
+Scala 3.0 (2021) introduced multiversal equality. With `strictEquality` enabled, the compiler requires `CanEqual` evidence for comparisons such as `a == b`. Scala 3.8 (2026) added an experimental option for matching enum cases and case objects under strict equality without comparison evidence. Scala 3.10 made that pattern-matching rule standard. In 3.10.1 the old `-language:experimental.strictEqualityPatternMatching` option issues a deprecation warning. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) · [Scala 3 reference on multiversal equality](https://docs.scala-lang.org/scala3/reference/contextual/multiversal-equality.html) · [Scala 3.8 release](https://www.scala-lang.org/news/3.8/) · [Scala 3.10 release](https://www.scala-lang.org/news/3.10/)
