@@ -29,8 +29,8 @@ object IsOn:
   inline given IsOn[On]()
 
 class Machine[S <: State]:
-  def turnOn(using erased IsOff[S]): Machine[On] = Machine[On]()
-  def turnOff(using erased IsOn[S]): Machine[Off] = Machine[Off]()
+  def turnOn(using erased isOff: IsOff[S]): Machine[On] = Machine[On]()
+  def turnOff(using erased isOn: IsOn[S]): Machine[Off] = Machine[Off]()
 
 @main def test =
   val m = Machine[Off]()
@@ -40,11 +40,11 @@ class Machine[S <: State]:
   // m2.turnOff            // error: State must be On
 ```
 
-At runtime, `turnOn` and `turnOff` take zero arguments -- the `IsOff` / `IsOn` evidence is erased.
+Scala 3.10.1 requires a name for an explicit `erased` method parameter. At runtime, `turnOn` and `turnOff` take zero arguments because the compiler erases the evidence.
 
 ## Interaction with other features
 
-- **Given instances and context bounds.** Erased parameters work naturally with `using` clauses. When a type class extends `compiletime.Erased`, its instances are implicitly erased, so context bounds like `[T: CanSerialize]` expand to `(using erased CanSerialize[T])` automatically.
+- **Given instances and context bounds.** A context bound such as `[T: CanSerialize]` adds a `using` parameter. The compiler erases that parameter if `CanSerialize` extends `compiletime.Erased`.
 - **Inline and pure expressions.** Arguments to erased parameters must be _pure expressions_ (constants, non-lazy immutable vals, or constructor applications with no initializer). Inline given definitions satisfy this after inlining, which is why erased evidence typically uses `inline given`.
 - **`CanThrow` capabilities.** The `CanThrow[E]` class used for safer exceptions extends `Erased`, making exception capabilities zero-cost at runtime. [UC08](../usecases/UC08-error-handling.md)
 - **`CanEqual` (multiversal equality).** The `CanEqual` evidence for equality checking is a candidate for becoming `Erased`, removing its runtime footprint. [T20](T20-equality-safety.md)

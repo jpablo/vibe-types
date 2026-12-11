@@ -13,7 +13,7 @@ Use the [complete guide index](README.md) for all techniques and use cases. For 
 
 Compile an external caller with the exact public syntax. A requested `listen().accept()` or `build()` needs an empty parameter list on each named method. [State transitions](usecases/UC13-state-machines.md) · [Builder evidence](usecases/UC09-builder-config.md)
 
-**Compiler settings.** Examples target Scala 3.8.4. Incomplete matches produce warning E029 by default. Enable `-Werror` to make them fail the build. Matchable checks use `-source:future`. Null checks use `-Yexplicit-nulls`. Capture checking and safer exceptions are experimental.
+**Compiler settings.** Examples target Scala 3.10.1. Incomplete matches produce warning E029 by default. Enable `-Werror` to make them fail the build. Matchable checks use `-source:future`. Null checks use `-Yexplicit-nulls`. Capture checking and safer exceptions are experimental.
 
 ## Core tenets
 

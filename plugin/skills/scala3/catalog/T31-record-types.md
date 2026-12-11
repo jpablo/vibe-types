@@ -60,25 +60,17 @@ pair._2   // 30
 val big: (Int, Int, Int, Int, Int) = (1, 2, 3, 4, 5)
 ```
 
-**Case class vs. named tuple -- key differences:**
+**Comparing a case class and a named tuple**
 
-```scala
+Suppose a case class and a named tuple describe coordinates with the same fields. Scala 3.10.1 rejects `==` between the two types with the default compiler settings. Scala 3.10 added a `CanEqual` instance for named tuples. To compare the coordinates by value, compare the corresponding fields. [Scala 3.10.0 release notes](https://github.com/scala/scala3/releases/tag/3.10.0) [T20 · Equality safety](T20-equality-safety.md)
+
+```scala,compile_fail
 case class Coord(x: Double, y: Double)
 type CoordT = (x: Double, y: Double)
 
 val a = Coord(1.0, 2.0)
 val b: CoordT = (x = 1.0, y = 2.0)
-
-// Case class: nominal -- Coord is a distinct type
-// Named tuple: structural -- CoordT is (x: Double, y: Double)
-
-// Universal equality is the default, so comparing them is accepted:
-// the line below compiles (even under -Werror) and evaluates to false.
-val same = a == b   // false
-
-// To have the compiler reject cross-type `==`, opt into strict equality
-// (-language:strictEquality, or `import scala.language.strictEquality`)
-// and give each type a CanEqual instance. [-> T20](T20-equality-safety.md)
+val same = a == b // error[E172]: Scala cannot compare Coord and CoordT with ==.
 ```
 
 ## Interaction with other features

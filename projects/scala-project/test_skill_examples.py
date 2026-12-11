@@ -162,7 +162,7 @@ def test_callback_failure_closes_owned_reader(tmp_path):
 
 
 def test_capture_checked_log_closes_on_exception(tmp_path):
-    definition = source("T12", "def usingLogFile").split("// Safe:", 1)[0]
+    definition = source("T12", "def writeNow")
     run(tmp_path, definition + '''
 @main def logChecks(): Unit =
   val failure = new IllegalStateException("caller")

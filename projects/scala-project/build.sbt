@@ -8,7 +8,7 @@
 //      dependencies (see plugin/skills/verify-markdown-snippets/scripts/verify_scala.py,
 //      which parses `scalaVersion` and `libraryDependencies` out of this file).
 
-val scala3Version = "3.8.4"
+val scala3Version = "3.10.1"
 
 lazy val root = project
   .in(file("."))

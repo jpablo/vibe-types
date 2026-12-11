@@ -14,7 +14,7 @@ Reference sbt build for strongly typed functional Scala 3, with two jobs:
 
 | Component | Version | Where pinned |
 |-----------|---------|--------------|
-| Scala | 3.8.4 | `build.sbt` (`scala3Version`) |
+| Scala | 3.10.1 | `build.sbt` (`scala3Version`) |
 | sbt | 1.12.11 | `project/build.properties` |
 | scalafmt | 3.11.1 | `.scalafmt.conf` |
 
