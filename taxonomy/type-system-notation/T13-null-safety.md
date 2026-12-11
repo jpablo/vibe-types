@@ -26,7 +26,21 @@ A nullable union admits a value of `A` directly. An option with a separate const
 Γ ⊢ match x { None → fallback | Some(a) → present(a) } : R
 ```
 
-Only the present branch introduces `a : A`. Both branches must meet the result requirement. For narrowing a nullable union by a test, see [T14](T14-type-narrowing.md).
+Only the present branch introduces `a : A`. Both branches must meet the result requirement.
+
+## Narrow a nullable value
+
+Let `N` be the type of the absence value and let `A` contain the present values. Write `Γ'` for the context inside the branch. When the test rules out `N`, the checker can use `A` for a binding that still denotes the tested value.
+
+```text
+Γ ⊢ x : A ∪ N
+the test rules out N on this branch
+x still denotes the value tested
+──────────────────────────────────────────────────────────  Narrow a nullable value
+Γ' ⊢ x : A
+```
+
+This rule applies to a nullable union. The option match above binds its payload in the present branch. [T14 · Narrowing and case analysis](T14-type-narrowing.md)
 
 ## Example of a label with a fallback
 
@@ -83,6 +97,35 @@ function label(x: string | null): string { return x ?? "unknown"; }
 function unchecked(x: string | null): string {
   return x; // error[TS2322]
 }
+```
+
+</details>
+
+## Explicit nulls in Scala 3.10.1
+
+Suppose a caller supplies a label with extra spaces or uses `null` to indicate that the label is absent. The display function trims a present label and returns `"unknown"` for an absent one. Enable experimental explicit nulls with `-Yexplicit-nulls`. With this option, the signature `String | Null` admits both inputs. In the `else` branch, Scala narrows `raw` to `String`. The direct call to `raw.trim` in the second block fails with `E008`. [Explicit nulls](https://docs.scala-lang.org/scala3/reference/experimental/explicit-nulls.html)
+
+Scala also accepts `raw.nn.trim`. The `.nn` call checks the value at runtime and can throw on `null`. The unchecked version compiles under the default null rules if you remove the `-Yexplicit-nulls` directive. [Working with null](https://docs.scala-lang.org/scala3/reference/experimental/explicit-nulls.html#working-with-null)
+
+<details>
+<summary>Compiler examples for explicit nulls</summary>
+
+```scala
+//> using option "-Yexplicit-nulls"
+
+def display(raw: String | Null): String =
+  if raw == null then "unknown" else raw.trim
+
+val absent = display(null)
+val present = display("ready")
+
+def requireLabel(raw: String | Null): String = raw.nn.trim
+```
+
+```scala
+//> using option "-Yexplicit-nulls"
+
+def display(raw: String | Null): String = raw.trim // error[E008]
 ```
 
 </details>

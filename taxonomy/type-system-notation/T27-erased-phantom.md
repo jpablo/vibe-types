@@ -27,6 +27,20 @@ the argument check rejects x
 
 Under structural typing, an unused type argument may have no effect on compatibility. A member whose type depends on the tag can make it visible to the checker. Whether that member occupies storage is a separate question.
 
+## Require erased evidence
+
+Evidence is a value that lets the checker establish a condition. A function can require evidence as an erased argument. The checker verifies the evidence type at the call. Code generation omits the argument.
+
+```text
+f accepts data of type R and erased evidence of type P, and returns A
+Γ ⊢ r : R       Γ ⊢ p : P
+p satisfies the language's requirements for an erased argument
+──────────────────────────────────────────────────────────  Erased argument
+Γ ⊢ f(r, p) : A
+```
+
+Code that runs cannot read an erased parameter. A checker can require a pure argument so that omitting its evaluation drops no effects.
+
 ## Example of units on a number
 
 Suppose a program counts both bytes and seconds. Both values store a number. Give the two quantities the types `Quantity[Bytes]` and `Quantity[Seconds]`. With a checked tag, a byte count fails at a parameter that requires seconds. Rust uses a zero-sized `PhantomData<U>` marker. In TypeScript a declared private field can make the unit affect compatibility without emitting a field. The class without that declaration accepts the mismatched unit.
@@ -103,6 +117,56 @@ class Untagged<U> {
   constructor(readonly n: number) {}
 }
 const mixesUnits: Untagged<"seconds"> = new Untagged<"bytes">(3);
+```
+
+</details>
+
+## Erased evidence in Scala 3.10.1
+
+Suppose a program reads counts given in time units. Each quantity stores an integer. Evidence of type `IsDuration[U]` tells the compiler that the unit `U` is valid for this operation. The program supplies `SecondsAreDuration` as evidence for seconds. The generated `readDuration` method takes the quantity alone.
+
+Enable experimental erased definitions with the package-level import shown below or with `-language:experimental.erasedDefinitions`. Scala accepts the reference to `SecondsAreDuration` as a pure argument. The call to `issueEvidence()` has the right type and fails the purity check with `E217`. Returning an erased parameter as an ordinary result also fails. [Erased definitions](https://docs.scala-lang.org/scala3/reference/experimental/erased-defs.html)
+
+<details>
+<summary>Compiler examples for erased evidence</summary>
+
+```scala
+import scala.language.experimental.erasedDefinitions
+
+sealed trait Seconds
+final case class Quantity[U](value: Int)
+trait IsDuration[U]
+object SecondsAreDuration extends IsDuration[Seconds]
+
+def readDuration[U](q: Quantity[U])(erased evidence: IsDuration[U]): Int =
+  q.value
+
+val duration = readDuration(Quantity[Seconds](3))(SecondsAreDuration)
+```
+
+```scala
+import scala.language.experimental.erasedDefinitions
+
+sealed trait Seconds
+final case class Quantity[U](value: Int)
+trait IsDuration[U]
+object SecondsAreDuration extends IsDuration[Seconds]
+
+def readDuration[U](q: Quantity[U])(erased evidence: IsDuration[U]): Int =
+  q.value
+
+def issueEvidence(): IsDuration[Seconds] =
+  println("checked")
+  SecondsAreDuration
+
+val duration = readDuration(Quantity[Seconds](3))(issueEvidence()) // error[E217]
+```
+
+```scala
+import scala.language.experimental.erasedDefinitions
+
+trait IsDuration[U]
+def leak[U](erased evidence: IsDuration[U]): IsDuration[U] = evidence // error: parameter evidence is declared as `erased`, but is in fact used
 ```
 
 </details>

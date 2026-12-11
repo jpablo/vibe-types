@@ -15,6 +15,20 @@ step : Handle[S] → Handle[T]
 
 A call needs the input state in the transition signature. An operation can instead consume, preserve, or update the input binding according to its interface and language rules.
 
+## Check evidence for a transition
+
+A transition can require a witness for the input state. Let `P[S]` mean that state `S` permits the operation. An explicit argument or an implicit search can supply a witness of `P[S]`.
+
+```text
+Γ ⊢ h : Handle[S]
+step requires evidence of P[S] and returns Handle[T]
+Γ ⊢ p : P[S]
+──────────────────────────────────────────────────────────  Transition with evidence
+Γ ⊢ step(h, p) : Handle[T]
+```
+
+An implicit search fails the call if it cannot supply evidence for the input state. A language can check the witness and then erase the argument if the transition does not use it at runtime. [T27 · Phantom parameters and erasure](T27-erased-phantom.md)
+
 ## Check the original binding
 
 Let `Γ'` record the state of the bindings after a successful call.
@@ -145,6 +159,44 @@ function twice(d: Door<"closed">) {
 function reopen(d: Door<"open">): Door<"open"> {
   return openDoor(d); // error[TS2345]
 }
+```
+
+</details>
+
+## Erased transition evidence in Scala 3.10.1
+
+Suppose the door API must check whether a state permits opening. The method asks for `CanOpen[S]`, and the API defines a witness for the closed state. Enable experimental erased definitions with the package-level import below or with `-language:experimental.erasedDefinitions`. Scala resolves the erased given for a closed door and omits the evidence argument from the generated call. Changing `openClosed` to take a `Door[Open]` fails with `E172` because there is no given `CanOpen[Open]`. [Erased definitions](https://docs.scala-lang.org/scala3/reference/experimental/erased-defs.html)
+
+The second block tries to erase the ordinary `S =:= Closed` witness from the earlier example. In the body of `openClosed`, Scala synthesizes that witness with a method call. The compiler rejects `d.open` with `E217` because the synthesized expression fails the erased argument's purity check. [Erased argument purity](https://docs.scala-lang.org/scala3/reference/experimental/erased-defs.html#details)
+
+<details>
+<summary>Compiler examples for erased transitions</summary>
+
+```scala
+import scala.language.experimental.erasedDefinitions
+
+sealed trait Closed
+sealed trait Open
+trait CanOpen[S]
+object ClosedCanOpen extends CanOpen[Closed]
+erased given canOpenClosed: CanOpen[Closed] = ClosedCanOpen
+
+final class Door[S]:
+  def open(using erased evidence: CanOpen[S]): Door[Open] = new Door[Open]
+
+def openClosed(d: Door[Closed]): Door[Open] = d.open
+```
+
+```scala
+import scala.language.experimental.erasedDefinitions
+
+sealed trait Closed
+sealed trait Open
+
+final class Door[S]:
+  def open(using erased evidence: S =:= Closed): Door[Open] = new Door[Open]
+
+def openClosed(d: Door[Closed]): Door[Open] = d.open // error[E217]
 ```
 
 </details>

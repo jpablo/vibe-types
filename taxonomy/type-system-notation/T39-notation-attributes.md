@@ -24,6 +24,20 @@ the annotated declaration or use passes this check
 
 An option sets the rules that apply to every declaration or expression within its scope. See [T43](T43-experimental-preview.md) for checks on the compiler environment.
 
+## Check a reference that requires permission
+
+An attribute can restrict where code refers to a definition. Let `P` name the required permission and let `E` give the compiler settings that apply at the reference. An enclosing declaration or a compiler option can supply the permission if the language defines that scope rule.
+
+```text
+d : A is visible in Γ
+d requires permission P at its use site
+the use site has P under E
+──────────────────────────────────────────────────────────  Admit a restricted reference
+E ; Γ ⊢ d : A
+```
+
+The declaration supplies the type. The ordinary typing rules check any call through the reference.
+
 ## Example of notation and compiler instructions
 
 Suppose a program needs a short expression for doubling a natural number. Lean's local notation `twiceNat(3)` expands to addition with `3` in both positions. The ordinary addition types apply after expansion.
@@ -87,6 +101,32 @@ function head(xs: string[]): string {
 function headOr(xs: string[], fallback: string): string {
   return xs[0] ?? fallback;
 }
+```
+
+</details>
+
+## Experimental scope in Scala 3.10.1
+
+Suppose a library is trying a new counter operation. It marks the method `next` with `@experimental` to restrict who can call it. The annotation on `result` gives its initializer permission to call `next`. Save the first block as `Example.scala` and run `scala-cli compile --server=false --scala 3.10.1 Example.scala`. Remove `@experimental` from `result` and the compiler rejects the call because `next` is experimental. Passing `-experimental` marks top-level definitions as experimental and accepts that same call. A package-level import such as `import scala.language.experimental.namedTypeArguments` can also give its top-level definitions that scope. [Experimental definitions](https://docs.scala-lang.org/scala3/reference/other-new-features/experimental-defs.html)
+
+An override has a further check. Callers can use `toString` through its stable base declaration. Scala rejects an override that adds `@experimental` to the method with `E164`. [Experimental overriding](https://docs.scala-lang.org/scala3/reference/other-new-features/experimental-defs.html#experimental-overriding)
+
+<details>
+<summary>Compiler examples for experimental scope</summary>
+
+```scala
+import scala.annotation.experimental
+
+@experimental def next(count: Int): Int = count + 1
+
+@experimental val result = next(1)
+```
+
+```scala
+import scala.annotation.experimental
+
+final class Counter:
+  @experimental override def toString: String = "count" // error[E164]
 ```
 
 </details>
