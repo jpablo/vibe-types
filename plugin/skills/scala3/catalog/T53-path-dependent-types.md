@@ -200,6 +200,10 @@ def transform(store: Store)(keys: List[Key])(
 - [-> UC14](../usecases/UC14-extensibility.md) -- Abstract type members as extension points: plugins define their own node/edge/config types.
 - [-> UC13](../usecases/UC13-state-machines.md) -- Type members can track per-instance state, making state transitions path-dependent.
 
+## Release history
+
+The 2004 Scala overview used paths such as `c.T` to select the type member of a specific object. Scala 3.0 (2021) retained this form, added dependent function types, and restricted `T#A` projections to concrete prefixes. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on dependent function types](https://docs.scala-lang.org/scala3/reference/new-types/dependent-function-types.html) [Scala 3 reference on type projections](https://docs.scala-lang.org/scala3/reference/dropped-features/type-projection.html)
+
 ## Source anchors
 
 - [Scala 3 Reference -- Abstract Type Members](https://docs.scala-lang.org/scala3/reference/new-types/type-lambdas.html)

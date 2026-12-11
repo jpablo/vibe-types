@@ -51,3 +51,7 @@ given eitherFunctor[E]: Functor[[A] =>> Either[E, A]] with
 - [T22](T22-callable-typing.md) Polymorphic function types are the value-level counterpart to type lambdas.
 - [T05](T05-type-classes.md) Given instances frequently use type lambdas to adapt multi-parameter type constructors to unary type class shapes.
 - [T42](T42-context-functions.md) Context bounds on type parameters that are themselves higher-kinded rely on type lambdas for partial application.
+
+## Release history
+
+Scala 2.5 (2007) introduced higher-kinded parameters. Passing a type constructor defined on the spot in Scala 2 commonly used a type member and a projection. Scala 3.0 (2021) introduced `[X] =>> F[X]` to express the type constructor directly. [Scala specification change log on higher-kinded parameters in 2.5](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#type-constructor-polymorphism) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on type lambdas](https://docs.scala-lang.org/scala3/reference/new-types/type-lambdas.html)

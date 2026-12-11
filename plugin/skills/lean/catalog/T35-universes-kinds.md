@@ -1,6 +1,6 @@
 # Universes and Universe Polymorphism
 
-> **Since:** Lean 4 (stable)
+> **Since:** Universe polymorphism documented in 2015.
 
 ## What it is
 
@@ -187,6 +187,10 @@ Lean's universe hierarchy (`Prop`, `Type 0`, `Type 1`, ...) has no direct Scala 
 ## Use-case cross-references
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Universe polymorphism enables generic definitions that work across all type levels.
+
+## Release history
+
+Lean 0.1 (2014) used explicit universe levels in dependent type examples. The February 2015 presentation documents universe polymorphism. By Lean 3.0 (2017), the core library used named universe parameters such as `u` and `v` to make definitions reusable at different levels. Lean 4.0.0 (2023) retains universe-polymorphic definitions and the `Sort` hierarchy. [Lean 0.1 dependent pair example](https://github.com/leanprover/lean3/blob/0.1/examples/lean/opaque_pairs.lean) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [de Moura, Lean presentation (February 2015)](https://lean-lang.org/presentations/20150218_MSR/) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean)
 
 ## Source anchors
 

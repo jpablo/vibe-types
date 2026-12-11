@@ -508,3 +508,7 @@ class Order<S> {
 - [TypeScript Handbook — Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html)
 - [TypeScript Deep Dive — Nominal Typing](https://basarat.gitbook.io/typescript/main-1/nominaltyping) (branded type technique)
 - [Rust Design Patterns — Typestate](https://rust-unofficial.github.io/patterns/patterns/behavioural/typestate.html) (for comparison; same concept, stricter via ownership)
+
+## Release history
+
+The typestate pattern uses generic parameters, available in TypeScript 0.9 (2013), to carry a state through an API. String literal state tags became available in 1.8 (2016). TypeScript 2.0 (2016) added explicit `this` parameters, which allow a method to require a receiver in a particular state. [TypeScript 0.9 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-0-9/) [TypeScript 1.8 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-8.html) [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html)

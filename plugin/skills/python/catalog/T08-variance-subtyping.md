@@ -490,6 +490,10 @@ def process_dog(box: ReadOnlyBox[Dog]) -> None:
     print(dog.breed)
 ```
 
+## Release history
+
+Python 3.5 (2015) added explicit variance for type variables through `TypeVar(covariant=True)` and `TypeVar(contravariant=True)`. Python 3.12 (2023) added variance inference for type parameters declared with the new class syntax. [PEP 484 · Variance](https://peps.python.org/pep-0484/) · [PEP 695 · Variance inference](https://peps.python.org/pep-0695/)
+
 ## Source anchors
 
 - [PEP 484 — Type Hints (variance)](https://peps.python.org/pep-0484/#covariance-and-contravariance)

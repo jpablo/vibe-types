@@ -124,6 +124,10 @@ The function does not care *what* `T` is -- only that it provides `Read` and `Wr
 - [-> UC-14](../usecases/UC14-extensibility.md) -- New types can implement existing traits, extending the system without structural compatibility risks.
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Nominal typing prevents accidental type compatibility that could allow invalid state mixing.
 
+## Release history
+
+Rust 0.1 (2012) already treated its enums as nominal types. Stable Rust 1.0 (2015) used named traits and explicit implementations to express shared capabilities. Types with the same fields can satisfy a common bound if they provide the required implementation. [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#enumerations) [Rust 1.0 book on traits](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md)
+
 ## Source anchors
 
 - `book/src/ch10-02-traits.md` -- "Traits: Defining Shared Behavior"

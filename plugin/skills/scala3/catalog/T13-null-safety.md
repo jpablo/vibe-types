@@ -56,3 +56,7 @@ Explicit nulls is an opt-in feature (enabled with `-Yexplicit-nulls`) that modif
 - [T14](T14-type-narrowing.md) Match types and pattern matching integrate with null narrowing.
 - [UC16](../usecases/UC16-nullability.md) Java interop patterns: wrapping legacy APIs that return nullable values with safe Scala facades.
 - [T27](T27-erased-phantom.md) Erased evidence can carry compile-time constraints. Validate nullable Java values at the boundary.
+
+## Release history
+
+Scala 3.0 (2021) shipped explicit nulls as an opt-in experiment. Under `-Yexplicit-nulls`, a nullable reference can be expressed as `T | Null`. Scala 3.8 (2026) expanded nullable annotations in the standard library. The compiler's explicit null checking remains opt-in. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on explicit nulls](https://docs.scala-lang.org/scala3/reference/experimental/explicit-nulls.html) [Scala 3.8 announcement](https://www.scala-lang.org/news/3.8/)

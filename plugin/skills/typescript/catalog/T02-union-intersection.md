@@ -454,3 +454,7 @@ type Good =
 - [TypeScript Handbook — Literal Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-types)
 - [TypeScript Deep Dive — Type Guard](https://basarat.gitbook.io/typescript/type-system/typeguard)
 - TypeScript source: `src/compiler/checker.ts` — `getUnionType`, `getIntersectionType`
+
+## Release history
+
+TypeScript 1.4 (2015) added union types with `|`. TypeScript 1.6 (2015) added intersection types with `&`. The first supported alternatives for the same value. The second let a type require the members of multiple types at once. [TypeScript 1.4 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-4.html) [TypeScript 1.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-6.html)

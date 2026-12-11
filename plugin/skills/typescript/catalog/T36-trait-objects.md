@@ -1,6 +1,6 @@
 # Runtime Polymorphism via Interfaces
 
-> **Since:** TypeScript 1.0
+> **Since:** TypeScript 0.8 (interfaces and class methods)
 
 ## 1. What It Is
 
@@ -453,3 +453,7 @@ interface Saveable { id: string; save(): void; }
 - [TypeScript Handbook — Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
 - [TypeScript Handbook — More on Functions (generics vs overloads)](https://www.typescriptlang.org/docs/handbook/2/functions.html)
 - [TypeScript FAQ — Why are function parameters bivariant?](https://github.com/microsoft/TypeScript/wiki/FAQ#why-are-function-parameters-bivariant)
+
+## Release history
+
+The first public release, TypeScript 0.8 (2012), already supported interfaces and class methods. The interface checks the shape of the receiver at compile time. The emitted JavaScript performs the method call through ordinary JavaScript dispatch. [TypeScript 0.8.0 package](https://www.npmjs.com/package/typescript/v/0.8.0) [TypeScript handbook on interfaces and classes](https://www.typescriptlang.org/docs/handbook/2/classes.html#implements-clauses)

@@ -538,6 +538,10 @@ def http_verb(v: HttpMethod) -> None:
 # before being treated as HttpMethod.
 ```
 
+## Release history
+
+Python 3.5 (2015) added `typing.Union`. Python 3.8 (2019) added `Literal` for types that admit particular values. Python 3.10 (2021) added the `X | Y` syntax for unions. [PEP 484 · Type hints](https://peps.python.org/pep-0484/) · [PEP 586 · Literal types](https://peps.python.org/pep-0586/) · [PEP 604 · Union syntax](https://peps.python.org/pep-0604/)
+
 ## Source anchors
 
 - [PEP 484 — Type Hints](https://peps.python.org/pep-0484/) — Union

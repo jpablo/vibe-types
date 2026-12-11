@@ -1,6 +1,6 @@
 # Witness and Evidence Types
 
-> **Since:** Scala 2 (`=:=`, `<:<`); Scala 3 refines with `summon`, `Conversion`, given-based evidence
+> **Since:** Scala 2.8 (`=:=`, `<:<`); Scala 3 refines with `summon`, `Conversion`, given-based evidence
 
 ## What it is
 
@@ -95,6 +95,10 @@ def withAdmin(): Unit =
 - [-> UC01](../usecases/UC01-invalid-states.md) -- Evidence types make invalid operations unrepresentable by requiring compile-time proof of preconditions.
 - [-> UC10](../usecases/UC10-encapsulation.md) -- Evidence-guarded methods expose capabilities selectively without runtime checks.
 - [-> UC13](../usecases/UC13-state-machines.md) -- State transitions can require evidence that the current state permits the transition.
+
+## Release history
+
+Scala 2.8 (2010) supplied `<:<` and `=:=` in `Predef` as witnesses of subtyping and type equality. Scala 3.0 (2021) added `given`, `using`, and `summon` syntax and APIs for defining, passing, and obtaining evidence. [Scala 2.8.0 Predef source](https://github.com/scala/scala/blob/v2.8.0/src/library/scala/Predef.scala) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on given instances](https://docs.scala-lang.org/scala3/reference/contextual/givens.html) [Scala 3 reference on using clauses and summon](https://docs.scala-lang.org/scala3/reference/contextual/using-clauses.html)
 
 ## Source anchors
 

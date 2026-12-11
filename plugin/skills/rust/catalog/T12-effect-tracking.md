@@ -124,6 +124,10 @@ For a caller that polls a future directly, see [Pinning and polling a future](..
 | [tokio](https://docs.rs/tokio) | Async runtime for driving `Future`-based code — the standard executor for async Rust |
 | [color-eyre](https://docs.rs/color-eyre) | Colorized error reports with `SpanTrace` and `BackTrace` support for diagnostics |
 
+## Release history
+
+`Result<T, E>` was stable in Rust 1.0 (2015). Rust 1.13 (2016) added the `?` operator for early return on error. Rust 1.39 (2019) added `async` and `await`, which can be combined with `Result` to track an asynchronous operation's typed failure. [Result stability record](https://doc.rust-lang.org/std/result/enum.Result.html) [Rust 1.13 announcement](https://blog.rust-lang.org/2016/11/10/Rust-1.13/) [Rust 1.39 announcement](https://blog.rust-lang.org/2019/11/07/Rust-1.39.0/)
+
 ## Source anchors
 
 - `book/src/ch09-02-recoverable-errors-with-result.md`

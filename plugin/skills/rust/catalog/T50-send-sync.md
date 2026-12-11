@@ -281,6 +281,10 @@ error[E0277]: `*mut u8` cannot be sent between threads safely
 - [-> UC-21](../usecases/UC21-concurrency.md) — Send and Sync are the foundation of compile-time concurrency safety, preventing data races at the type level.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) — API boundaries that accept `T: Send` communicate thread-transfer intent in the signature.
 
+## Release history
+
+The Rust 0.1 reference (2012) documented a predecessor of `Send` for moving values between tasks. Rust 0.12 (2014) renamed the `Share` trait to `Sync`. Stable Rust 1.0 (2015) shipped both modern marker traits. Its release notes also record the removal of the requirement that `Send` imply `'static`. [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#memory-ownership) [Rust 0.12 release notes](https://doc.rust-lang.org/releases.html#version-0120-2014-10-09) [Rust 1.0 release notes](https://doc.rust-lang.org/releases.html#version-100-2015-05-15) [Send stability record](https://doc.rust-lang.org/std/marker/trait.Send.html) [Sync stability record](https://doc.rust-lang.org/std/marker/trait.Sync.html)
+
 ## Source anchors
 
 - `book/src/ch16-01-threads.md`

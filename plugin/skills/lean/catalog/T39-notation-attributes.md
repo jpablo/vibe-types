@@ -1,6 +1,6 @@
 # Notation, Attributes, and Compiler Options
 
-> **Since:** Lean 4 (stable)
+> **Since:** Custom notation documented in Lean 0.1. Lean 4.0.0 included the current notation and attribute forms.
 
 ## What it is
 
@@ -154,6 +154,10 @@ Attributes are the primary way to organize proof automation in Lean and Mathlib.
 ## Use-case cross-references
 
 - [→ UC-10](../usecases/UC10-encapsulation.md) — Attributes control what the simplifier sees across module boundaries.
+
+## Release history
+
+Lean 0.1 (2014) already allowed authors to define notation. Lean 3.0 (2017) supported declaration attributes such as `[instance]` and a priority setting. Lean 4.0.0 (2023) shipped the notation, attribute, and `set_option` command forms used here. [Lean 0.1 notation example](https://github.com/leanprover/lean3/blob/0.1/examples/lean/set.lean) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 attribute test](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/priority_test.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean)
 
 ## Source anchors
 

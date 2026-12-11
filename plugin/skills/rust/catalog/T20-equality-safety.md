@@ -102,6 +102,10 @@ fn main() {
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Opt-in equality prevents accidental comparison between semantically unrelated types.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Generic APIs declare comparison bounds explicitly, making requirements clear.
 
+## Release history
+
+Rust 0.11 (2014) adopted the names `PartialEq` and `PartialOrd` for comparisons that need not form total relations. The total comparison traits became `Eq` and `Ord`. Stable Rust 1.0 (2015) included both pairs and used these traits for comparison operators. [Rust 0.11 release notes](https://doc.rust-lang.org/releases.html#version-0110-2014-07-02) [Rust 1.0 book on operator overloading](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/operators-and-overloading.md) [PartialEq stability record](https://doc.rust-lang.org/std/cmp/trait.PartialEq.html)
+
 ## Source anchors
 
 - `book/src/appendix-03-derivable-traits.md`

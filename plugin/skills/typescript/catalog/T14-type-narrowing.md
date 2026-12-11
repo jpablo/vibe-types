@@ -1,6 +1,6 @@
 # Type Narrowing & Exhaustiveness
 
-> **Since:** TypeScript 2.0 (type guards); TypeScript 4.4 (control-flow analysis for aliased conditions)
+> **Since:** TypeScript 1.4 (built-in type guards), 1.6 (user-defined type guards), 2.0 (control-flow narrowing), and 4.4 (aliased conditions).
 
 ## 1. What It Is
 
@@ -554,3 +554,7 @@ function handleFixed(msg: Message): void {
   }
 }
 ```
+
+## Release history
+
+TypeScript 1.4 (2015) introduced type guards based on `typeof` and `instanceof`. TypeScript 1.6 added user-defined guard predicates. TypeScript 2.0 (2016) extended narrowing to control flow and tagged unions and added `never`. TypeScript 4.4 (2021) added narrowing through aliases of conditions and discriminants. [TypeScript 1.4 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-4.html) [TypeScript 1.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-6.html) [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html) [TypeScript 4.4 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-4.html)

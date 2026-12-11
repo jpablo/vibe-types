@@ -576,3 +576,7 @@ function registerHandle(h: Handler) {
   h.onEvent({ type: "click" }); // Always safe
 }
 ```
+
+## Release history
+
+The encodings use features introduced in TypeScript 0.9 (2013), including generic interfaces and generic call signatures. An interface can hide a concrete implementation behind its methods. A generic callback can expose a hidden type only within the callback's scope. [TypeScript 0.9 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-0-9/) [TypeScript handbook on generic call signatures](https://www.typescriptlang.org/docs/handbook/2/generics.html#generic-types)

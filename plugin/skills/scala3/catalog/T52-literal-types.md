@@ -1,6 +1,6 @@
 # Literal Types (Singleton Types)
 
-> **Since:** Scala 3.0 (first-class literal types) | Scala 2.13 already shipped them enabled by default (SIP-23) — there is no `-Yliteral-types` flag; Scala 2.12 has no literal types at all
+> **Since:** Scala 2.13 (literal singleton types) and Scala 3.0 (`constValue`).
 
 ## What it is
 
@@ -128,10 +128,13 @@ val check1: "odd"  = compiletime.constValue[Parity[1]]
 - [-> UC12](../usecases/UC12-compile-time.md) — Compile-time computation on type-level literals.
 - [-> UC18](../usecases/UC18-type-arithmetic.md) — Type-level arithmetic builds on singleton Int types.
 
+## Release history
+
+Scala 2.13 (2019) introduced literal singleton types under SIP-23. Scala 3.0 (2021) carried them forward and added operations such as `constValue` for recovering the constant from such a type. [Scala 2.13.0 release](https://scala-lang.org/download/2.13.0.html) [SIP-23 on literal-based singleton types](https://docs.scala-lang.org/sips/42.type.html) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 specification on literal types](https://scala-lang.org/files/archive/spec/3.4/03-types.html#literal-types) [Scala 3 reference on compile-time operations](https://docs.scala-lang.org/scala3/reference/metaprogramming/compiletime-ops.html)
+
 ## Source anchors
 
-- [Scala 3 Reference — Literal Types](https://docs.scala-lang.org/scala3/reference/new-types/literal-types.html)
-- [Scala 3 Reference — Singleton Types](https://docs.scala-lang.org/scala3/reference/new-types/literal-types.html#singleton-types)
+- [Scala 3 specification on literal types](https://scala-lang.org/files/archive/spec/3.4/03-types.html#literal-types)
 - [Scala 3 Reference — Match Types](https://docs.scala-lang.org/scala3/reference/new-types/match-types.html)
 - [scala.compiletime API](https://scala-lang.org/api/3.x/scala/compiletime.html)
 - [SIP-23 — Literal-based singleton types](https://docs.scala-lang.org/sips/42.type.html)

@@ -1,6 +1,6 @@
 # Extension Methods (Not a First-Class Feature)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 4.0.0 (generalized field notation and scoped instances).
 
 ## What it is
 
@@ -146,6 +146,10 @@ open Scientific in
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Type class instances extend types with new capabilities for generic functions.
 - [→ UC-10](../usecases/UC10-encapsulation.md) — Scoped instances control the visibility of extended functionality.
+
+## Release history
+
+Lean 4.0.0 (2023) supported generalized field notation for functions in a receiver type's namespace. It also supported scoped instances for making added behavior available when the scope is open. These mechanisms supply the method-call and visibility behavior used in this entry. [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 application elaborator](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Elab/App.lean) [Lean 4.0.0 instance registration](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Meta/Instances.lean)
 
 ## Source anchors
 

@@ -1,6 +1,6 @@
 # Callable Types & Overloading
 
-> **Since:** Scala 3.0
+> **Since:** Function types documented in 2004. Scala 3.0 added context and polymorphic function types.
 
 ## What it is
 
@@ -193,6 +193,10 @@ The compiler converts between these forms automatically where safe (eta-expansio
 - [T42](T42-context-functions.md) Context functions for threading capabilities through state machine transitions
 - [UC07](../usecases/UC07-callable-contracts.md) By-name parameters for lazy configuration and builder patterns
 - [UC11](../usecases/UC11-effect-tracking.md) Function types in effect-tracking systems that thread capabilities
+
+## Release history
+
+The 2004 Scala overview documents function values and function types, and uses overloaded methods in its examples. Scala 3.0 (2021) added context and polymorphic function types and made eta expansion automatic in more positions. This removed the need for `_` after a method reference in those positions. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on context functions](https://docs.scala-lang.org/scala3/reference/contextual/context-functions.html) [Scala 3 reference on polymorphic function types](https://docs.scala-lang.org/scala3/reference/new-types/polymorphic-function-types.html) [Scala 3 reference on eta expansion](https://docs.scala-lang.org/scala3/reference/changed-features/eta-expansion.html)
 
 ## Source anchors
 

@@ -298,6 +298,10 @@ error[E0271]: type mismatch resolving `<Foo as Iterator>::Item == u32`
 - [-> UC-01](../usecases/UC01-invalid-states.md) — Newtype wrappers implement traits like `Deref` whose associated type (`Target`) controls what the wrapper dereferences to, preventing invalid usage.
 - [-> UC-14](../usecases/UC14-extensibility.md) — Traits with associated types enable extensible interfaces where new implementations define their own associated output types.
 
+## Release history
+
+RFC 195 (2014) proposed associated types as items of traits. They appeared in the Rust 1.0 alpha (2015) and shipped in stable 1.0. Rust 1.65 (2022) stabilized generic associated types, so an implementor can provide a family of types indexed by lifetimes, types, or constants. [RFC 195](https://rust-lang.github.io/rfcs/0195-associated-items.html) [Rust 1.0 alpha release notes](https://doc.rust-lang.org/releases.html#version-100-alpha-2015-01-09) [Rust 1.0 book on associated types](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/associated-types.md) [Rust 1.65 announcement](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/)
+
 ## Source anchors
 
 - `book/src/ch20-02-advanced-traits.md`

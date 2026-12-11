@@ -237,6 +237,10 @@ On edition 2024, returned `impl Trait` can capture a borrow even when its hidden
 - [→ UC-20](../usecases/UC20-ownership-apis.md) — Lifetime annotations encode borrowing contracts that callers cannot violate.
 - [→ UC-21](../usecases/UC21-concurrency.md) — Thread-safety often requires `'static` bounds so data sent across threads cannot dangle.
 
+## Release history
+
+Rust 0.3 (2012) introduced region pointers and borrow checking. Rust 0.6 (2013) adopted the `&'a T` spelling for an explicit reference lifetime. Rust 0.12 (2014) added lifetime elision, which was part of stable Rust 1.0 (2015). Rust 1.31 (2018) added non-lexical lifetimes for the 2018 edition. [Rust 0.3 release notes](https://doc.rust-lang.org/releases.html#version-03--2012-07-12) [Rust 0.6 release notes](https://doc.rust-lang.org/releases.html#version-06-2013-04-03) [Rust 0.12 release notes](https://doc.rust-lang.org/releases.html#version-0120-2014-10-09) [Rust 1.0 book on lifetimes](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/lifetimes.md) [Rust 1.31 announcement](https://blog.rust-lang.org/2018/12/06/Rust-1.31-and-rust-2018/)
+
 ## Source anchors
 
 - `book/src/ch10-03-lifetime-syntax.md`

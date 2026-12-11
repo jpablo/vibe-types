@@ -1,6 +1,6 @@
 # Macros, Elaboration, and Syntax Extensions
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 4.0.0 (hygienic macros and elaborator extensions).
 
 ## What it is
 
@@ -148,6 +148,9 @@ Lean's tactic framework is built on the elaboration system. Every tactic (`simp`
 
 ## Use-case cross-references
 
+## Release history
+
+Lean 3.0 (2017) already supported user-defined tactics and notation. Ullrich and de Moura described Lean 4's hygienic macro system in 2020. Stable Lean 4.0.0 (2023) shipped syntax declarations, macro expansion, and the elaborator extension interface used in this entry. [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Ullrich and de Moura, Beyond Notations (2020)](https://arxiv.org/abs/2001.10490) [de Moura and Ullrich, Lean 4 system description (2021)](https://lean-lang.org/papers/lean4.pdf) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/)
 
 ## Source anchors
 

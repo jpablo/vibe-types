@@ -1,6 +1,6 @@
 # Encapsulation & Module Boundaries
 
-> **Since:** TypeScript 1.0 (access modifiers); `#private` fields since TypeScript 3.8
+> **Since:** TypeScript 0.8 (`public` and `private`); `#private` fields since TypeScript 3.8
 
 ## 1. What It Is
 
@@ -411,3 +411,7 @@ export class Base {
 - TC39 — [Private class fields (stage 4)](https://github.com/tc39/proposal-class-fields)
 - Node.js docs — [package.json `exports` field](https://nodejs.org/api/packages.html#exports)
 - TypeDoc — [`@internal` tag](https://typedoc.org/tags/internal/)
+
+## Release history
+
+TypeScript 0.8 (2012) already supported `public` and `private` class members with access checks in the type checker. TypeScript 3.8 (2020) added ECMAScript `#private` fields, whose privacy is enforced at runtime. TypeScript 4.3 (2021) extended that syntax to methods and accessors. [TypeScript 0.8.0 package](https://www.npmjs.com/package/typescript/v/0.8.0) [TypeScript 3.8 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-8.html) [TypeScript 4.3 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-3.html)

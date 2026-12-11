@@ -290,6 +290,10 @@ thread 'main' panicked at 'already mutably borrowed: BorrowError',
 - [-> UC-21](../usecases/UC21-concurrency.md) — Thread-safety constraints determine whether `Rc`/`RefCell` or `Arc`/`Mutex` is required.
 - [-> UC-18](../usecases/UC18-type-arithmetic.md) — Smart pointer wrappers can enforce runtime invariants that complement compile-time type constraints.
 
+## Release history
+
+Rust 0.1 (2012) distinguished shared and unique boxes. The modern standard library types `Box`, `Rc`, `Arc`, `Cell`, and `RefCell` were stable in Rust 1.0 (2015). They give a program separate choices for ownership, shared ownership, and mutation through a shared reference. [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#box-types) [Box stability record](https://doc.rust-lang.org/std/boxed/struct.Box.html) [Rc stability record](https://doc.rust-lang.org/std/rc/struct.Rc.html) [Arc stability record](https://doc.rust-lang.org/std/sync/struct.Arc.html) [Cell stability record](https://doc.rust-lang.org/std/cell/struct.Cell.html) [RefCell stability record](https://doc.rust-lang.org/std/cell/struct.RefCell.html)
+
 ## Source anchors
 
 - `book/src/ch15-00-smart-pointers.md`

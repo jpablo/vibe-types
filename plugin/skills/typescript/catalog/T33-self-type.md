@@ -660,3 +660,7 @@ if (user.isAdmin()) {
 - [TypeScript Handbook — `this` parameter](https://www.typescriptlang.org/docs/handbook/2/functions.html#declaring-this-in-a-function)
 - [TypeScript Handbook — Type predicates (`this is T`)](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates)
 - TypeScript source: `src/compiler/checker.ts` — `getThisType`, `isThisType`
+
+## Release history
+
+TypeScript 1.7 (2015) introduced polymorphic `this` types. A method returning `this` could then preserve the receiver's subtype through a chain of calls. [TypeScript 1.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-7.html)

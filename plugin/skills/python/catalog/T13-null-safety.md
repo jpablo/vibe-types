@@ -4,7 +4,7 @@
 
 Python type annotations let you declare the expected types of variables, function parameters, and return values. Since Python 3.5 (PEP 484), these annotations are consumed by static type checkers but ignored at runtime. Variable annotations (PEP 526) arrived in Python 3.6, and the `X | Y` union syntax (PEP 604) in Python 3.10. Together with `Optional[X]` (equivalent to `X | None`), they form the foundation of Python's gradual type system: every other typing feature builds on top of basic annotations.
 
-**Since:** Python 3.5 (PEP 484 — function annotations); Python 3.6 (PEP 526 — variable annotations); Python 3.10 (PEP 604 — `X | Y` syntax)
+**Since:** Python 3.0 (PEP 3107 — function annotation syntax); Python 3.5 (PEP 484 — type hints); Python 3.6 (PEP 526 — variable annotations); Python 3.10 (PEP 604 — `X | Y` syntax)
 
 ## What constraint it enforces
 
@@ -157,6 +157,10 @@ error: Function with declared type "int" must return value on all code paths
 - [-> UC-02](../usecases/UC02-domain-modeling.md) — Catching type mismatches in data pipelines.
 - [-> UC-03](../usecases/UC03-exhaustiveness.md) — Enforcing None-safety in database query results.
 - [-> UC-08](../usecases/UC08-error-handling.md) — Optional return types encode None-as-error patterns.
+
+## Release history
+
+Python 3.0 (2008) added function annotation syntax. Python 3.5 (2015) specified its use for static type hints and added `Optional` in `typing`. Python 3.6 (2016) added variable annotations, and Python 3.10 (2021) added the equivalent `T | None` syntax. [PEP 3107 · Function annotations](https://peps.python.org/pep-3107/) · [PEP 484 · Type hints](https://peps.python.org/pep-0484/) · [PEP 526 · Variable annotations](https://peps.python.org/pep-0526/) · [PEP 604 · Union syntax](https://peps.python.org/pep-0604/)
 
 ## Source anchors
 

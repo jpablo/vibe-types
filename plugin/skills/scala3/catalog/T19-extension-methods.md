@@ -67,3 +67,7 @@ extension [T](xs: List[T])(using ord: Ordering[T])
 - [UC02](../usecases/UC02-domain-modeling.md) Newtypes with opaque types and extension methods
 - [UC09](../usecases/UC09-builder-config.md) Domain-specific operators via extension
 - [UC14](../usecases/UC14-extensibility.md) Retroactive type-class instances with extension syntax
+
+## Release history
+
+Scala 2.10 (2013) introduced implicit classes, which could add method syntax through a wrapper. Scala 3.0 (2021) introduced the `extension` declaration so a library can define methods on an existing type directly. [SIP-13 on implicit classes](https://docs.scala-lang.org/sips/implicit-classes.html) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on extension methods](https://docs.scala-lang.org/scala3/reference/contextual/extension-methods.html)

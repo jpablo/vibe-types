@@ -1,6 +1,6 @@
 # Nothing & Bottom Type
 
-> **Since:** Scala 3.0 (inherited from Scala 2; semantics unchanged) | **Latest changes:** none for `Nothing`; explicit nulls is still experimental -- as of 3.8.4 it is only the private option `-Yexplicit-nulls` (there is no stable `-explicit-nulls` alias)
+> **Since:** Scala 2.3 (`Nothing` and `Null` names) | **Latest changes:** none for `Nothing`; explicit nulls is still experimental -- as of 3.8.4 it is only the private option `-Yexplicit-nulls` (there is no stable `-explicit-nulls` alias)
 
 ## What it is
 
@@ -161,6 +161,10 @@ In the type hierarchy:
 - [-> UC08](../usecases/UC08-error-handling.md) `Nothing` return type for error-handling functions that always throw
 - [-> UC16](../usecases/UC16-nullability.md) `Null` type and explicit nulls for null-safe APIs
 - [-> UC17](../usecases/UC17-variance.md) Bottom type interaction with variance in generic container design
+
+## Release history
+
+Scala 2.3 (2006) adopted the names `Nothing` and `Null` for the types previously called `All` and `AllRef`. Scala 3.0 (2021) kept `Nothing` as the bottom type. Its experimental explicit null mode changed the treatment of `Null` so a reference type can exclude it. [Scala specification change log on bottom type names in 2.3](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#standard-types) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on explicit nulls](https://docs.scala-lang.org/scala3/reference/experimental/explicit-nulls.html)
 
 ## Source anchors
 

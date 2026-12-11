@@ -425,3 +425,7 @@ type Result<T, Status> =
   Status extends "error" ? { error: T } :
   { loading: T };
 ```
+
+## Release history
+
+TypeScript 2.1 (2016) introduced `keyof`, indexed access types, and mapped types. TypeScript 4.1 (2020) added the `as` clause for changing or filtering keys during a mapping. [TypeScript 2.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-1.html) [TypeScript 4.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-1.html)

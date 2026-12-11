@@ -152,6 +152,10 @@ val result = Connection.create("db.example.com")
 - [-> UC11](../usecases/UC11-effect-tracking.md) -- Phantom state parameters track resource lifecycle (open/closed, authenticated/unauthenticated) at the type level.
 - [-> UC13](../usecases/UC13-state-machines.md) -- Typestate is the canonical encoding of state machines in the type system.
 
+## Release history
+
+The phantom-parameter encoding uses generic types and restricted construction, which were available before Scala 3. The 2004 Scala overview already documents generic classes. Scala 3.0 (2021) added opaque aliases for hiding representations and included the separate experimental `erased` feature for evidence with no runtime use. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on opaque aliases](https://docs.scala-lang.org/scala3/reference/other-new-features/opaques.html) [Scala 3.0.0 feature declarations](https://github.com/scala/scala3/blob/3.0.0/library/src/scala/runtime/stdLibPatches/language.scala#L1) [Scala 3 reference on erased definitions](https://docs.scala-lang.org/scala3/reference/experimental/erased-defs.html)
+
 ## Source anchors
 
 - Scala 3 reference: "Type Equality — `=:=`"

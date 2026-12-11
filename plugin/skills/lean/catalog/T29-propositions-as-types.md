@@ -1,6 +1,6 @@
 # Propositions as Types (Prop and Proof Terms)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Propositions as types documented in Lean 0.1.
 
 ## What it is
 
@@ -163,6 +163,10 @@ Propositions-as-types *is* the proof perspective. In Lean, `p : P` means "p is a
 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Prop-based preconditions make invalid states unconstructable.
 - [→ UC-12](../usecases/UC12-compile-time.md) — Compile-time invariants are propositions that must be proved at construction.
+
+## Release history
+
+Lean 0.1 (2014) already described how a proposition is a type whose terms are proofs. Lean 3.0 (2017) defined basic propositions such as equality and conjunction in `Prop`. Lean 4.0.0 (2023) kept this logical basis and shipped the current proof-term and tactic syntax. [Lean 0.1 tutorial](https://github.com/leanprover/lean3/blob/0.1/doc/lean/tutorial.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean)
 
 ## Source anchors
 

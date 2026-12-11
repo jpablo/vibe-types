@@ -456,6 +456,10 @@ set_timeout(Seconds(5))                       # clear: 5 seconds
 set_timeout(Seconds(round(Milliseconds(5000).to_seconds())))  # explicit unit conversion
 ```
 
+## Release history
+
+The Python 1.5.2 reference manual (1999) documents conversion methods such as `__int__` and `__float__`. Python 2.5 (2006) added `__index__` for exact integer conversion in operations such as slicing. Python 3.5 (2015) added the standard type hints used to describe the inputs and results of these conversions. [Python 1.5.2 data model](https://github.com/python/cpython/blob/v1.5.2/Doc/ref/ref3.tex#L1193-L1205) · [PEP 357 · Integer indices](https://peps.python.org/pep-0357/) · [PEP 484 · Type hints](https://peps.python.org/pep-0484/)
+
 ## Source anchors
 
 - [PEP 357 — Allowing Any Object to be Used for Slicing (__index__)](https://peps.python.org/pep-0357/)

@@ -1,6 +1,6 @@
 # Recursive Types
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 already used recursive inductive types for lists and natural numbers.
 
 ## What it is
 
@@ -125,6 +125,10 @@ end
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Inductive types with strict positivity ensure only well-formed recursive structures can be constructed.
 - [-> UC-02](../usecases/UC02-domain-modeling.md) -- Recursive domain models (trees, expressions, nested configurations) are naturally expressed as inductive types.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Inductive types with type parameters propagate constraints recursively, ensuring every node in a `Tree α` satisfies the constraint on `α`.
+
+## Release history
+
+Lean 3.0 (2017) already defined recursive inductive types such as lists and natural numbers in core. Lean 4.0.0 (2023) retained those types and shipped the recursive and mutual declaration syntax used for trees and other structures. [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean)
 
 ## Source anchors
 

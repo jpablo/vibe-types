@@ -1,6 +1,6 @@
 # Witness and Evidence Types
 
-> **Since:** Lean 4 (stable)
+> **Since:** Proof terms documented in Lean 0.1. Lean 3.0 included proof-carrying subtypes.
 
 ## What it is
 
@@ -107,6 +107,10 @@ def describeSign (n : Int) : String :=
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Evidence parameters make invalid calls unrepresentable: you cannot call `safeDiv` with a zero divisor.
 - [-> UC-02](../usecases/UC02-domain-modeling.md) -- Domain invariants (positive balance, sorted list, valid index) are encoded as evidence types.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Generic functions carry evidence constraints that callers must satisfy, ensuring correctness across all instantiations.
+
+## Release history
+
+Lean 0.1 (2014) already passed proofs as terms to functions. Lean 3.0 (2017) also shipped subtypes that package a value with a proof. Lean 4.0.0 (2023) retains both forms, so an API can take the proof as an argument or require a value that carries it. [Lean 0.1 tutorial](https://github.com/leanprover/lean3/blob/0.1/doc/lean/tutorial.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 subtype library](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/data/subtype/basic.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean)
 
 ## Source anchors
 

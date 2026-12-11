@@ -126,6 +126,10 @@ fn main() {
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Typestate with PhantomData evidence models state machines where transitions require proof of the current state.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) — Moving a token transfers its authority to the next owner.
 
+## Release history
+
+Stable Rust 1.0 (2015) included the features used in these evidence encodings. A trait supplies a bound that the compiler checks. A value of a marker or witness type can be passed to a function, and `PhantomData` can tie the witness to a type parameter without storing a value. [Rust 1.0 book on trait bounds](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md) [Rust 1.0 book on unit structs](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/structs.md) [PhantomData stability record](https://doc.rust-lang.org/std/marker/struct.PhantomData.html)
+
 ## Source anchors
 
 - `std::marker::PhantomData` documentation

@@ -132,6 +132,10 @@ The "zero overhead" contrast is only against **refined-on-Scala-2**. In `refined
 - [-> UC01](../usecases/UC01-invalid-states.md) — Refinement types make invalid values unconstructable.
 - [-> UC02](../usecases/UC02-domain-modeling.md) — Domain primitives with built-in constraints (ports, emails, usernames).
 
+## Release history
+
+The checked-constructor approach uses opaque type aliases and inline definitions, both introduced in Scala 3.0 (2021). The alias hides the representation, and an inline check can reject an invalid constant at compile time. Refined and Iron supply library APIs for expressing predicates and validating inputs. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on opaque aliases](https://docs.scala-lang.org/scala3/reference/other-new-features/opaques.html) [Scala 3 reference on inline definitions](https://docs.scala-lang.org/scala3/reference/metaprogramming/inline.html) [Refined project](https://github.com/fthomas/refined) [Iron project](https://github.com/Iltotore/iron)
+
 ## Source anchors
 
 - [Iron documentation](https://iltotore.github.io/iron/docs/)

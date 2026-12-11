@@ -1,6 +1,6 @@
 # Totality, Partial Functions, and `partial`
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 supported total recursion. Lean 4.0.0 included `partial`.
 
 ## What it is
 
@@ -180,6 +180,10 @@ Totality is the cornerstone of Lean's logical soundness. In type theory, a total
 
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Totality ensures every function handles all inputs.
 - [→ UC-24](../usecases/UC24-termination.md) — Patterns for making recursive functions total.
+
+## Release history
+
+Lean 3.0 (2017) already supported total recursion justified by well-foundedness. Lean 4.0.0 (2023) shipped `partial` definitions whose compiled bodies can run without a termination proof. The kernel treats those definitions as opaque, so their bodies do not extend the logic's reduction rules. [Lean 3.0.0 well-founded recursion](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/wf.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean) [Lean 4.0.0 recursive definition elaborator](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Elab/PreDefinition/Main.lean)
 
 ## Source anchors
 

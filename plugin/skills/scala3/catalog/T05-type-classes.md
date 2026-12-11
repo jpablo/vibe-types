@@ -88,3 +88,7 @@ Scala's `given`/`using` corresponds directly to Lean's `class`/`instance`. Where
 - [T41](T41-match-types.md) Match types enable conditional given derivation based on the scrutinee type.
 - [T22](T22-callable-typing.md) Polymorphic function types can be provided as given instances for polymorphic capability values.
 - [T42](T42-context-functions.md) Context bounds and context functions build directly on top of givens and using clauses.
+
+## Release history
+
+Scala 2.0 (2006) introduced implicit parameters, which made type-class instance search possible. Scala 3.0 (2021) introduced `given` definitions, `using` parameters, and given imports. Scala 3.6 (2024) added the revised syntax for conditional givens and names for context-bound evidence. [Scala specification change log on implicit parameters in 2.0](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#implicit-parameters) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on given imports](https://docs.scala-lang.org/scala3/reference/contextual/given-imports.html) [Scala 3.6.2 announcement](https://www.scala-lang.org/news/3.6.2/) [SIP-64 on context bounds and givens](https://docs.scala-lang.org/sips/sips/typeclasses-syntax.html)

@@ -116,6 +116,10 @@ fn main() {
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Move semantics enforce that each state transition consumes the current state, preventing illegal re-entry.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- APIs designed around ownership transfer use affine typing to express resource lifecycle contracts.
 
+## Release history
+
+Rust 0.1 (2012) had unique pointers and move semantics. Rust 0.5 (2012) made moves implicit for values that could not be copied. Stable Rust 1.0 (2015) shipped ownership with implicit dropping and the `Copy` trait, the basis of the affine behavior in this entry. [Rust 0.1 release notes](https://doc.rust-lang.org/releases.html#version-01--2012-01-20) [Rust 0.5 release notes](https://doc.rust-lang.org/releases.html#version-05-2012-12-21) [Rust 1.0 book on ownership](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/ownership.md) [Copy stability record](https://doc.rust-lang.org/std/marker/trait.Copy.html)
+
 ## Source anchors
 
 - `book/src/ch04-01-what-is-ownership.md`

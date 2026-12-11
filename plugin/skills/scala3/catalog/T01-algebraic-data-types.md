@@ -98,3 +98,7 @@ Scala 3's `enum` with GADTs corresponds to Lean's *indexed inductive families*. 
 - [UC09](../usecases/UC09-builder-config.md) Type-safe expression trees (GADT interpreters)
 - [UC03](../usecases/UC03-exhaustiveness.md) Exhaustive command/event handling
 - [UC19](../usecases/UC19-serialization.md) Deriving serialization for sum types
+
+## Release history
+
+The 2004 Scala overview already used case classes and pattern matching to model algebraic data types. Scala 2.0 (2006) extended pattern typing for hierarchies whose subclasses fix different type arguments. Scala 3.0 (2021) added the `enum` syntax for defining such variants in one declaration, including variants used to model GADTs. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala specification change log on pattern typing in 2.0](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#flexible-typing-of-pattern-matching) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on algebraic data types](https://docs.scala-lang.org/scala3/reference/enums/adts.html)

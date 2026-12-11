@@ -276,6 +276,10 @@ error[E0604]: only `u8` can be cast as `char`
 
 - [-> UC-01](../usecases/UC01-invalid-states.md) — Type aliases and newtypes model domain concepts; conversion traits define the bridges between them.
 
+## Release history
+
+Rust 0.3 (2012) already documented inference of integer literal types. Stable Rust 1.0 (2015) included local type inference, type aliases, and the `From` and `Into` conversion traits. Rust 1.34 (2019) stabilized `TryFrom` and `TryInto` for conversions that can fail. [Rust 0.3 release notes](https://doc.rust-lang.org/releases.html#version-03--2012-07-12) [Rust 1.0 book on bindings and inferred types](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/variable-bindings.md) [Rust 1.0 book on type aliases](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/type-aliases.md) [Rust 1.0 release notes](https://doc.rust-lang.org/releases.html#version-100-2015-05-15) [Rust 1.34 announcement](https://blog.rust-lang.org/2019/04/11/Rust-1.34.0/)
+
 ## Source anchors
 
 - `rust-by-example/src/types/inference.md`

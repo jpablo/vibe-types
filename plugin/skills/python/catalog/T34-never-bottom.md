@@ -503,6 +503,10 @@ def parse_id_or_fail(s: str) -> int:
 id_val = parse_id_or_fail("123")  # directly int, no checks needed
 ```
 
+## Release history
+
+Python added `NoReturn` to its 3.5.4 and 3.6.2 releases in 2017. Python 3.11 (2022) added the name `Never` for the bottom type and `assert_never` for exhaustiveness checks. [Python 3.10 documentation on NoReturn](https://docs.python.org/3.10/library/typing.html#typing.NoReturn) · [Never version notes](https://docs.python.org/3/library/typing.html#typing.Never) · [assert_never version notes](https://docs.python.org/3/library/typing.html#typing.assert_never)
+
 ## Source anchors
 
 - [PEP 484 — Type Hints](https://peps.python.org/pep-0484/) — `NoReturn`

@@ -711,3 +711,7 @@ function getDetails(status: Status) {
 - [TypeScript Handbook — Enums](https://www.typescriptlang.org/docs/handbook/enums.html)
 - [TypeScript Handbook — Recursive type aliases](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
 - TypeScript source: `checker.ts` — `narrowTypeByDiscriminant`, `isDiscriminantProperty`
+
+## Release history
+
+TypeScript 1.4 (2015) introduced union types. TypeScript 1.8 (2016) added string literal types for tags. TypeScript 2.0 (2016) added narrowing based on a shared literal tag, including in a `switch`. This made a union of tagged object types usable as a discriminated union. [TypeScript 1.4 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-4.html) [TypeScript 1.8 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-8.html) [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html)

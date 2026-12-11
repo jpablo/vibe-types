@@ -1,6 +1,6 @@
 # Singleton Types, Literal Types & Compile-Time Value Parameters
 
-> **Since:** Scala 3.0 (singleton types, `inline`, `constValue`) | Scala 2.13 had limited literal types
+> **Since:** Scala 2.13 (literal singleton types) and Scala 3.0 (`inline` and `constValue`).
 
 ## What it is
 
@@ -165,9 +165,13 @@ Note: a match type could not be fully reduced:
 - [-> UC18](../usecases/UC18-type-arithmetic.md) — Type-level arithmetic for dimensional analysis and matrix operations.
 - [-> UC12](../usecases/UC12-compile-time.md) — Compile-time computation and specialization.
 
+## Release history
+
+Scala 2.13 (2019) added literal singleton types under SIP-23. Scala 3.0 (2021) added `inline` and `constValue` so an inline definition can recover a value from its singleton type at compile time. This combination supports parameters that distinguish types by a constant value. [Scala 2.13.0 release](https://scala-lang.org/download/2.13.0.html) [SIP-23 on literal-based singleton types](https://docs.scala-lang.org/sips/42.type.html) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on compile-time operations](https://docs.scala-lang.org/scala3/reference/metaprogramming/compiletime-ops.html)
+
 ## Source anchors
 
-- [Scala 3 Reference — Literal Types](https://docs.scala-lang.org/scala3/reference/new-types/literal-types.html)
+- [Scala 3 specification on literal types](https://scala-lang.org/files/archive/spec/3.4/03-types.html#literal-types)
 - [Scala 3 Reference — Inline](https://docs.scala-lang.org/scala3/reference/metaprogramming/inline.html)
 - [Scala 3 Reference — Match Types](https://docs.scala-lang.org/scala3/reference/new-types/match-types.html)
 - [scala.compiletime.ops API](https://scala-lang.org/api/3.x/scala/compiletime/ops.html)

@@ -109,6 +109,10 @@ fn main() {
 
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Associated type aliases simplify generic APIs by fixing output types per implementation.
 
+## Release history
+
+The Rust 0.1 reference (2012) already used `type` to name a record shape. Free type aliases and generic aliases were stable in Rust 1.0 (2015). The same release also supported associated type declarations and their definitions inside trait implementations. [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#record-types) [Rust 1.0 book on type aliases](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/type-aliases.md) [Rust 1.0 book on associated types](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/associated-types.md)
+
 ## Source anchors
 
 - `book/src/ch19-04-advanced-types.md` -- "Creating Type Synonyms with Type Aliases"

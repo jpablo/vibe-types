@@ -661,6 +661,10 @@ class CachedFetcher:
         return f"record-{id_}"
 ```
 
+## Release history
+
+Python 2.2 (2001) introduced the new-style class model and its metaclasses. Python 2.4 (2004) added function and method decorators, and Python 3.0 (2008) added the `metaclass=` syntax. Python 3.6 (2016) introduced `__init_subclass__`, and Python 3.11 (2022) added `dataclass_transform` for static checking of generated class behavior. [Python 2.2 release notes on classes](https://docs.python.org/3/whatsnew/2.2.html#peps-252-and-253-type-and-class-changes) · [PEP 318 · Decorators](https://peps.python.org/pep-0318/) · [PEP 3115 · Metaclasses](https://peps.python.org/pep-3115/) · [PEP 487 · Class creation hooks](https://peps.python.org/pep-0487/) · [PEP 681 · Data class transforms](https://peps.python.org/pep-0681/)
+
 ## Source anchors
 
 - [PEP 318 — Decorators for Functions and Methods](https://peps.python.org/pep-0318/)

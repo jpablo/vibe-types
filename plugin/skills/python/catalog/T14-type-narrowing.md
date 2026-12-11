@@ -174,6 +174,10 @@ A branch after exhaustive narrowing is flagged as dead code. This is usually cor
 - [-> UC-03](../usecases/UC03-exhaustiveness.md) — Parsing and validation pipelines that narrow raw input into domain types.
 - [-> UC-08](../usecases/UC08-error-handling.md) — Exhaustive handling of command/event unions in state machines.
 
+## Release history
+
+Python 3.10 (2021) added `TypeGuard` so a user-defined predicate can narrow the type in its true branch. Python 3.13 (2024) added `TypeIs` so a predicate can also narrow the false branch. These annotations tell a type checker which conclusions a test supports. [PEP 647 · TypeGuard](https://peps.python.org/pep-0647/) · [PEP 742 · TypeIs](https://peps.python.org/pep-0742/)
+
 ## Source anchors
 
 - [PEP 647 — User-Defined Type Guards](https://peps.python.org/pep-0647/) — `TypeGuard`

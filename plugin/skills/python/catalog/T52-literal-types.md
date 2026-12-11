@@ -153,6 +153,10 @@ else:
 - [-> UC-03](../usecases/UC03-exhaustiveness.md) — Exhaustive matching on Literal branches.
 - [-> UC-07](../usecases/UC07-callable-contracts.md) — Overload dispatch keyed on Literal parameters.
 
+## Release history
+
+Python 3.8 (2019) added `typing.Literal`. It lets a checker treat a value such as `"read"` as a type argument that permits just that value. The PEP also specifies how to use different literal values in overloads. [PEP 586 · Literal types](https://peps.python.org/pep-0586/)
+
 ## Source anchors
 
 - [PEP 586 — Literal Types](https://peps.python.org/pep-0586/)

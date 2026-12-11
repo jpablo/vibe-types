@@ -135,6 +135,10 @@ The `Builder` derive macro generates a `ConfigBuilder` struct with setter method
 | [proc-macro2](https://docs.rs/proc-macro2) | Wrapper around `proc_macro` that works in non-macro contexts (testing, utilities) |
 | [darling](https://docs.rs/darling) | Declarative attribute parsing for proc macros — eliminates boilerplate for reading `#[attr(...)]` arguments |
 
+## Release history
+
+Rust 0.1 (2012) had preliminary macro-by-example support. `macro_rules!` was declared stable in the Rust 1.0 alpha (2015) and shipped in 1.0. Rust 1.15 (2017) stabilized custom derive macros. Rust 1.30 (2018) stabilized function-like and attribute procedural macros. [Rust 0.1 release notes](https://doc.rust-lang.org/releases.html#version-01--2012-01-20) [Rust 1.0 alpha release notes](https://doc.rust-lang.org/releases.html#version-100-alpha-2015-01-09) [Rust 1.15 announcement](https://blog.rust-lang.org/2017/02/02/Rust-1.15/) [Rust 1.30 announcement](https://blog.rust-lang.org/2018/10/25/Rust-1.30.0/)
+
 ## Source anchors
 
 - `book/src/ch19-06-macros.md`

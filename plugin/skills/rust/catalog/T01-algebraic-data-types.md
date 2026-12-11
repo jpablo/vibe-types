@@ -311,6 +311,10 @@ error[E0308]: mismatched types
 - [-> UC-20](../usecases/UC20-ownership-apis.md) — Newtypes encode domain distinctions in function signatures, preventing callers from supplying the wrong kind of value.
 - [-> UC-21](../usecases/UC21-concurrency.md) — Enums model finite state machines; exhaustive matching ensures every state transition is handled.
 
+## Release history
+
+The Rust 0.1 reference (2012) documents enums and pattern matching on their constructors. Rust 0.4 (2012) introduced named-field structs in place of classes and renamed `alt` to `match`. Rust 0.5 (2012) added tuple structs. All three forms were part of stable Rust 1.0 (2015). [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#enumerations) [Rust 0.4 release notes](https://doc.rust-lang.org/releases.html#version-04-2012-10-15) [Rust 0.5 release notes](https://doc.rust-lang.org/releases.html#version-05-2012-12-21) [Rust 1.0 book on structs](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/structs.md) [Rust 1.0 book on matching](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/match.md)
+
 ## Source anchors
 
 - `book/src/ch05-01-defining-structs.md`

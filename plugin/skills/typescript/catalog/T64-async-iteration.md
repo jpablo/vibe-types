@@ -294,3 +294,7 @@ async function* transformStream(source: AsyncIterable<number>): AsyncGenerator<n
   }
 }
 ```
+
+## Release history
+
+TypeScript 2.3 (2017) added support for async iterators, async generators, and `for await...of`. The syntax and iterator protocol were standardized in ECMAScript 2018. TypeScript 4.5 (2021) added the `Awaited<T>` utility type to model recursive unwrapping of promises. [TypeScript 2.3 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-3.html) [ECMAScript 2018 async iterator protocol](https://262.ecma-international.org/9.0/#sec-asynciterator-interface) [TypeScript 4.5 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-5.html)

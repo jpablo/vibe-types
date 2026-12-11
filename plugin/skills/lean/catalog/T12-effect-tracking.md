@@ -1,6 +1,6 @@
 # Monads, Do-Notation, and the IO Type
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 already included monads and `io`. Lean 4.0.0 shipped the current `IO` and `do` forms.
 
 ## What it is
 
@@ -134,6 +134,10 @@ From the proof perspective, monads are algebraic structures with laws (left iden
 ## Use-case cross-references
 
 - [→ UC-11](../usecases/UC11-effect-tracking.md) — Track side effects via IO and monads; prevent untracked mutation.
+
+## Release history
+
+Lean 3.0 (2017) already supported monads and supplied an `io` monad. Lean 4.0.0 (2023) shipped the modern `IO` interface and `do` syntax with imperative-style forms such as `let mut` and early `return`. [Lean 3.0.0 monad classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/monad.lean) [Lean 3.0.0 I/O implementation](https://github.com/leanprover/lean3/blob/v3.0.0/library/system/io.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 I/O library](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/System/IO.lean) [Lean 4.0.0 `do` parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Do.lean)
 
 ## Source anchors
 

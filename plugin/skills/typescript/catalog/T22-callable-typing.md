@@ -1,6 +1,6 @@
 # Callable Types & Overloads
 
-> **Since:** TypeScript 1.0
+> **Since:** TypeScript 0.8 (call signatures and overloads)
 
 ## 1. What It Is
 
@@ -616,3 +616,7 @@ function connect(hostOrConfig: string | object, port?: number): void { /* ... */
 - [TypeScript Handbook — Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html) — call signatures and construct signatures in interfaces
 - [TypeScript 2.6 release notes — `strictFunctionTypes`](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html) — contravariance for function type parameters
 - [`lib.es5.d.ts` — `ReturnType`, `Parameters`, `ConstructorParameters`](https://github.com/microsoft/TypeScript/blob/main/src/lib/es5.d.ts) — utility type implementations
+
+## Release history
+
+The first public release, TypeScript 0.8 (2012), already let interfaces describe call signatures and declarations supply multiple overload signatures. TypeScript 0.9 (2013) added type parameters to callable declarations. [TypeScript 0.8.0 package](https://www.npmjs.com/package/typescript/v/0.8.0) [TypeScript 0.9 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-0-9/) [TypeScript handbook on call signatures and overloads](https://www.typescriptlang.org/docs/handbook/2/functions.html)

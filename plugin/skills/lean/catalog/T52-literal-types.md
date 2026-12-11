@@ -1,6 +1,6 @@
 # Literal Types (Subsumed by Dependent Types)
 
-> **Since:** Lean 4 — no separate feature; dependent types have always provided this capability
+> **Since:** Dependent types documented in Lean 0.1.
 
 ## What it is
 
@@ -164,6 +164,10 @@ in the application
 - [-> UC-02](../usecases/UC02-domain-modeling.md) — Encode domain invariants (bounds, sizes) directly in types.
 - [-> UC-12](../usecases/UC12-compile-time.md) — Compile-time proof obligations replace runtime checks.
 - [-> UC-24](../usecases/UC24-termination.md) — Decreasing Fin indices prove termination of recursive functions.
+
+## Release history
+
+Lean 0.1 (2014) already let a type depend on a value. Lean 3.0 (2017) used a natural-number index in `fin n`. Lean 4.0.0 (2023) provides `Fin n` and `Subtype` for preserving facts about values in a type, including a particular numeric index or a proof of equality to a constant. [Lean 0.1 expression manual](https://github.com/leanprover/lean3/blob/0.1/doc/lean/expr.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 bounded natural numbers](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/data/fin/basic.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean)
 
 ## Source anchors
 

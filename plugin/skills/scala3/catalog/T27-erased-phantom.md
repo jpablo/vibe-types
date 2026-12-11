@@ -1,6 +1,6 @@
 # Erased Definitions (`erased` parameters, `erased` vals, `compiletime.Erased`)
 
-> **Status:** Experimental | **Since:** Scala 3.0
+> **Status:** Experimental | **Since:** Scala 3.0 (`erased` parameters) and Scala 3.7.3 (`Erased` base trait).
 
 ## What it is
 
@@ -66,3 +66,7 @@ At runtime, `turnOn` and `turnOff` take zero arguments -- the `IsOff` / `IsOn` e
 - [UC16](../usecases/UC16-nullability.md) Explicit nulls: erased capabilities compose with null-safe types for comprehensive static checking.
 - [UC08](../usecases/UC08-error-handling.md) `CanThrow` capabilities for safer exceptions are the flagship use of erased definitions.
 - [UC13](../usecases/UC13-state-machines.md) Phantom types / state machines use erased evidence to enforce valid state transitions at zero runtime cost.
+
+## Release history
+
+Scala 3.0 (2021) included experimental `erased` parameters. Scala 3.7.3 (2025) added the `scala.compiletime.Erased` base trait, which lets the compiler recognize types whose values are erased in eligible definitions. The `erasedDefinitions` language feature remains experimental. [Scala 3.0.0 feature declarations](https://github.com/scala/scala3/blob/3.0.0/library/src/scala/runtime/stdLibPatches/language.scala#L1) [Scala 3.7.3 release notes](https://github.com/scala/scala3/releases/tag/3.7.3) [Scala 3 reference on erased definitions](https://docs.scala-lang.org/scala3/reference/experimental/erased-defs.html)

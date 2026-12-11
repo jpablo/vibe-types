@@ -1,6 +1,6 @@
 # Schema Derivation & Decorators
 
-> **Since:** TypeScript 5.0 (stage-3 decorators stable); Zod/io-ts always available
+> **Since:** TypeScript 5.0 (TC39 Stage 3 decorators). Schema inference is provided by libraries such as Zod and io-ts.
 
 ## 1. What It Is
 
@@ -550,3 +550,7 @@ error TS7022: 'CategorySchema' implicitly has type 'any' because it does not hav
 - [TypeScript 5.0 release notes — Stage 3 Decorators](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)
 - [Zod documentation — `z.infer`](https://zod.dev/?id=type-inference)
 - [TC39 Decorators proposal](https://github.com/tc39/proposal-decorators)
+
+## Release history
+
+TypeScript 1.5 (2015) introduced experimental decorators. TypeScript 5.0 (2023) shipped support for the TC39 Stage 3 decorator proposal. Zod supplies schema inference as a library. Its 1.2.0 release (2020) exported `infer`, which extracts a static type from a schema. [TypeScript 1.5 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-5.html) [TypeScript 5.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html) [Zod 1.2.0 package](https://www.npmjs.com/package/zod/v/1.2.0)

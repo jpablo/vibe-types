@@ -135,6 +135,10 @@ logEncoded(IntToString)(42)  // "42"
 - [-> UC14](../usecases/UC14-extensibility.md) Abstract type members serve as extension points: plugins define their own types without polluting the caller's generic signatures.
 - [-> UC10](../usecases/UC10-encapsulation.md) Abstract type members hide concrete representations, stronger than private constructors.
 
+## Release history
+
+The 2004 Scala overview shows how an abstract type member can act as a type selected by an implementation. Scala 3.0 (2021) kept abstract type members and restricted projections on abstract prefixes. Scala 3.6 (2024) added context bounds on abstract type members, which expand into a deferred given. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on type projections](https://docs.scala-lang.org/scala3/reference/dropped-features/type-projection.html) [SIP-64 on context bounds and givens](https://docs.scala-lang.org/sips/sips/typeclasses-syntax.html)
+
 ## Source anchors
 
 - [Scala 3 Reference -- Abstract Type Members](https://docs.scala-lang.org/scala3/reference/new-types/type-lambdas.html)

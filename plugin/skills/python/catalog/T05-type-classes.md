@@ -1,6 +1,6 @@
 # Abstract Base Classes
 
-> **Since:** Python 3.0 (PEP 3119) | **Typing integration:** Python 3.5+ (PEP 484)
+> **Since:** ABC support in Python 2.6 and 3.0 (PEP 3119); `ABC` helper in Python 3.4 | **Typing integration:** Python 3.5+ (PEP 484)
 
 ## What it is
 
@@ -719,6 +719,10 @@ class ReadWrite(Protocol):
 def copy_all(src: ReadWrite, dst: ReadWrite) -> None:
     dst.write(src.read())  # Both have both methods
 ```
+
+## Release history
+
+Python 2.6 and 3.0 (2008) adopted the abstract base class system specified by PEP 3119, including `ABCMeta`. Python 3.4 (2014) added the `ABC` helper class. Python 3.5 (2015) added standard type hints for expressing these contracts to a checker. [Python 2.6 release notes on abstract base classes](https://docs.python.org/3/whatsnew/2.6.html#pep-3119-abstract-base-classes) · [abc.ABC documentation](https://docs.python.org/3/library/abc.html#abc.ABC) · [PEP 484 · Type hints](https://peps.python.org/pep-0484/)
 
 ## Source anchors
 

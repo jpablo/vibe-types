@@ -1,6 +1,6 @@
 # Auto-Bound Implicit and Instance Arguments
 
-> **Since:** Lean 4 (stable)
+> **Since:** Explicit implicit binders documented in Lean 0.1. Lean 4.0.0 included auto-bound implicits.
 
 ## What it is
 
@@ -169,6 +169,10 @@ Instance arguments are the mechanism behind Lean's automation. When a tactic lik
 ## Use-case cross-references
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Instance arguments constrain generic code to types with required capabilities.
+
+## Release history
+
+Lean 0.1 (2014) already documented implicit binders written with braces. Lean 3.0 (2017) supported instance binders in brackets. Lean 4.0.0 (2023) shipped auto-bound implicit arguments, which can turn an eligible undeclared identifier in a declaration signature into an implicit parameter. [Lean 0.1 tutorial](https://github.com/leanprover/lean3/blob/0.1/doc/lean/tutorial.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 monad classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/monad.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 auto-bound implicit implementation](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Elab/AutoBound.lean)
 
 ## Source anchors
 

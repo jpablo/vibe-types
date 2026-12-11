@@ -96,3 +96,7 @@ Without `transparent`, the inferred type would be `Set[Kind & Impl]`.
 - [UC10](../usecases/UC10-encapsulation.md) Using export clauses for composition-over-inheritance in aggregate services.
 - [UC10](../usecases/UC10-encapsulation.md) Keeping `Product` / `Serializable` out of public ADT types with transparent traits.
 - [UC10](../usecases/UC10-encapsulation.md) Facade modules that re-export selected definitions at the package top level.
+
+## Release history
+
+Scala 3.0 (2021) added the `open` modifier to express intended extension, `export` clauses to expose selected members, and `transparent` traits that can be left out when inferring a common type. Each feature controls a different part of a class or module's public interface. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on open classes](https://docs.scala-lang.org/scala3/reference/other-new-features/open-classes.html) [Scala 3 reference on exports](https://docs.scala-lang.org/scala3/reference/other-new-features/export.html) [Scala 3 reference on transparent traits](https://docs.scala-lang.org/scala3/reference/other-new-features/transparent-traits.html)

@@ -1,6 +1,6 @@
 # Tagless Final (via Type Class Abstraction)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 already supported type classes and type constructors. Lean 4.0.0 included the interfaces used here.
 
 ## What it is
 
@@ -121,6 +121,10 @@ def renameUser [Monad m] [UserRepo m] [Logger m] (id : Nat) (newName : String) :
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Type-class constraints ensure only valid operations are available in each context.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Multiple class constraints express the exact capabilities required by a function.
 - [-> UC-11](../usecases/UC11-effect-tracking.md) -- The type-class bounds in the signature reveal which effects a computation may perform.
+
+## Release history
+
+Lean 3.0 (2017) already supported classes parameterized by a type constructor, as shown by `monad`. Lean 4.0.0 (2023) shipped the modern interfaces and instance argument syntax used in this pattern. An author defines the available operations in a class and selects an interpreter by supplying an instance. [Lean 3.0.0 monad classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/monad.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean) [Lean 4.0.0 term parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Term.lean)
 
 ## Source anchors
 

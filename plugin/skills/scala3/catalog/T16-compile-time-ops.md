@@ -161,3 +161,7 @@ requirePositive(-1)  // error: Expected positive, got: -1
 - [UC12](../usecases/UC12-compile-time.md) Recursive inline for unrolling loops or generating specialized code paths.
 - [UC12](../usecases/UC12-compile-time.md) Custom compile-time error messages for invalid type combinations.
 - [T17](T17-macros-metaprogramming.md) Entry point for macro definitions via `inline def` + `${ ... }`.
+
+## Release history
+
+Scala 3.0 (2021) introduced the `inline` modifier, inline conditionals and matches, and the `scala.compiletime` operations used here. An inline definition can require a branch to be decided or a constant to be available during compilation. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on inline definitions](https://docs.scala-lang.org/scala3/reference/metaprogramming/inline.html) [Scala 3 reference on compile-time operations](https://docs.scala-lang.org/scala3/reference/metaprogramming/compiletime-ops.html)

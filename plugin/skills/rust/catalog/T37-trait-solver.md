@@ -271,6 +271,10 @@ error[E0277]: `Rc<String>` cannot be sent between threads safely
 - [-> UC-21](../usecases/UC21-concurrency.md) — Understanding how the solver proves `Send` and `Sync` obligations is key to diagnosing thread-safety errors.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) — API designs that rely on trait bounds are shaped by what the solver can prove from function-level `ParamEnv` assumptions.
 
+## Release history
+
+Rust 0.1 (2012) already resolved interface constraints for generic calls. Stable Rust 1.0 (2015) included trait obligation checking for generic bounds and associated types. Rust 1.84 (2025) began using the next-generation trait solver for coherence checking. [Rust 0.1 release notes](https://doc.rust-lang.org/releases.html#version-01--2012-01-20) [Rust 1.0 book on trait obligations](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md) [Rust 1.0 book on associated types](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/associated-types.md) [Rust 1.84 release notes](https://doc.rust-lang.org/releases.html#version-1840-2025-01-09)
+
 ## Source anchors
 
 - `rust/src/doc/reference/src/trait-bounds.md`

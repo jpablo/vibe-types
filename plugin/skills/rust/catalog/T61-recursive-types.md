@@ -147,6 +147,10 @@ fn main() {
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Recursive types can model nested or hierarchical state machines where states contain sub-state-machines.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- Ownership of recursive structures transfers the entire tree, ensuring clean resource cleanup through the recursive Drop chain.
 
+## Release history
+
+The Rust 0.1 reference (2012) already documented recursive enumerations with a box around each recursive field to bound the size of a value. Rust 1.0 (2015) stabilized the modern enum and `Box<T>` forms used to build recursive types today. [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#enumerations) [Rust 1.0 book on enums](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/enums.md) [Box stability record](https://doc.rust-lang.org/std/boxed/struct.Box.html)
+
 ## Source anchors
 
 - `book/src/ch15-01-box.md` -- "Using Box<T> to Point to Data on the Heap"

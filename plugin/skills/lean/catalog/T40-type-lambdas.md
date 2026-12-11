@@ -1,6 +1,6 @@
 # Type-Level Functions and Universe Polymorphism
 
-> **Since:** Lean 4 (stable)
+> **Since:** Type-valued functions documented in Lean 0.1.
 
 ## What it is
 
@@ -139,6 +139,10 @@ def example2 : ChooseType false := "hello"
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Type-level functions enable higher-kinded abstractions over type constructors.
 - [→ UC-12](../usecases/UC12-compile-time.md) — Type-level computation is inherently compile-time.
+
+## Release history
+
+Lean 0.1 (2014) already used functions whose results are types. Lean 3.0 (2017) used such functions with universe parameters in its core library. Lean 4.0.0 (2023) retains these features, so a lambda can compute a type using ordinary term syntax. [Lean 0.1 type-valued function example](https://github.com/leanprover/lean3/blob/0.1/examples/lean/set.lean) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 term parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Term.lean)
 
 ## Source anchors
 

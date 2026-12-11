@@ -120,6 +120,10 @@ fn main() {
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Trait bound intersections constrain generic parameters to types with multiple capabilities.
 - [-> UC-14](../usecases/UC14-extensibility.md) -- Enums with `#[non_exhaustive]` allow future variant additions; supertraits allow composing trait contracts.
 
+## Release history
+
+Rust 0.1 (2012) documented enumerations with a constructor for each alternative. Rust 0.6 (2013) adopted `+` to separate trait bounds. Stable Rust 1.0 (2015) included enums for tagged alternatives and multiple bounds for requiring several capabilities of one type. [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#enumerations) [Rust 0.6 release notes](https://doc.rust-lang.org/releases.html#version-06-2013-04-03) [Rust 1.0 book on trait bounds](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md)
+
 ## Source anchors
 
 - `book/src/ch06-01-defining-an-enum.md`

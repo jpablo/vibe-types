@@ -1,6 +1,6 @@
 # Immutability by Default
 
-> **Since:** Lean 4 (stable)
+> **Since:** Immutable bindings documented in Lean 0.1. Lean 4.0.0 included `let mut` in `do` blocks.
 
 ## What it is
 
@@ -142,6 +142,10 @@ def relocate (p : Person) (newCity : String) : Person :=
 
 - [→ UC-11](../usecases/UC11-effect-tracking.md) — Immutability ensures pure functions are side-effect-free.
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Immutable data structures prevent accidental state corruption.
+
+## Release history
+
+Lean 0.1 (2014) documented `let` as a local binding in a functional expression. Lean 4.0.0 (2023) added the modern `let mut` syntax inside `do`, where subsequent assignments update the local computation. The same release provided mutable references for effects through `ST` and `IO`. [Lean 0.1 expression manual](https://github.com/leanprover/lean3/blob/0.1/doc/lean/expr.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 `do` parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Do.lean) [Lean 4.0.0 state-thread library](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/System/ST.lean)
 
 ## Source anchors
 

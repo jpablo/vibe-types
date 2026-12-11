@@ -1,6 +1,6 @@
 # Functor, Applicative, and Monad
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 already included functor, applicative, and monad classes.
 
 ## What it is
 
@@ -155,6 +155,10 @@ def parseAge (s : String) : Except String Nat := do
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Monadic chaining in `Option`/`Except` prevents operating on absent or invalid values.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- `[Monad m]` constraints express that a function works for any monadic context.
 - [-> UC-11](../usecases/UC11-effect-tracking.md) -- Monad constraints track which effects a computation requires at the type level.
+
+## Release history
+
+Lean 3.0 (2017) already provided `functor`, `applicative`, and `monad` classes. Lean 4.0.0 (2023) shipped the current `Functor`, `Applicative`, and `Monad` hierarchy along with `do` notation for sequencing operations through the monad interface. [Lean 3.0.0 applicative class](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/applicative.lean) [Lean 3.0.0 monad classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/monad.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean) [Lean 4.0.0 `do` parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Do.lean)
 
 ## Source anchors
 

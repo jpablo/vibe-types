@@ -200,6 +200,10 @@ object AmericanService:
 
 - [-> UC14](../usecases/UC14-extensibility.md) Scoped instances allow third-party extensibility without orphan-rule friction.
 
+## Release history
+
+Scala 2.0 (2006) introduced implicit parameters and their resolution rules. Scala 3.0 (2021) introduced dedicated syntax for givens and their imports and revised implicit scope. Scala 3.6 (2024) added migration warnings for the change in givens' relative priority. Scala 3.7 (2025) made the new preference for the more general matching given the default. [Scala specification change log on implicit parameters in 2.0](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#implicit-parameters) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on given imports](https://docs.scala-lang.org/scala3/reference/contextual/given-imports.html) [Scala 3.6.2 announcement](https://www.scala-lang.org/news/3.6.2/) [Scala 3.7.0 announcement](https://www.scala-lang.org/news/3.7.0/)
+
 ## Source anchors
 
 - [Scala 3 Reference -- Given Imports](https://docs.scala-lang.org/scala3/reference/contextual/given-imports.html)

@@ -1,6 +1,6 @@
 # Dependent Types and Pi Types
 
-> **Since:** Lean 4 (stable)
+> **Since:** Dependent function types documented in Lean 0.1.
 
 ## What it is
 
@@ -169,6 +169,10 @@ Coming from Scala: Sigma types are what Scala encodes with path-dependent types 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Dependent types enforce invariants (e.g., non-empty vectors) at the type level.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Model domain constraints as type indices.
 - [→ UC-12](../usecases/UC12-compile-time.md) — Attach proof obligations to data construction.
+
+## Release history
+
+Lean 0.1 (2014) already documented dependent function types, in which the codomain may refer to an argument. Its dependent pair example also projects a field whose type refers to an earlier field. Lean 4.0.0 (2023) provides the term syntax and `Sigma` type used here. [Lean 0.1 expression manual](https://github.com/leanprover/lean3/blob/0.1/doc/lean/expr.md) [Lean 0.1 dependent pair example](https://github.com/leanprover/lean3/blob/0.1/examples/lean/opaque_pairs.lean) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 4.0.0 term parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Term.lean) [Lean 4.0.0 core types](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Core.lean)
 
 ## Source anchors
 

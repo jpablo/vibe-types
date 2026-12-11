@@ -106,6 +106,10 @@ println(naturals.take(5))   // List(0, 1, 2, 3, 4)
 - [-> UC10](../usecases/UC10-encapsulation.md) -- Sealed recursive hierarchies prevent external code from adding invalid variants.
 - [-> UC13](../usecases/UC13-state-machines.md) -- Recursive types can model state machines where transitions produce new states of the same type.
 
+## Release history
+
+The 2004 Scala overview already uses recursive case-class hierarchies for expressions. Scala 3.0 (2021) introduced `enum`, which lets a variant refer to the enclosing enum in one declaration. The older class and trait representation remains available. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on algebraic data types](https://docs.scala-lang.org/scala3/reference/enums/adts.html)
+
 ## Source anchors
 
 - [Scala 3 Reference -- Enumerations](https://docs.scala-lang.org/scala3/reference/enums/enums.html)

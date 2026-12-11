@@ -1,6 +1,6 @@
 # Simp, Decide, Omega — Proof Automation
 
-> **Since:** Lean 4 (stable) | Some `simp` lemmas: **Requires Mathlib**
+> **Since:** Lean 3.0 included `simp`. Lean 4.0.0 included `decide`, and 4.7.0 added `omega` to core. | Some `simp` lemmas: **Requires Mathlib**
 
 ## What it is
 
@@ -152,6 +152,10 @@ These tactics are the front line of Lean's proof automation. `simp` is a conditi
 
 - [→ UC-12](../usecases/UC12-compile-time.md) — Proof automation discharges invariant proofs at construction sites.
 - [→ UC-24](../usecases/UC24-termination.md) — `omega` and `simp` are the standard tools for termination proofs.
+
+## Release history
+
+Lean 3.0 (2017) already included the `simp` tactic. Lean 4.0.0 (2023) shipped `simp` and `decide`, which proves a proposition by computing its decision procedure. Lean 4.7.0 (2024) made `omega` available in core. It had previously been available through Std. [Lean 3.0.0 simplifier tactics](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/meta/simp_tactic.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 tactic syntax](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Tactic.lean) [Lean 4.7.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.7.0/)
 
 ## Source anchors
 

@@ -1,6 +1,6 @@
 # Structural Types, Refined Types, and Named Tuples
 
-> **Since:** Scala 3.0 | **Latest changes:** Scala 3.7 (named tuples)
+> **Since:** Scala 2.6 (structural types), Scala 3.0 (`Selectable`), and Scala 3.7 (stable named tuples).
 
 ## What It Is
 
@@ -110,3 +110,7 @@ city.name      // type: Q[String]
 - [UC02](../usecases/UC02-domain-modeling.md) Lightweight record types for configuration or API responses without defining case classes.
 - [UC05](../usecases/UC05-structural-contracts.md) Duck-typing interop with Java classes that share method signatures but no common interface.
 - [T31](T31-record-types.md) Named tuple pattern matching for destructuring complex return values.
+
+## Release history
+
+Scala 2.6 (2007) introduced structural types based on refinements. Scala 3.0 (2021) added the `Selectable` protocol to control how code accesses structural members. Named tuples began as experimental in Scala 3.5 (2024) and became stable in Scala 3.7 (2025). [Scala specification change log on structural types in 2.6](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#structural-types) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on structural types](https://docs.scala-lang.org/scala3/reference/changed-features/structural-types.html) [Scala 3.7.0 announcement](https://www.scala-lang.org/news/3.7.0/)

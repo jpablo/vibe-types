@@ -1,6 +1,6 @@
 # Type Aliases
 
-> **Since:** Scala 3.0
+> **Since:** Type aliases documented in 2004. Scala 3.0 added opaque aliases.
 
 ## What it is
 
@@ -161,6 +161,10 @@ An abstract type member (`type Elem`) is a **promise**: "this trait has an eleme
 - [-> UC10](../usecases/UC10-encapsulation.md) Abstract type members for encapsulating internal representations
 - [-> UC14](../usecases/UC14-extensibility.md) Path-dependent types for module-level type safety
 - [-> UC18](../usecases/UC18-type-arithmetic.md) Parameterized type aliases for type-level computation building blocks
+
+## Release history
+
+The 2004 Scala overview shows type aliases and abstract type members. Scala 3.0 (2021) added opaque aliases for hiding a representation and type lambda syntax for writing a parameterized type expression directly. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on opaque aliases](https://docs.scala-lang.org/scala3/reference/other-new-features/opaques.html) [Scala 3 reference on type lambdas](https://docs.scala-lang.org/scala3/reference/new-types/type-lambdas.html)
 
 ## Source anchors
 

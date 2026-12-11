@@ -1,6 +1,6 @@
 # Callable Typing — First-Class and Dependent Functions
 
-> **Since:** Lean 4 (stable)
+> **Since:** Function values and dependent functions documented in Lean 0.1.
 
 ## What it is
 
@@ -118,6 +118,10 @@ The dependent type `Fin xs.size` ties the index bound to the actual array, check
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Function types with type class constraints model generic callable abstractions.
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Dependent function types prevent calling functions with invalid arguments.
+
+## Release history
+
+Lean 0.1 (2014) already documented function application, lambdas, and dependent function spaces. Lean 4.0.0 (2023) included the current `fun ... => ...` spelling and binder forms for passing an argument explicitly, inferring it, or synthesizing it as an instance. [Lean 0.1 expression manual](https://github.com/leanprover/lean3/blob/0.1/doc/lean/expr.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 term parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Term.lean)
 
 ## Source anchors
 

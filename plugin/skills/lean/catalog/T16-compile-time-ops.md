@@ -1,6 +1,6 @@
 # Compile-Time Computation
 
-> **Since:** Lean 4 (stable)
+> **Since:** Evaluation documented in Lean 0.1. Lean 4.0.0 supported the commands shown here.
 
 ## What it is
 
@@ -113,6 +113,10 @@ The `simp` tactic rewrites the goal at compile time using arithmetic lemmas, ena
 
 - [→ UC-12](../usecases/UC12-compile-time.md) — Use compile-time computation to validate invariants before runtime.
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Decidable checks at compile time reject invalid states statically.
+
+## Release history
+
+Lean 0.1 (2014) already reduced terms to check types and provided commands to inspect evaluation. Lean 4.0.0 (2023) shipped `#reduce` for kernel reduction, `#eval` for compiled evaluation, and the `native_decide` tactic for proving decidable propositions by compiled computation. [Lean 0.1 expression manual](https://github.com/leanprover/lean3/blob/0.1/doc/lean/expr.md) [Lean 0.1 tutorial](https://github.com/leanprover/lean3/blob/0.1/doc/lean/tutorial.md) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean) [Lean 4.0.0 tactic syntax](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Tactic.lean)
 
 ## Source anchors
 

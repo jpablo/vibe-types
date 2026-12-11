@@ -1,6 +1,6 @@
 # Effect Tracking
 
-> **Since:** TypeScript 1.0 (Promise); fp-ts for full effect types
+> **Since:** TypeScript 1.4 (ES6 Promise declarations in 1.4.1). TypeScript 1.7 supported `async` functions for ES2015 targets.
 
 ## 1. What It Is
 
@@ -630,3 +630,7 @@ const process = (id: string): TE.TaskEither<ParseError | NetworkError | DecodeEr
 - Effect documentation — `Effect<A, E, R>` and the fiber runtime
 - neverthrow README — `Result<T, E>` with `.map`, `.andThen`, `.mapErr`
 - `@typescript-eslint/no-floating-promises` — ESLint rule for unhandled promises
+
+## Release history
+
+TypeScript 1.4.1 (2015) shipped `Promise<T>` declarations in its ES6 library. The runtime Promise protocol was standardized in ECMAScript 2015. TypeScript 1.6 (2015) previewed `async` functions, 1.7 supported them when targeting ES2015, and 2.1 (2016) added support for ES3 and ES5 targets with a Promise implementation. Libraries such as fp-ts, which published version 1.0.0 in 2018, supply the broader effect encodings. [TypeScript 1.4.1 package](https://www.npmjs.com/package/typescript/v/1.4.1) [ECMAScript 2015 Promise specification](https://262.ecma-international.org/6.0/#sec-promise-objects) [TypeScript 1.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-6.html) [TypeScript 1.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-7.html) [TypeScript 2.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-1.html) [fp-ts 1.0.0 package](https://www.npmjs.com/package/fp-ts/v/1.0.0)

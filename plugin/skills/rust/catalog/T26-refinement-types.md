@@ -148,6 +148,10 @@ fn connect(port: Port) {
 - [-> UC-01](../usecases/UC01-invalid-states.md) — Refined newtypes make invalid values unconstructable.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) — Refined types as trait-bounded generic constraints.
 
+## Release history
+
+Tuple structs arrived in Rust 0.5 (2012). Their use with private fields and public checked constructors was possible in stable Rust 1.0 (2015). The `nutype` macro shown here is a library that automates this pattern. Its 0.1.0 release was published in 2022. [Rust 0.5 release notes](https://doc.rust-lang.org/releases.html#version-05-2012-12-21) [Rust 1.0 book on tuple structs](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/structs.md) [Rust 1.0 book on privacy](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/crates-and-modules.md) [nutype 0.1.0 crate](https://docs.rs/crate/nutype/0.1.0)
+
 ## Source anchors
 
 - [nutype documentation](https://docs.rs/nutype)

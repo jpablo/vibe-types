@@ -365,3 +365,7 @@ function submit(input: Verified<{ email: string }>) { }
 - TypeScript 2.7 release notes — `unique symbol`
 - TypeScript Deep Dive — *Nominal Typing* (brand pattern)
 - `microsoft/TypeScript` issues #202 (nominal/opaque types tracking issue)
+
+## Release history
+
+TypeScript 0.9 (2013) introduced the generic parameters used for phantom state. A phantom marker must appear in a member type to affect structural compatibility. TypeScript 2.7 (2018) added `unique symbol`, which the marker examples use as a distinct property key. [TypeScript 0.9 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-0-9/) [TypeScript 2.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-7.html) [TypeScript handbook on generic compatibility](https://www.typescriptlang.org/docs/handbook/type-compatibility.html#generics)

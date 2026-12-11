@@ -1,6 +1,6 @@
 # Capture Checking, `CanThrow`, and Pure Functions
 
-> **Status:** Experimental (research) | **Since:** Scala 3.2
+> **Status:** Experimental (research) | **Since:** Scala 3.1 (safer exceptions) and Scala 3.2.2 (capture checking and pure function imports).
 
 ## What it is
 
@@ -79,3 +79,7 @@ def f(x: Double): Double throws LimitExceeded =
 - [UC16](../usecases/UC16-nullability.md) Explicit nulls: capture checking and null checking are complementary layers of static safety.
 - [UC11](../usecases/UC11-effect-tracking.md) Effect systems: capture checking generalizes beyond exceptions to I/O, mutation, and algebraic effects.
 - [UC11](../usecases/UC11-effect-tracking.md) Capture checking limits retained capabilities. A capture set alone does not prove the absence of all side effects.
+
+## Release history
+
+Scala 3.1 (2021) added experimental safer exceptions with `CanThrow` capabilities. Scala 3.2.2 (2023) shipped the experimental `captureChecking` and `pureFunctions` imports. Scala 3.8 (2026) added separation checking as an experiment and adapted the standard library for capture checking. The compiler checks remain opt-in. [Scala 3.1.0 release notes](https://github.com/scala/scala3/releases/tag/3.1.0) [Scala 3.2.2 feature declarations](https://github.com/scala/scala3/blob/3.2.2/library/src/scala/runtime/stdLibPatches/language.scala) [Scala 3.8 announcement](https://www.scala-lang.org/news/3.8/)

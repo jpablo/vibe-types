@@ -5,7 +5,7 @@
 
 ## 1. What It Is
 
-TypeScript's metaprogramming surface has two distinct layers. At runtime, **stage-3 decorators** (standardized in TypeScript 5.0) annotate classes, methods, accessors, and fields with functions that execute at class definition time — they can wrap methods, replace property initializers, or register metadata. The legacy experimental decorator API (`--experimentalDecorators`) still exists for compatibility with Angular and NestJS but differs from the standard. At the type level, TypeScript has no macro system; instead, **conditional types**, **mapped types**, and **template literal types** serve as a compile-time type transformation layer — the closest TypeScript equivalent to type-level code generation.
+TypeScript's metaprogramming surface has two distinct layers. At runtime, **Stage 3 decorators** (supported since TypeScript 5.0) annotate classes, methods, accessors, and fields with functions that execute at class definition time — they can wrap methods, replace property initializers, or register metadata. The legacy experimental decorator API (`--experimentalDecorators`) still exists for compatibility with Angular and NestJS but differs from the standard. At the type level, TypeScript has no macro system; instead, **conditional types**, **mapped types**, and **template literal types** serve as a compile-time type transformation layer — the closest TypeScript equivalent to type-level code generation.
 
 TypeScript has no syntax-level macro system equivalent to Lean's `macro_rules`, Rust's `macro_rules!`, or Scala 3's quotes and splices. There is no way to introduce new syntax at the parser level. External tooling (ts-morph, ts-patch, babel transforms) can perform code generation and AST transformation outside the compiler, but this happens before or after `tsc`, not as a first-class language feature.
 
@@ -261,7 +261,7 @@ type RequiredFormValues = OnlyRequired<FormValues>;
 ## 8. Gotchas and Limitations
 
 1. **Stage-3 vs experimental decorators are incompatible** — `--experimentalDecorators` and the new stage-3 decorators have different APIs and cannot be used together in the same project; Angular/NestJS still require the experimental API as of early 2025.
-2. **No `reflect-metadata` in stage-3** — the new decorator standard does not automatically emit type metadata; runtime reflection for DI frameworks still requires `reflect-metadata` and the experimental decorator mode. The TC39 decorator metadata proposal (`context.metadata`) is a partial replacement but not yet widely supported.
+2. **No `reflect-metadata` in stage-3** — the new decorator standard does not automatically emit type metadata; runtime reflection for DI frameworks still requires `reflect-metadata` and the experimental decorator mode. TypeScript 5.2 supports `context.metadata` from the separate TC39 decorator metadata proposal.
 3. **Decorators are not type-level** — decorators cannot change the TypeScript-visible type of a decorated class or method; you cannot use a decorator to add properties to a class's inferred type (you can work around this with explicit interface merging or module augmentation).
 4. **Conditional type complexity** — deeply nested conditional types become unreadable and can hit TypeScript's instantiation depth limits; prefer named intermediate type aliases to keep them tractable.
 5. **Distributive conditional types are surprising** — a bare type parameter in `T extends U ? A : B` distributes over unions automatically. Wrap in a tuple `[T] extends [U]` to opt out. Forgetting this is a common source of unexpected `never` or union-expanded results.
@@ -795,3 +795,7 @@ type ErrorPayload = EventPayload<ErrorEvent>; // ErrorData
 - [TypeScript Handbook — Conditional Types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
 - [TypeScript Handbook — Mapped Types](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
 - [TypeScript Handbook — Template Literal Types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
+
+## Release history
+
+TypeScript 1.5 (2015) shipped decorators behind `experimentalDecorators`. TypeScript 5.0 (2023) added its implementation of the TC39 Stage 3 decorator proposal and kept the older implementation under that flag. TypeScript 5.2 (2023) added support for the separate decorator metadata proposal through `context.metadata`. [TypeScript 1.5 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-5.html) [TypeScript 5.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html) [TypeScript 5.2 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-2.html)

@@ -1,6 +1,6 @@
 # Path-Dependent Types (Subsumed by Dependent Types)
 
-> **Since:** Lean 4 (stable) -- dependent types have been foundational since Lean's inception
+> **Since:** Dependent projections documented in Lean 0.1.
 
 ## What it is
 
@@ -172,6 +172,10 @@ def neighbors (g : Graph) (n : g.Node) : List g.Node :=
 - [-> UC-02](../usecases/UC02-domain-modeling.md) -- Dependent structures model domain entities where field types depend on other fields.
 - [-> UC-12](../usecases/UC12-compile-time.md) -- Type-level computation through dependent types happens during elaboration, catching errors before runtime.
 - [-> UC-10](../usecases/UC10-encapsulation.md) -- A standalone `opaque T : Type` gives clients an abstract type they cannot reduce, the encapsulation counterpart of an abstract type member.
+
+## Release history
+
+Lean 0.1 (2014) included an example of a projection whose result type depends on another projection of the same value. Lean 3.0 (2017) supplied dependent pairs in its library. Lean 4.0.0 (2023) ships `Sigma` and the projection syntax used to express these dependencies today. [Lean 0.1 dependent pair example](https://github.com/leanprover/lean3/blob/0.1/examples/lean/opaque_pairs.lean) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 core types](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Core.lean)
 
 ## Source anchors
 

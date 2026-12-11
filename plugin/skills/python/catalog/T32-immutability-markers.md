@@ -388,6 +388,10 @@ class SafeModel(BaseModel):
 
 - [-> UC06](../usecases/UC06-immutability.md) — Configuration objects where `Final` ensures immutable settings and `ClassVar` manages shared defaults.
 
+## Release history
+
+Python 3.6 (2016) added `ClassVar` to mark a class variable in an annotation. Python 3.8 (2019) added `Final` for bindings and `@final` for classes and methods. These are typing rules that a static checker can enforce. [PEP 526 · ClassVar](https://peps.python.org/pep-0526/) · [PEP 591 · Final qualifiers](https://peps.python.org/pep-0591/)
+
 ## Source anchors
 
 - [PEP 591 — Adding a final qualifier to typing](https://peps.python.org/pep-0591/) — `Final` and `@final`

@@ -1,6 +1,6 @@
 # Erased and Phantom Types — Prop, Proof Erasure, and Subsingleton
 
-> **Since:** Lean 4 (stable)
+> **Since:** Proofs as terms documented in Lean 0.1. Lean 4.0.0 erased proofs in compiled code.
 
 ## What it is
 
@@ -101,6 +101,10 @@ theorem even_or_odd (n : Nat) : n % 2 = 0 ∨ n % 2 = 1 := by omega
 
 - [→ UC-12](../usecases/UC12-compile-time.md) — Proof erasure enables zero-cost compile-time verification.
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Erased proofs enforce invariants with no runtime penalty.
+
+## Release history
+
+Lean 0.1 (2014) already treated proofs as terms. Lean 3.0 (2017) had a separate `Prop` universe in its core library. Lean 4.0.0 (2023) shipped a compiler that erases proofs during code generation and a library with the `Subsingleton` class. [Lean 0.1 tutorial](https://github.com/leanprover/lean3/blob/0.1/doc/lean/tutorial.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 compiler erasure pass](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Compiler/LCNF/ToLCNF.lean) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean)
 
 ## Source anchors
 

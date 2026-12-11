@@ -1,6 +1,6 @@
 # Record Types & Object Shapes
 
-> **Since:** TypeScript 1.0
+> **Since:** TypeScript 0.8 (structural object types)
 
 ## 1. What It Is
 
@@ -423,3 +423,7 @@ interface Data { user: { name: string } }
 declare const data: Data;
 const name = data.user.name;
 ```
+
+## Release history
+
+TypeScript 0.8 (2012) already accepted inline structural object types and interfaces. TypeScript 2.1 (2016) added mapped types and the `Record<K, V>` utility type built on them. TypeScript 4.9 (2022) added `satisfies`, which can check a record's keys and values while preserving its inferred type. [TypeScript 0.8.0 package](https://www.npmjs.com/package/typescript/v/0.8.0) [TypeScript 2.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-1.html) [TypeScript 4.9 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html)

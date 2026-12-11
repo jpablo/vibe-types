@@ -98,6 +98,10 @@ fn main() {
 
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Exhaustive matching ensures every state is handled, preventing forgotten edge cases.
 
+## Release history
+
+Rust 0.1 (2012) had pattern matching, which Rust 0.4 (2012) renamed from `alt` to `match`. Rust 0.12 (2014) added `if let`, available without a feature gate from the 1.0 alpha (2015). Rust 1.65 (2022) added `let else` for a binding with a diverging failure branch. [Rust 0.1 release notes](https://doc.rust-lang.org/releases.html#version-01--2012-01-20) [Rust 0.4 release notes](https://doc.rust-lang.org/releases.html#version-04-2012-10-15) [Rust 0.12 release notes](https://doc.rust-lang.org/releases.html#version-0120-2014-10-09) [Rust 1.0 alpha release notes](https://doc.rust-lang.org/releases.html#version-100-alpha-2015-01-09) [Rust 1.65 announcement](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/)
+
 ## Source anchors
 
 - `book/src/ch06-02-match.md`

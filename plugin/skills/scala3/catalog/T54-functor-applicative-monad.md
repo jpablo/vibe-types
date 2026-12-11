@@ -1,6 +1,6 @@
 # Functor, Applicative, and Monad
 
-> **Since:** Scala 3.0 (for-comprehensions since Scala 2; cats type-class hierarchy since cats 1.x)
+> **Since:** For-comprehensions documented in 2004. Cats 2.6.1 was the first release for stable Scala 3.
 
 ## What it is
 
@@ -146,6 +146,10 @@ def processOrder(orderId: String): Either[Error, Receipt] =
 - [-> UC09](../usecases/UC09-builder-config.md) -- Monadic chaining in for-comprehensions builds complex configurations step by step.
 - [-> UC11](../usecases/UC11-effect-tracking.md) -- Monad constraints on `F[_]` track which effects a computation requires.
 - [-> UC13](../usecases/UC13-state-machines.md) -- State monad encodes state transitions as pure monadic computations.
+
+## Release history
+
+The 2004 Scala overview already describes for-comprehensions translated to methods including `map` and `flatMap`. Cats 1.0.0 (2017) was a stability milestone for the library type classes in these examples. Cats 2.6.1 (2021) was the first Cats release published for stable Scala 3. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Cats 1.0.0 announcement](https://typelevel.org/blog/cats-1.0.0.html) [Cats 2.6.1 release notes](https://github.com/typelevel/cats/releases/tag/v2.6.1)
 
 ## Source anchors
 

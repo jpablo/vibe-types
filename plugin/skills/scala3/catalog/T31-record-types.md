@@ -169,6 +169,10 @@ For comparison with other languages:
 - [-> UC19](../usecases/UC19-serialization.md) Deriving JSON codecs for case classes via type-class derivation
 - [-> UC12](../usecases/UC12-compile-time.md) `NamedTuple.From` for compile-time schema extraction
 
+## Release history
+
+The 2004 Scala overview already shows case classes with named fields. Scala 3.0 (2021) added enum cases for data with several possible shapes. Named tuples were experimental in Scala 3.5 (2024) and became stable in Scala 3.7 (2025), when named fields became available without a separate case class declaration. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on enum cases](https://docs.scala-lang.org/scala3/reference/enums/adts.html) [Scala 3.7.0 announcement](https://www.scala-lang.org/news/3.7.0/)
+
 ## Source anchors
 
 - [Scala 3 Reference: Case Classes](https://docs.scala-lang.org/scala3/book/domain-modeling-tools.html#case-classes)

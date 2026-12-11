@@ -1,6 +1,6 @@
 # Generics & Bounded Polymorphism
 
-> **Since:** Scala 3.0
+> **Since:** Generics documented in 2004. Scala 2.8 added context bounds.
 
 ## What it is
 
@@ -131,6 +131,10 @@ Think of type parameter bounds as **a contract the caller must satisfy**. When y
 - [UC04](../usecases/UC04-generic-constraints.md) Generic algorithms that require compile-time proof of capabilities
 - [UC09](../usecases/UC09-builder-config.md) F-bounded APIs for fluent builder patterns
 - [UC17](../usecases/UC17-variance.md) Variance-compatible bounds in generic collection design
+
+## Release history
+
+The 2004 Scala overview documents type parameters and upper and lower bounds. Scala 2.8 (2010) added context bounds for expressing required implicit evidence. Scala 3.0 (2021) added `given` and `using` syntax for that evidence, and Scala 3.6 (2024) added named and aggregate context bounds. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala specification change log on context bounds in 2.8](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#changes-in-version-2-8-0) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3.6.2 announcement](https://www.scala-lang.org/news/3.6.2/) [SIP-64 on context bounds and givens](https://docs.scala-lang.org/sips/sips/typeclasses-syntax.html)
 
 ## Source anchors
 

@@ -152,6 +152,10 @@ if validated is not None:
 - [-> UC02](../usecases/UC02-domain-modeling.md) — Domain boundaries use NewType to distinguish semantically different values with the same runtime type.
 - [-> UC04](../usecases/UC04-generic-constraints.md) — Generic phantom parameters encode state machines and capability tracking at the type level.
 
+## Release history
+
+Python 3.5 (2015) provided `Generic` and `TypeVar` for carrying a marker as a type argument. Python 3.5.2 (2016) added `TYPE_CHECKING` and `NewType`. This lets the pattern declare some markers for the checker only and distinguish other values with a new static type. [PEP 484 · Generics and typing helpers](https://peps.python.org/pep-0484/) · [TYPE_CHECKING version notes](https://docs.python.org/3.11/library/typing.html#typing.TYPE_CHECKING) · [NewType version notes](https://docs.python.org/3/library/typing.html#typing.NewType)
+
 ## Source anchors
 
 - [PEP 484 — Type Hints (NewType, TYPE_CHECKING)](https://peps.python.org/pep-0484/#newtype-helper-function)

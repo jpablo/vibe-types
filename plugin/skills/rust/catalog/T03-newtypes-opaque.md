@@ -122,6 +122,10 @@ You cannot `impl Display for Vec<i32>` directly because both are foreign. Wrappi
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Newtypes make invalid raw values unrepresentable by requiring validated construction.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- Newtypes encode domain distinctions in API signatures, preventing callers from supplying the wrong kind of value.
 
+## Release history
+
+Rust 0.5 (2012) added tuple structs, including the single-field form used by newtypes. Tuple structs and private fields were stable in Rust 1.0 (2015). Rust 1.32 (2019) let an implementation call its tuple struct constructor as `Self(value)`. [Rust 0.5 release notes](https://doc.rust-lang.org/releases.html#version-05-2012-12-21) [Rust 1.0 book on tuple structs](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/structs.md) [Rust 1.32 announcement](https://blog.rust-lang.org/2019/01/17/Rust-1.32.0/)
+
 ## Source anchors
 
 - `book/src/ch19-04-advanced-types.md` -- "Using the Newtype Pattern"

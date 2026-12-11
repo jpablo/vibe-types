@@ -1,6 +1,6 @@
 # Null Safety — Option and the Absence of Null
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 included `option`. Lean 4.0.0 included `Option`.
 
 ## What it is
 
@@ -103,6 +103,10 @@ def nonEmpty (xs : List α) (h : xs ≠ []) : α :=
 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Option makes "absent but unexpected" an unrepresentable state.
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Exhaustive matching on Option ensures both cases are handled.
+
+## Release history
+
+Lean 3.0 (2017) already included the inductive type `option` with cases for presence and absence. Lean 4.0.0 (2023) shipped the equivalent `Option` with constructors `some` and `none`. The library type makes possible absence part of the function's signature. [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean)
 
 ## Source anchors
 

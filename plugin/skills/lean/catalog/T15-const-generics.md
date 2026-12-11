@@ -1,6 +1,6 @@
 # Const Generics (Subsumed by Dependent Types)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 included `fin`. Lean 4.15.0 added the current `Vector` to core.
 
 ## What it is
 
@@ -101,6 +101,10 @@ goals that are linear arithmetic over already-atomic terms.
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Value-indexed types make out-of-bounds access unrepresentable.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Dimension-parameterized types model physical quantities and matrix algebra.
 - [→ UC-12](../usecases/UC12-compile-time.md) — Value constraints are verified entirely at compile time.
+
+## Release history
+
+Lean 3.0 (2017) already used a natural-number index in `fin n`. Lean 4.0.0 (2023) shipped the modern `Fin n` and supports indexed inductive types such as the example's `Vec α n`. Lean 4.15.0 (2025) moved the array-backed `Vector α n` and its basic operations from Batteries to core. [Lean 3.0.0 bounded natural numbers](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/data/fin/basic.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean) [Lean 4.15.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.15.0/)
 
 ## Source anchors
 

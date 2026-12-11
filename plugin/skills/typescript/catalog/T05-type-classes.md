@@ -917,3 +917,7 @@ createServer({ ...defaults, port: 8080 })
 ```
 
 ---
+
+## Release history
+
+The explicit dictionary encoding uses generic interfaces and functions, available in TypeScript 0.9 (2013). A caller supplies the dictionary as a value. [TypeScript 0.9 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-0-9/)

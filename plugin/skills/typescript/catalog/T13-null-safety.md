@@ -530,3 +530,7 @@ Nullability propagation is explicit and type-checked end to end.
 - [TypeScript Handbook — `exactOptionalPropertyTypes`](https://www.typescriptlang.org/tsconfig#exactOptionalPropertyTypes)
 - [MDN — Optional chaining (`?.`)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining)
 - [MDN — Nullish coalescing (`??`)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing)
+
+## Release history
+
+TypeScript 2.0 (2016) added `strictNullChecks`, which made `null` and `undefined` distinct types in checked assignments. TypeScript 3.7 (2019) added optional chaining and nullish coalescing for handling absent values. [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html) [TypeScript 3.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html)

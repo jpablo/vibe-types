@@ -623,6 +623,10 @@ error: Only a single TypeVarTuple is allowed
 
 - [-> UC-07](../usecases/UC07-callable-contracts.md) — ParamSpec enables type-safe decorator patterns that preserve function signatures.
 
+## Release history
+
+Python 3.10 (2021) added `ParamSpec` and `Concatenate` for preserving or adjusting a callable's parameters. Python 3.11 (2022) added `TypeVarTuple` for a sequence of type arguments. Python 3.12 (2023) added declaration syntax such as `[**P]` and `[*Ts]` for these parameters. [PEP 612 · Parameter specifications](https://peps.python.org/pep-0612/) · [PEP 646 · Variadic generics](https://peps.python.org/pep-0646/) · [PEP 695 · Type parameter syntax](https://peps.python.org/pep-0695/)
+
 ## Source anchors
 
 - [PEP 612 — Parameter Specification Variables](https://peps.python.org/pep-0612/)

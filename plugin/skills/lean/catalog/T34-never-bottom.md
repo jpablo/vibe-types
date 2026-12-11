@@ -1,6 +1,6 @@
 # Never / Bottom — Empty, False, and Absurd
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 included `empty` and `false`. Lean 4.0.0 included `Empty` and `False`.
 
 ## What it is
 
@@ -114,6 +114,10 @@ def noElements : List Empty → Nat :=
 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Empty types make impossible states truly unrepresentable.
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Impossible cases are eliminated by `nomatch` or `absurd`.
+
+## Release history
+
+Lean 0.1 (2014) already explained that falsehood must be an empty type. Lean 3.0 (2017) defined `empty` for data and `false` for propositions. Lean 4.0.0 (2023) shipped their current forms `Empty` and `False` and elimination rules that allow a program or proof to use an impossible assumption. [Lean 0.1 tutorial](https://github.com/leanprover/lean3/blob/0.1/doc/lean/tutorial.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean)
 
 ## Source anchors
 

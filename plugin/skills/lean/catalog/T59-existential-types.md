@@ -1,6 +1,6 @@
 # Existential Types
 
-> **Since:** Lean 4 (stable)
+> **Since:** Existential proofs documented in Lean 0.1. Lean 3.0 included dependent pairs.
 
 ## What it is
 
@@ -116,6 +116,10 @@ def dynList : List DynValue := [mkDyn 42, mkDyn "hello", mkDyn true]
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Existential types hide internal representations, ensuring clients cannot construct invalid values.
 - [-> UC-02](../usecases/UC02-domain-modeling.md) -- Sigma types pair domain values with their invariant proofs, encoding "a valid X" as a type.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Existential constraints let generic code require "some type exists with property P" without fixing the type.
+
+## Release history
+
+Lean 0.1 (2014) already used existential propositions in proofs about even and odd numbers. Lean 3.0 (2017) provided `Exists` for logic and `sigma` for pairs carrying a witness and dependent data. Lean 4.0.0 (2023) kept `Exists` in `Prop` and supplies the modern `Sigma` type for computational pairs. [Lean 0.1 existential proof examples](https://github.com/leanprover/lean3/blob/0.1/examples/lean/even.lean) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 3.0.0 logic](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/logic.lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 core types](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Core.lean)
 
 ## Source anchors
 

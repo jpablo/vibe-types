@@ -1,6 +1,6 @@
 # Encapsulation (Convention-Based)
 
-> **Since:** `_private` convention — Python 1.x; `__name_mangling` — Python 1.x; `__all__` — Python 1.5; `@property` — Python 2.2; pyright `_` access warnings — pyright 1.1+
+> **Since:** name mangling and `__all__` documented in Python 1.5.2; `property` added in Python 2.2; decorator syntax added in Python 2.4
 
 ## What it is
 
@@ -503,6 +503,10 @@ class Node:
 - [-> UC02](../usecases/UC02-domain-modeling.md) — Encapsulated domain types expose a controlled public surface via properties.
 - [-> UC06](../usecases/UC06-immutability.md) — Read-only properties combined with Final attributes enforce immutability conventions.
 - [-> UC09](../usecases/UC09-builder-config.md) — Builder patterns use private state with public chainable methods.
+
+## Release history
+
+The Python 1.5.2 tutorial (1999) documents private-name mangling and package exports with `__all__`. Python 2.2 (2001) added `property` as part of the descriptor model. Python 2.4 (2004) added the decorator syntax used by `@property`. [Python 1.5.2 tutorial source](https://github.com/python/cpython/blob/v1.5.2/Doc/tut/tut.tex#L3115) · [Package exports in Python 1.5.2](https://github.com/python/cpython/blob/v1.5.2/Doc/tut/tut.tex#L1990-L2009) · [Python 2.2 release notes on descriptors](https://docs.python.org/3/whatsnew/2.2.html#descriptors) · [PEP 318 · Decorators](https://peps.python.org/pep-0318/)
 
 ## Source anchors
 

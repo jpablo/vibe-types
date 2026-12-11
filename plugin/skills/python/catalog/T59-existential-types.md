@@ -528,6 +528,10 @@ register_good(PrintHandler())
 - [-> UC01](../usecases/UC01-invalid-states.md) -- Protocol-based existentials restrict operations to declared interfaces, preventing misuse of hidden concrete types.
 - [-> UC02](../usecases/UC02-domain-modeling.md) -- Domain boundaries use Protocols to accept any type satisfying domain constraints without coupling to concrete implementations.
 
+## Release history
+
+Python 3.5 (2015) added `TypeVar`, and Python 3.8 (2019) added `Protocol`. The pattern on this page uses a generic implementation and exposes a protocol whose operations do not mention its hidden type. [PEP 484 · Type variables](https://peps.python.org/pep-0484/) · [PEP 544 · Protocols](https://peps.python.org/pep-0544/)
+
 ## Source anchors
 
 - [PEP 544 -- Protocols: Structural subtyping](https://peps.python.org/pep-0544/)

@@ -138,6 +138,10 @@ fn main() {
 - [-> UC-18](../usecases/UC18-type-arithmetic.md) -- Phantom type parameters enable type-level tags and arithmetic without runtime cost.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- `PhantomData` allows generic structs to express constraints on type parameters they do not physically store.
 
+## Release history
+
+`PhantomData<T>` was stable in Rust 1.0 (2015). It gave library authors a zero-sized marker that makes `T` relevant to analyses such as variance and auto traits even when there is no stored value of type `T`. RFC 738 (2014) describes the role of marker fields in variance inference. [PhantomData stability record](https://doc.rust-lang.org/std/marker/struct.PhantomData.html) [RFC 738](https://rust-lang.github.io/rfcs/0738-variance.html)
+
 ## Source anchors
 
 - `book/src/ch19-04-advanced-types.md`

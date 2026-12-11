@@ -525,6 +525,10 @@ validate_pair_coupled(1, 2)    # OK — S solves to int
 validate_pair_coupled(1, "1")  # error: "Literal['1']" is not assignable to "int"
 ```
 
+## Release history
+
+Python 3.5 (2015) added `Generic` and `TypeVar`, including upper bounds and explicit sets of permitted types. Python 3.12 (2023) added type parameter lists on declarations, such as `def first[T](...)`. [PEP 484 · Generics](https://peps.python.org/pep-0484/) · [PEP 695 · Type parameter syntax](https://peps.python.org/pep-0695/)
+
 ## Source anchors
 
 - [PEP 484 — Type Hints](https://peps.python.org/pep-0484/)

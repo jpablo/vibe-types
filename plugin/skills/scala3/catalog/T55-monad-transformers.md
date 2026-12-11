@@ -1,6 +1,6 @@
 # Monad Transformers
 
-> **Since:** Scala 3.0 (cats monad transformers since cats 1.x)
+> **Since:** Monad transformers were available in Cats 1.0.0. Cats 2.6.1 was the first release for stable Scala 3.
 
 ## What it is
 
@@ -111,6 +111,10 @@ val program: Counter[String] =
 - [-> UC09](../usecases/UC09-builder-config.md) -- `ReaderT` (Kleisli) injects configuration through a computation stack without explicit parameter passing.
 - [-> UC11](../usecases/UC11-effect-tracking.md) -- Transformer stacks make the full set of effects visible in the type signature.
 - [-> UC13](../usecases/UC13-state-machines.md) -- `StateT` encodes state-machine transitions as pure, composable monadic computations.
+
+## Release history
+
+Cats 1.0.0 (2017) already included transformers such as `EitherT` and `OptionT`. Cats 2.6.1 (2021) was the first Cats release for stable Scala 3. Cats Effect 3.1.1 (2021) supplied its Scala 3.0 build for effects such as `IO` in the examples. [Cats 1.0.0 announcement](https://typelevel.org/blog/cats-1.0.0.html) [Cats 1.0.0 data types](https://github.com/typelevel/cats/tree/v1.0.0/core/src/main/scala/cats/data) [Cats 2.6.1 release notes](https://github.com/typelevel/cats/releases/tag/v2.6.1) [Cats Effect 3.1.1 release notes](https://github.com/typelevel/cats-effect/releases/tag/v3.1.1)
 
 ## Source anchors
 

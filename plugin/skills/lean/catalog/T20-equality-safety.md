@@ -1,6 +1,6 @@
 # Equality Safety — BEq, DecidableEq, and Propositional Equality
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 had propositional equality and decidability. Lean 4.0.0 included `BEq`.
 
 ## What it is
 
@@ -99,6 +99,10 @@ def compareTemps (c : Celsius) (f : Fahrenheit) := c == f -- type mismatch, expe
 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Opt-in equality prevents accidentally comparing unrelated domain types.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Domain types choose their own equality semantics.
+
+## Release history
+
+Lean 3.0 (2017) distinguished propositional equality, decidable propositions, and decidable equality in its core library. Lean 4.0.0 (2023) provided the modern `DecidableEq` and the separate `BEq` class for boolean comparison with `==`. [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean)
 
 ## Source anchors
 

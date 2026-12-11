@@ -1,6 +1,6 @@
 # Newtypes, Abbrev, and Opaque Wrappers
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 (structures) and Lean 4.0.0 (`abbrev` and `opaque`).
 
 ## What it is
 
@@ -114,6 +114,10 @@ def sendTo (e : Email) : IO Unit :=
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Newtypes prevent mixing semantically different values.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Domain types wrap primitives for safety.
 - [→ UC-10](../usecases/UC10-encapsulation.md) — Opaque definitions hide implementation.
+
+## Release history
+
+Lean 3.0 (2017) already supported named structures, so a one-field structure could introduce a distinct wrapper type. Lean 4.0.0 (2023) shipped the `abbrev` and `opaque` commands. These give authors separate ways to define a name that unfolds readily or a declaration whose implementation the kernel cannot unfold. [Lean 3.0.0 structure examples](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/struct_value.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean)
 
 ## Source anchors
 

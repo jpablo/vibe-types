@@ -1,6 +1,6 @@
 # Gradual Typing & `any`
 
-> **Since:** TypeScript 1.0; `unknown` since TypeScript 3.0; `--strict` since TypeScript 2.3; `satisfies` since TypeScript 4.9
+> **Since:** TypeScript 0.8 (`any`); `unknown` since TypeScript 3.0; `--strict` since TypeScript 2.3; `satisfies` since TypeScript 4.9
 
 > **Status:** Requires `--strict` (or individual flags) to maximize enforcement
 
@@ -576,3 +576,7 @@ function firstElement(arr: unknown[]) {
 - [TypeScript 4.9 release notes — `satisfies` operator](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator)
 - [TypeScript declaration files guide](https://www.typescriptlang.org/docs/handbook/declaration-files/introduction.html)
 - [TS Config reference — `noImplicitAny`](https://www.typescriptlang.org/tsconfig#noImplicitAny)
+
+## Release history
+
+The first public release, TypeScript 0.8 (2012), already supported `any` and optional type annotations. TypeScript 2.3 (2017) introduced the `strict` flag for enabling a group of checks. TypeScript 3.0 (2018) introduced `unknown`, which accepts values of any type and requires narrowing or an assertion before most uses. [TypeScript 0.8.0 package](https://www.npmjs.com/package/typescript/v/0.8.0) [TypeScript 2.3 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-3.html) [TypeScript 3.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-0.html)

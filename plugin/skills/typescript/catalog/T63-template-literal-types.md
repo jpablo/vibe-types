@@ -417,3 +417,7 @@ type EnvVars<T> = { [K in keyof T as `APP_${Uppercase<string & K>}`]: T[K] };
 type TypedConfig = EnvVars<Options>;
 // Must provide: { APP_DEBUG_MODE: boolean; APP_API_VERSION: number }
 ```
+
+## Release history
+
+TypeScript 4.1 (2020) introduced template literal types, including expansion over unions in substitutions. The same release added the intrinsic string case transformations used with them. [TypeScript 4.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-1.html) [Template literal types implementation](https://github.com/microsoft/TypeScript/pull/40336)

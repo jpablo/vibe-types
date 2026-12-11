@@ -528,6 +528,10 @@ reveal_type(model)  # SpecializedModel — the factory follows the subclass
 model.describe()    # OK
 ```
 
+## Release history
+
+Python 3.11 (2022) added `typing.Self`. It lets a method signature refer to the receiver's concrete class. Earlier code could express the same relation with a type variable bound to the base class. [PEP 673 · Self type](https://peps.python.org/pep-0673/)
+
 ## Source anchors
 
 - [PEP 673 — Self Type](https://peps.python.org/pep-0673/)

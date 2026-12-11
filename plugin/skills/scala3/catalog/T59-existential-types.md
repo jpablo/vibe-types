@@ -1,6 +1,6 @@
 # Existential Types
 
-> **Since:** Scala 2 (`forSome` syntax, removed in Scala 3); Scala 3 uses abstract type members, wildcard types (`?`), and path-dependent types for existential encoding
+> **Since:** Scala 2.6 (`forSome` syntax, removed in Scala 3); Scala 3 uses abstract type members, wildcard types (`?`), and path-dependent types for existential encoding
 
 ## What it is
 
@@ -111,6 +111,10 @@ def firstElement(xs: List[?]): Any =
 - [-> UC01](../usecases/UC01-invalid-states.md) -- Existential types hide internal representations, preventing clients from constructing invalid states by depending on concrete types.
 - [-> UC10](../usecases/UC10-encapsulation.md) -- Abstract type members provide the strongest encapsulation in Scala, hiding the representation behind an existential boundary.
 - [-> UC13](../usecases/UC13-state-machines.md) -- Existentially-typed state values can hide the current state's type while exposing only valid transitions through the abstract interface.
+
+## Release history
+
+Scala 2.6 (2007) introduced existential types written `T forSome { ... }`. Scala 3.0 (2021) removed this syntax. It kept type argument wildcards and abstract type members for hiding types, and introduced `?` as the wildcard spelling. [Scala specification change log on existential types in 2.6](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#existential-types) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on existential types](https://docs.scala-lang.org/scala3/reference/dropped-features/existential-types.html) [Scala 3 reference on wildcard arguments](https://docs.scala-lang.org/scala3/reference/changed-features/wildcards.html)
 
 ## Source anchors
 

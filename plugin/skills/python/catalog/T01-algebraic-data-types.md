@@ -525,3 +525,7 @@ Use `Flag` only when the domain allows combinations (permissions, bit flags).
 - [PEP 634 — Structural Pattern Matching](https://peps.python.org/pep-0634/)
 - [enum module documentation (including `StrEnum`, added in 3.11)](https://docs.python.org/3/library/enum.html)
 - [mypy — Enums](https://mypy.readthedocs.io/en/stable/literal_types.html#enum-types)
+
+## Release history
+
+Python 3.4 (2014) added the `enum` module with `Enum` and `IntEnum`. Python 3.10 (2021) added `match` and `case`, which a type checker can use to check coverage of enum cases. Python 3.11 (2022) added `StrEnum`. [PEP 435 · Enums](https://peps.python.org/pep-0435/) · [PEP 634 · Pattern matching](https://peps.python.org/pep-0634/) · [StrEnum documentation](https://docs.python.org/3/library/enum.html#enum.StrEnum)

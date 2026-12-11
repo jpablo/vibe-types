@@ -463,3 +463,7 @@ class Foo {
 - [TypeScript Handbook — const Assertions](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-4.html#const-assertions)
 - [TypeScript Handbook — Readonly Utility Type](https://www.typescriptlang.org/docs/handbook/utility-types.html#readonlytype)
 - [TypeScript FAQ — Why are readonly arrays not assignable to mutable arrays?](https://github.com/microsoft/TypeScript/wiki/FAQ#why-are-readonly-arrays-not-assignable-to-mutable-arrays)
+
+## Release history
+
+TypeScript 2.0 (2016) introduced `readonly` properties and index signatures. TypeScript 3.4 (2019) added readonly array and tuple syntax and `as const` assertions, which preserve literal types and mark inferred properties and tuples as readonly. [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html) [TypeScript 3.4 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-4.html)

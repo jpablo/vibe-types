@@ -473,6 +473,10 @@ product = initialize(ProductFactory()) # T_co inferred as dict[str, object]
 - [-> UC-05](../usecases/UC05-structural-contracts.md) — Structural contracts where each implementation determines its own output type.
 - [-> UC-02](../usecases/UC02-domain-modeling.md) — Repository and serializer patterns where the entity/output type is associated with the implementation.
 
+## Release history
+
+Python 3.5 (2015) added generics and type variables. Python 3.6 (2016) added `ClassVar`, and Python 3.8 (2019) added structural protocols. The pattern on this page uses those declarations to relate the type parameter of a protocol to the types of its members. [PEP 484 · Generics](https://peps.python.org/pep-0484/) · [PEP 526 · ClassVar](https://peps.python.org/pep-0526/) · [PEP 544 · Protocols](https://peps.python.org/pep-0544/)
+
 ## Source anchors
 
 - [PEP 544 — Protocols: Structural subtyping (static duck typing)](https://peps.python.org/pep-0544/)

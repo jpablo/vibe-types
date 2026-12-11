@@ -497,6 +497,10 @@ config = ServerConfig(host="localhost", port=8080)  # validated once
 connect(config.host, config.port)                   # no checks needed
 ```
 
+## Release history
+
+Python 3.9 (2020) added `typing.Annotated`. It lets a library attach metadata to a type, such as a validation rule. Python's typing specification lets a checker use the underlying type when it has no rule for the metadata. [PEP 593 · Annotated type metadata](https://peps.python.org/pep-0593/)
+
 ## Source anchors
 
 - [PEP 593 — Flexible function and variable annotations](https://peps.python.org/pep-0593/) — `Annotated`

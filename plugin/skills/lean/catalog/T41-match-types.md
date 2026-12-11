@@ -1,6 +1,6 @@
 # Match Types — Dependent Pattern Matching at the Type Level
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 supported pattern matching to compute types.
 
 ## What it is
 
@@ -113,6 +113,10 @@ example : NTuple Nat 3 = (Nat × Nat × Nat × Unit) := rfl
 
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Type-level matching enables schema-driven domain models.
 - [→ UC-12](../usecases/UC12-compile-time.md) — Type-level computation is evaluated entirely at compile time.
+
+## Release history
+
+Lean 3.0 (2017) already supported dependent pattern matching and let definitions compute types. Lean 4.0.0 (2023) shipped the current `match` elaborator. A definition can use it to return a different type for each constructor of the input. [Lean 3.0.0 dependent matching test](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/match_convoy.lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 match elaborator](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Elab/Match.lean)
 
 ## Source anchors
 

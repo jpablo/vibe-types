@@ -607,6 +607,10 @@ def set_mode_good(mode: Literal["read", "write"]) -> None:
 set_mode_good(123)  # error: "Literal[123]" is not assignable to "Literal['read', 'write']"
 ```
 
+## Release history
+
+Python 3.0 (2008) added the syntax for function annotations. Python 3.5 (2015) specified gradual static typing through `typing`, including `Any`. A checker can therefore check typed code while allowing it to interact with code that has no type annotations. [PEP 3107 · Function annotations](https://peps.python.org/pep-3107/) · [PEP 484 · Gradual typing and Any](https://peps.python.org/pep-0484/)
+
 ## Source anchors
 
 - [PEP 484 — Type Hints](https://peps.python.org/pep-0484/)

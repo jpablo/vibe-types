@@ -512,3 +512,7 @@ type R = Reverse<[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]>;
 - [TypeScript Handbook — `Parameters<T>` utility type](https://www.typescriptlang.org/docs/handbook/utility-types.html#parameterstype)
 - [Microsoft/TypeScript PR #39094 — variadic tuple types implementation](https://github.com/microsoft/TypeScript/pull/39094)
 - [TypeScript deep dive — tuple types](https://basarat.gitbook.io/typescript/type-system/type-assertion)
+
+## Release history
+
+TypeScript 3.0 (2018) added tuple types for rest parameters and spread expressions, including inference of generic rest parameters. TypeScript 4.0 (2020) added generic tuple spreads such as `[...T, ...U]`. TypeScript 4.2 (2021) expanded the places where a rest element can appear in a tuple. [TypeScript 3.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-0.html) [TypeScript 4.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html) [TypeScript 4.2 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-2.html)

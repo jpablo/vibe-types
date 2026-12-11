@@ -1,6 +1,6 @@
 # Generics & Bounded Polymorphism
 
-> **Since:** TypeScript 1.0
+> **Since:** TypeScript 0.9 (generics and constraints)
 
 ## 1. What It Is
 
@@ -447,3 +447,7 @@ function pipe<T, U>(fn: (t: T) => U, value: T): Promise<U> {
 - [TypeScript 2.3 release notes: Generic parameter defaults](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-3.html)
 - [TypeScript 2.8 release notes: Conditional types](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-8.html)
 - [TypeScript 4.7 release notes: Variance annotations](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-7.html)
+
+## Release history
+
+TypeScript 0.9 (2013) introduced generics, including upper bounds written `T extends Constraint`. TypeScript 2.3 (2017) added default type arguments, so callers can omit a type argument when its default is appropriate. [TypeScript 0.9 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-0-9/) [TypeScript 2.3 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-3.html)

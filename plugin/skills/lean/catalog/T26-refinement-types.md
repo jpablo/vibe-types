@@ -1,6 +1,6 @@
 # Subtypes and Refinement Types
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 included `subtype`. Lean 4.0.0 included `Subtype`.
 
 ## What it is
 
@@ -157,6 +157,10 @@ Subtypes correspond to *subset types* in type theory — `{ x : α // P x }` is 
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Subtypes make invalid values unconstructable by requiring proof.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Model domain constraints (positive, bounded, non-empty) as subtype predicates.
 - [→ UC-12](../usecases/UC12-compile-time.md) — Attach compile-time invariants directly to data.
+
+## Release history
+
+Lean 3.0 (2017) already provided `subtype`, which pairs a value with a proof that it satisfies a predicate. Lean 4.0.0 (2023) shipped `Subtype` and the notation `{ x : α // P x }`. Its compiler erases the proof field in executable code. [Lean 3.0.0 subtype library](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/data/subtype/basic.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean) [Lean 4.0.0 compiler erasure pass](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Compiler/LCNF/ToLCNF.lean)
 
 ## Source anchors
 

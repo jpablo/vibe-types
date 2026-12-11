@@ -426,6 +426,10 @@ def process(required: str, **kwargs: Unpack[ProcessOptions]) -> None:
 process("x", timeout="slow")  # error: "Literal['slow']" is not assignable to "int"
 ```
 
+## Release history
+
+Python 3.11 (2022) added `Unpack` for variadic generics. Python 3.12 (2023) specified how to apply `Unpack` to a `TypedDict` in a `**kwargs` annotation. That extension gives each accepted keyword its own value type. [PEP 646 · Unpack and variadic generics](https://peps.python.org/pep-0646/) · [PEP 692 · Keyword argument typing](https://peps.python.org/pep-0692/)
+
 ## Source anchors
 
 - [PEP 692 — Using TypedDict for more precise **kwargs typing](https://peps.python.org/pep-0692/)

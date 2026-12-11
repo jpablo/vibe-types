@@ -75,3 +75,7 @@ type AlsoValid = Container#Elem     // ok: trait prefix, abstract member project
 - [T05](T05-type-classes.md) Given instances: all implicit resolution changes directly affect type class derivation and given search.
 - [T42](T42-context-functions.md) Context functions: changes to implicit resolution apply equally to `?=>` parameter synthesis.
 - [T43](T43-experimental-preview.md) Modularity: `tracked` parameters reduce the need for `Aux`-pattern workarounds that were partly motivated by type projection limitations.
+
+## Release history
+
+Scala 3.0 (2021) removed `forSome` syntax, restricted type projections on abstract prefixes, and revised implicit search. Scala 3.6 (2024) enabled recursive given avoidance by default for its source version. Scala 3.7 (2025) changed the default rule for choosing among eligible givens. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on existential types](https://docs.scala-lang.org/scala3/reference/dropped-features/existential-types.html) [Scala 3 reference on type projections](https://docs.scala-lang.org/scala3/reference/dropped-features/type-projection.html) [Scala 3 reference on implicit resolution](https://docs.scala-lang.org/scala3/reference/changed-features/implicit-resolution.html) [Scala 3.7.0 announcement](https://www.scala-lang.org/news/3.7.0/)

@@ -361,6 +361,10 @@ def on_click(f: StringHandler) -> None: ...
 def on_cancel(f: StringHandler) -> None: ...
 ```
 
+## Release history
+
+Python 3.5 (2015) specified implicit type aliases through assignment. Python 3.10 (2021) added `TypeAlias` to mark an assignment as a type declaration. Python 3.12 (2023) added the `type` statement with its own type parameters and lazy evaluation of the alias body. [PEP 484 · Type aliases](https://peps.python.org/pep-0484/) · [PEP 613 · Explicit type aliases](https://peps.python.org/pep-0613/) · [PEP 695 · Type alias syntax](https://peps.python.org/pep-0695/)
+
 ## Source anchors
 
 - [PEP 613 — Explicit Type Aliases](https://peps.python.org/pep-0613/)

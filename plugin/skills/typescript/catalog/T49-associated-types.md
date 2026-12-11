@@ -1,6 +1,6 @@
 # Associated Types (via Generics and `infer`)
 
-> **Since:** TypeScript 1.0 (generic interfaces); TypeScript 2.1 (utility types); TypeScript 2.8 (`infer`)
+> **Since:** TypeScript 0.9 (generic interfaces); TypeScript 2.1 (utility types); TypeScript 2.8 (`infer`)
 
 ## 1. What It Is
 
@@ -536,3 +536,7 @@ type GreetProjections = ProjectionMap<typeof greet>;
 - [-> UC-19](../usecases/UC19-serialization.md) Extract payload types from codec/schema functions without duplicating type annotations
 - [-> UC-04](../usecases/UC04-generic-constraints.md) Generic interfaces with a fixed type parameter encode per-implementation type constraints
 - [-> UC-02](../usecases/UC02-domain-modeling.md) Repository and codec patterns where the entity/output type is associated with each implementation class
+
+## Release history
+
+TypeScript 0.9 (2013) introduced generic interfaces. TypeScript 2.1 (2016) added indexed access types such as `T["value"]`. TypeScript 2.8 (2018) added `infer` in conditional types, which can extract a type argument from a matching interface. These features support the associated-type encoding in this entry. [TypeScript 0.9 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-0-9/) [TypeScript 2.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-1.html) [TypeScript 2.8 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-8.html)

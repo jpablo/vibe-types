@@ -1,6 +1,6 @@
 # Kind Polymorphism
 
-> **Since:** Scala 3.0
+> **Since:** Scala 2.5 (higher-kinded parameters) and Scala 3.0 (`AnyKind`).
 
 ## What It Is
 
@@ -73,3 +73,7 @@ What `AnyKind` ranges over is the arity of a type constructor: `*` (`Int`), `* -
 - [T40](T40-type-lambdas.md) Generic type-level programming that abstracts over type constructor arity.
 - [T17](T17-macros-metaprogramming.md) Quote pattern matching on higher-kinded types using `type f[X]; f` patterns.
 - [T59](T59-existential-types.md) Defining universal type tags or type witnesses that work across all kinds.
+
+## Release history
+
+Scala 2.5 (2007) added type constructor polymorphism, which allows a type parameter to stand for a constructor such as `F[_]`. Scala 3.0 (2021) added `AnyKind` for abstractions that accept arguments of different kinds, along with direct type lambda syntax. [Scala specification change log on higher-kinded parameters in 2.5](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#type-constructor-polymorphism) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on kind polymorphism](https://docs.scala-lang.org/scala3/reference/other-new-features/kind-polymorphism.html) [Scala 3 reference on type lambdas](https://docs.scala-lang.org/scala3/reference/new-types/type-lambdas.html)

@@ -449,3 +449,7 @@ function getPrice(currency: Currency): number {
 // getPrice("BTC"); // error
 getPrice(makeCurrency("USD")); // OK
 ```
+
+## Release history
+
+TypeScript 1.6 (2015) added intersections, which let an alias combine a base type with a brand. TypeScript 2.7 (2018) added `unique symbol`, so a declaration can supply a distinct symbol type for a brand. The branded type is an encoding built from these features. [TypeScript 1.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-6.html) [TypeScript 2.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-7.html)

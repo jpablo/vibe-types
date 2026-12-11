@@ -1,6 +1,6 @@
 # Type-Class Derivation (Limited Built-in Support)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 4.0.0 (`deriving` and built-in handlers).
 
 ## What it is
 
@@ -110,6 +110,10 @@ instance : BEq Callback where
 
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Derive common instances for domain types to reduce boilerplate.
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Derived instances satisfy type class constraints in generic code.
+
+## Release history
+
+Lean 4.0.0 (2023) shipped the `deriving` clause and built-in handlers for classes such as `Repr`, `BEq`, `DecidableEq`, and `Inhabited`. The release also let authors register handlers for their own classes. [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean) [Lean 4.0.0 built-in deriving handlers](https://github.com/leanprover/lean4/tree/v4.0.0/src/Lean/Elab/Deriving)
 
 ## Source anchors
 

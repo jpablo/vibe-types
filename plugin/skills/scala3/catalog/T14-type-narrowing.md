@@ -118,3 +118,7 @@ final class Label:
 - [UC03](../usecases/UC03-exhaustiveness.md) ADT exhaustivity where sealed hierarchies use abstract types internally.
 - [T59](T59-existential-types.md) Replacing `ClassTag`-based type tests with `TypeTest` for soundness in generic code.
 - [UC15](../usecases/UC15-equality.md) Implementing `equals` correctly under strict Matchable checking.
+
+## Release history
+
+Scala 3.0 (2021) adopted `Matchable` to mark types whose representations can be inspected by patterns. The same release included `TypeTest` for providing runtime test evidence for a pattern against an abstract type. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on Matchable](https://docs.scala-lang.org/scala3/reference/other-new-features/matchable.html) [Scala 3 reference on TypeTest](https://docs.scala-lang.org/scala3/reference/other-new-features/type-test.html)

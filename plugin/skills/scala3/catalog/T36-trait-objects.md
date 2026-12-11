@@ -112,6 +112,10 @@ class LoggingHandler extends HttpHandler:
 - [-> UC14](../usecases/UC14-extensibility.md) Traits define extension points; `open` / `sealed` control the extensibility boundary.
 - [-> UC01](../usecases/UC01-invalid-states.md) Sealed traits restrict inhabitants to known subtypes, making invalid states unrepresentable.
 
+## Release history
+
+The 2004 Scala overview describes traits, abstract classes, and virtual method calls. Scala 3.0 (2021) added trait parameters, which allow a trait to take constructor arguments, and `open` to mark classes intended for extension. Dynamic dispatch through an abstract type remains central to the examples. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on trait parameters](https://docs.scala-lang.org/scala3/reference/other-new-features/trait-parameters.html) [Scala 3 reference on open classes](https://docs.scala-lang.org/scala3/reference/other-new-features/open-classes.html)
+
 ## Source anchors
 
 - [Scala 3 Reference -- Traits](https://docs.scala-lang.org/scala3/reference/other-new-features/trait-parameters.html)

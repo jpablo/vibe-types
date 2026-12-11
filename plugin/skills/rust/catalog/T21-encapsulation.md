@@ -132,6 +132,10 @@ fn main() {
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- Visibility controls which parts of an API are exposed, shaping how consumers interact with owned data.
 - [-> UC-14](../usecases/UC14-extensibility.md) -- `pub(crate)` enables internal extensibility while maintaining a stable public API surface.
 
+## Release history
+
+Rust 0.4 (2012) adopted visibility modifiers in place of export lists. The module privacy model and `pub` were stable in Rust 1.0 (2015). Rust 1.18 (2017) added restricted visibility such as `pub(crate)` and `pub(super)`. [Rust 0.4 release notes](https://doc.rust-lang.org/releases.html#version-04-2012-10-15) [Rust 1.0 book on module visibility](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/crates-and-modules.md) [Rust 1.18 announcement](https://blog.rust-lang.org/2017/06/08/Rust-1.18/)
+
 ## Source anchors
 
 - `book/src/ch07-03-paths-for-referring-to-an-item-in-the-module-tree.md`

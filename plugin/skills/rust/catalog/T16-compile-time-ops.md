@@ -117,6 +117,10 @@ fn main() {
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Compile-time assertions reject invalid configurations before the program even runs.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Const generic bounds constrain acceptable values at the type level.
 
+## Release history
+
+Named constants were stable in Rust 1.0 (2015). Rust 1.31 (2018) stabilized a first subset of `const fn`, so a function could be called from a constant initializer. Rust 1.79 (2024) added inline `const { ... }` expressions, including uses that refer to generics in the enclosing function. [Rust 1.0 book on constants](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/const-and-static.md) [Rust 1.31 announcement](https://blog.rust-lang.org/2018/12/06/Rust-1.31-and-rust-2018/) [Rust 1.79 announcement](https://blog.rust-lang.org/2024/06/13/Rust-1.79.0/)
+
 ## Source anchors
 
 - `book/src/ch10-01-syntax.md` -- const generics

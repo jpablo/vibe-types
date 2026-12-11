@@ -1,6 +1,6 @@
 # Recursive Types (via Forward References and Recursive Aliases)
 
-> **Since:** `from __future__ import annotations` Python 3.7 (PEP 563); `type` statement Python 3.12 (PEP 695); recursive `TypeAlias` Python 3.10 (PEP 613)
+> **Since:** `from __future__ import annotations` Python 3.7 (PEP 563); `type` statement Python 3.12 (PEP 695); `TypeAlias` marker Python 3.10 (PEP 613)
 
 ## What it is
 
@@ -308,6 +308,10 @@ class StrictTree:
 
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Recursive unions with exhaustive matching ensure all structural variants are handled, catching missing cases statically.
 - [-> UC-02](../usecases/UC02-domain-modeling.md) -- Domain models with recursive structure (trees, nested configs, ASTs) are naturally expressed as recursive type unions.
+
+## Release history
+
+Python 3.5 (2015) specified string forward references for type hints. Python 3.7 (2018) added the future import for postponed annotation evaluation. Recursive aliases gained support in Pylance 2020.9.4, a checker release. In Python itself, the `TypeAlias` marker arrived in 3.10 (2021), and the lazily evaluated `type` statement arrived in 3.12 (2023). [PEP 484 · Forward references](https://peps.python.org/pep-0484/) · [PEP 563 · Postponed annotations](https://peps.python.org/pep-0563/) · [Pylance 2020.9.4 announcement](https://devblogs.microsoft.com/python/pylance-introduces-five-new-features-that-enable-type-magic-for-python-developers/) · [PEP 613 · TypeAlias](https://peps.python.org/pep-0613/) · [PEP 695 · Lazy type aliases](https://peps.python.org/pep-0695/)
 
 ## Source anchors
 

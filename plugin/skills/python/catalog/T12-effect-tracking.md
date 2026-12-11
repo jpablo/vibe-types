@@ -716,6 +716,10 @@ match process_file_ok("/tmp/data.txt"):
         print("alerting admin")  # I/O errors and anything else
 ```
 
+## Release history
+
+Python 2.5 (2006) added `contextlib` and enabled `with` through a future import. Python 2.6 (2008) enabled the statement by default. Python 3.2 (2011) added `ContextDecorator`, and Python 3.11 (2022) added `ExceptionGroup` and `except*`. A typed result can use `X | Y` from Python 3.10 (2021) to describe success and failure. [Python 2.5 release notes on with](https://docs.python.org/3/whatsnew/2.5.html#pep-343-the-with-statement) · [ContextDecorator version notes](https://docs.python.org/3/library/contextlib.html#contextlib.ContextDecorator) · [PEP 654 · Exception groups](https://peps.python.org/pep-0654/) · [PEP 604 · Union syntax](https://peps.python.org/pep-0604/)
+
 ## Source anchors
 
 - [PEP 654 — Exception Groups and except*](https://peps.python.org/pep-0654/)

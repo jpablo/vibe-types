@@ -1,6 +1,6 @@
 # Monad Transformers
 
-> **Since:** Lean 4 (stable); `StateT`, `ReaderT`, `ExceptT` in Init.Control
+> **Since:** Lean 3.0 included monad transformer support. Lean 4.0.0 included `StateT`, `ReaderT`, and `ExceptT`.
 
 ## What it is
 
@@ -115,6 +115,10 @@ def program : App Unit := do
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- `ExceptT` ensures error handling is threaded through the computation, preventing operations on invalid state.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- MTL-style constraints (`[MonadState σ m]`) express required effects as type-class bounds.
 - [-> UC-11](../usecases/UC11-effect-tracking.md) -- The transformer stack in the type signature reveals all effects a computation may perform.
+
+## Release history
+
+Lean 3.0 (2017) already supported monad transformers in its standard library. Lean 4.0.0 (2023) shipped the current `ReaderT`, `StateT`, and `ExceptT` definitions. They add access to an environment, state, or a typed error to an underlying monad. [Lean 3.0.0 monad transformer classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/transformers.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 prelude](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Prelude.lean) [Lean 4.0.0 state transformer](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Control/State.lean) [Lean 4.0.0 error transformer](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Control/Except.lean)
 
 ## Source anchors
 

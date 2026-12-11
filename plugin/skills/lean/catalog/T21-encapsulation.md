@@ -1,6 +1,6 @@
 # Opaque Definitions and Reducibility
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 4.0.0 (`opaque` declarations).
 
 ## What it is
 
@@ -154,6 +154,10 @@ Opacity is crucial for managing proof complexity. In Mathlib, large definitions 
 ## Use-case cross-references
 
 - [→ UC-10](../usecases/UC10-encapsulation.md) — Control what leaks across module boundaries.
+
+## Release history
+
+Lean 3.0 (2017) supported reducibility attributes such as `irreducible`. Lean 4.0.0 (2023) supported `opaque` definitions whose bodies are unavailable to kernel reduction. The same release included reducibility settings that control when the elaborator tries to unfold transparent definitions. [Lean 3.0 reducibility attributes](https://github.com/leanprover/lean3/blob/v3.0.0/src/library/reducible.cpp) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean) [Lean 4.0.0 reducibility implementation](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/ReducibilityAttrs.lean)
 
 ## Source anchors
 

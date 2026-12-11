@@ -136,6 +136,10 @@ fn process_order(
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Trait-based algebras can model state machines where different states expose different operations.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- Ownership and lifetime bounds on algebra traits enforce correct resource management across implementations.
 
+## Release history
+
+Stable Rust 1.0 (2015) provided the traits and generic parameters used to select an implementation of an operation. Rust 1.75 (2023) stabilized `async fn` and return-position `impl Trait` in traits, so an algebra can declare asynchronous operations directly. The tagless-final design is an application of those features. [Rust 1.0 book on traits and bounds](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md) [Rust 1.75 announcement](https://blog.rust-lang.org/2023/12/28/Rust-1.75.0/)
+
 ## Source anchors
 
 - `book/src/ch10-02-traits.md` (defining and implementing traits)

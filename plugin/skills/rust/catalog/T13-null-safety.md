@@ -98,6 +98,10 @@ fn main() {
 
 `Option<T>` and its combinators are in the standard library.
 
+## Release history
+
+Rust 0.7 (2013) already documented an optimization for `Option` holding an owned pointer. The modern `Option<T>` API and its `Some` and `None` variants were stable in Rust 1.0 (2015). [Rust 0.7 release notes](https://doc.rust-lang.org/releases.html#version-07-2013-07-03) [Option stability record](https://doc.rust-lang.org/std/option/enum.Option.html)
+
 ## Source anchors
 
 - `book/src/ch06-01-defining-an-enum.md` -- Option definition

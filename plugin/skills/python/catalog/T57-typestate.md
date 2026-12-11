@@ -557,6 +557,10 @@ submit(validate(Form()))  # OK
 - [-> UC-11](../usecases/UC11-effect-tracking.md) -- Track resource lifecycle (open/closed, connected/authenticated) at the type level.
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Encode state machine valid transitions so invalid transitions are compile errors.
 
+## Release history
+
+Python 3.5 (2015) added generics and `@overload`. Python 3.8 (2019) added `Literal`, which can name each state in a type. Together, these features can give the transitions on this page signatures for particular input and output states. [PEP 484 · Generics and overloads](https://peps.python.org/pep-0484/) · [PEP 586 · Literal types](https://peps.python.org/pep-0586/)
+
 ## Source anchors
 
 - [PEP 586 -- Literal Types](https://peps.python.org/pep-0586/)

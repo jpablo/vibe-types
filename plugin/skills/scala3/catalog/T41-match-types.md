@@ -64,3 +64,7 @@ def leafElem[X](x: X): LeafElem[X] = x match
 - [T40](T40-type-lambdas.md) Type lambdas can appear in match type bodies, producing computed higher-kinded types.
 - [T53](T53-path-dependent-types.md) Dependent function types use match types as return types to achieve type-safe dependent returns.
 - [T05](T05-type-classes.md) Given instances can leverage match types to provide type-class evidence conditionally.
+
+## Release history
+
+Scala 3.0 (2021) introduced match types for writing a type-level case analysis. Scala 3.4 (2024) implemented the specification in SIP-56, which restricts the patterns that a match type can use and formalizes when reduction can occur. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on match types](https://docs.scala-lang.org/scala3/reference/new-types/match-types.html) [Scala 3.4.0 release](https://scala-lang.org/download/3.4.0.html) [SIP-56 on match types](https://docs.scala-lang.org/sips/match-types-spec.html)

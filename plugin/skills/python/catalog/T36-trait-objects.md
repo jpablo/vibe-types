@@ -1,6 +1,6 @@
 # Trait Objects & Runtime Polymorphism (via ABC and Protocol)
 
-> **Since:** `ABC` Python 3.0 (PEP 3119); `Protocol` Python 3.8 (PEP 544); `@runtime_checkable` Python 3.8 (PEP 544) | **Backport:** `typing_extensions`
+> **Since:** `ABCMeta` Python 2.6 and 3.0 (PEP 3119); `ABC` helper Python 3.4; `Protocol` Python 3.8 (PEP 544); `@runtime_checkable` Python 3.8 (PEP 544) | **Backport:** `typing_extensions`
 
 ## What it is
 
@@ -550,6 +550,10 @@ def run_processor(f: Processor) -> None:
     print(f.description)  # attribute available
     f("input")
 ```
+
+## Release history
+
+Python 2.6 and 3.0 (2008) added abstract base class support, and Python 3.4 (2014) added the `ABC` helper. Python 3.8 (2019) added `Protocol` and `@runtime_checkable` for structural contracts and optional run-time member checks. [Python 2.6 release notes on abstract base classes](https://docs.python.org/3/whatsnew/2.6.html#pep-3119-abstract-base-classes) · [abc.ABC documentation](https://docs.python.org/3/library/abc.html#abc.ABC) · [PEP 544 · Protocols](https://peps.python.org/pep-0544/)
 
 ## Source anchors
 

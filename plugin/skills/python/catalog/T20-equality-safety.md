@@ -1,6 +1,6 @@
 # Equality Safety (via __eq__ and dataclass)
 
-> **Since:** `__eq__` — Python 1.x; `@dataclass(eq=True)` — Python 3.7 (PEP 557); `Protocol` — Python 3.8 (PEP 544)
+> **Since:** `__eq__` — Python 2.1 (PEP 207); `@dataclass(eq=True)` — Python 3.7 (PEP 557); `Protocol` — Python 3.8 (PEP 544)
 
 ## What it is
 
@@ -380,6 +380,10 @@ mixed = {Point(1, 2), RawPoint(1, 2)}  # Two entries: Point != RawPoint
 assert len(mixed) == 2
 # You probably expected one entry, since both have (x=1, y=2)
 ```
+
+## Release history
+
+Python 2.1 (2001) added rich comparison methods, including `__eq__`. Python 3.7 (2018) added `dataclasses`, which can generate that method from the declared fields. Python 3.8 (2019) added protocols for expressing a comparison interface to a checker. [PEP 207 · Rich comparisons](https://peps.python.org/pep-0207/) · [PEP 557 · Data classes](https://peps.python.org/pep-0557/) · [PEP 544 · Protocols](https://peps.python.org/pep-0544/)
 
 ## Source anchors
 

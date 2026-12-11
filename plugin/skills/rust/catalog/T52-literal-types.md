@@ -151,6 +151,10 @@ type IsLess = op!(U3 < U4);  // True
 - [-> UC-04](../usecases/UC04-generic-constraints.md) — Const generics constrain type parameters to specific values.
 - [-> UC-18](../usecases/UC18-type-arithmetic.md) — Type-level arithmetic with const generics and typenum.
 
+## Release history
+
+The alternatives in this entry have separate release dates. Marker types such as unit structs and enums were available in stable Rust 1.0 (2015). Rust 1.51 (2021) stabilized const parameters for supported values such as integers and booleans. A const argument can distinguish instantiations of a generic type by value. [Rust 1.0 book on unit structs](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/structs.md) [Rust 1.0 book on enums](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/enums.md) [Rust 1.51 announcement](https://blog.rust-lang.org/2021/03/25/Rust-1.51.0/)
+
 ## Source anchors
 
 - [Rust Reference — Const Generics](https://doc.rust-lang.org/reference/items/generics.html#const-generics)

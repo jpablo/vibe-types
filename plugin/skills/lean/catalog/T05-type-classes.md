@@ -1,6 +1,6 @@
 # Type Classes and Instance Resolution
 
-> **Since:** Lean 4 (stable)
+> **Since:** Type classes were documented in 2015. Lean 4.0.0 shipped tabled instance search.
 
 ## What it is
 
@@ -164,6 +164,10 @@ Lean's `class`/`instance` corresponds to Scala 3's `given`/`using` and `trait` p
 ## Use-case cross-references
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Constrain generic code to types with required capabilities.
+
+## Release history
+
+Lean's February 2015 presentation already documents type classes for ad hoc polymorphism. Lean 3.0 (2017) included class-based interfaces in its library. Tabled instance resolution was described in 2020 and shipped in stable Lean 4.0.0 (2023). [de Moura, Lean presentation (February 2015)](https://lean-lang.org/presentations/20150218_MSR/) [Lean 3.0.0 monad classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/monad.lean) [Selsam, Ullrich, and de Moura, Tabled Typeclass Resolution (2020)](https://arxiv.org/abs/2001.04301) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/)
 
 ## Source anchors
 

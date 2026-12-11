@@ -478,6 +478,10 @@ def get_value(key: str) -> str | int | float:
 name: str = get_value("name")  # OK — precise str, not the union
 ```
 
+## Release history
+
+Python 3.5 (2015) added `typing.Callable` and `@overload`. Python 3.8 (2019) added protocols, which can describe call signatures with a `__call__` method. Python 3.10 (2021) added `ParamSpec` to pass through a callable's signature from a generic wrapper. [PEP 484 · Type hints](https://peps.python.org/pep-0484/) · [PEP 544 · Callback protocols](https://peps.python.org/pep-0544/) · [PEP 612 · Parameter specifications](https://peps.python.org/pep-0612/)
+
 ## Source anchors
 
 - [PEP 484 — Type Hints](https://peps.python.org/pep-0484/) — `Callable` and `@overload`

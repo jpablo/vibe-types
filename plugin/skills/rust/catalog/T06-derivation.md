@@ -119,6 +119,10 @@ The `Serialize` and `Deserialize` derives are proc macros from the `serde` crate
 | [derive_more](https://docs.rs/derive_more) | Derives for `From`, `Display`, `Add`, `Deref`, and many other standard traits |
 | [derive_builder](https://docs.rs/derive_builder) | `#[derive(Builder)]` — generates builder structs with setter methods and validation |
 
+## Release history
+
+Rust 0.5 (2012) provided separate built-in attributes to generate implementations such as equality. The unified `#[derive(...)]` syntax appears in the Rust 1.0 alpha (2015) and shipped in stable 1.0. Rust 1.15 (2017) let crates define custom derive macros. [Rust 0.5 release notes](https://doc.rust-lang.org/releases.html#version-05-2012-12-21) [Rust 1.0 alpha release notes](https://doc.rust-lang.org/releases.html#version-100-alpha-2015-01-09) [Rust 1.0 book on attributes](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/attributes.md) [Rust 1.15 announcement](https://blog.rust-lang.org/2017/02/02/Rust-1.15/)
+
 ## Source anchors
 
 - `book/src/appendix-03-derivable-traits.md`

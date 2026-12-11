@@ -1,6 +1,6 @@
 # Existential Types
 
-> **Since:** Rust 1.0 (`dyn Trait` as trait objects); Rust 1.26 (`impl Trait` in return position); `dyn` keyword introduced in Rust 1.27, mandatory since edition 2021
+> **Since:** Rust 1.0 (trait objects), Rust 1.26 (return-position `impl Trait`), and Rust 1.27 (`dyn Trait` syntax)., mandatory since edition 2021
 
 ## What it is
 
@@ -134,6 +134,10 @@ fn main() {
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Existential types hide concrete representations, preventing clients from constructing or manipulating values outside the defined interface.
 - [-> UC-13](../usecases/UC13-state-machines.md) -- `impl Trait` return types can hide state machine internals while exposing only valid transitions.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- `Box<dyn Trait>` transfers ownership of existentially-typed values, combining ownership semantics with type erasure.
+
+## Release history
+
+Trait objects for hiding a concrete implementation were stable in Rust 1.0 (2015). Rust 1.26 (2018) stabilized `impl Trait` in return position for an opaque concrete type selected by the function. Rust 1.27 (2018) added the `dyn Trait` spelling for trait objects. [Rust 1.0 book on trait objects](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/trait-objects.md) [Rust 1.26 announcement](https://blog.rust-lang.org/2018/05/10/Rust-1.26/) [Rust 1.27 announcement](https://blog.rust-lang.org/2018/06/21/Rust-1.27/)
 
 ## Source anchors
 

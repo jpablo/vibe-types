@@ -484,6 +484,10 @@ create_config(host="localhost", port=8080, timeout=30)  # OK
 create_config(host="localhost", port=8080, timeout=30, invalid_key=True)  # error: No parameter named "invalid_key"
 ```
 
+## Release history
+
+Python 3.8 (2019) added `TypedDict`. Python 3.11 (2022) added `Required` and `NotRequired` for individual keys. Python 3.13 (2024) added `ReadOnly` for items a caller may read but may not assign. [PEP 589 · TypedDict](https://peps.python.org/pep-0589/) · [PEP 655 · Required and optional items](https://peps.python.org/pep-0655/) · [PEP 705 · Read-only items](https://peps.python.org/pep-0705/)
+
 ## Source anchors
 
 - [PEP 589 — TypedDict: Type Hints for Dictionaries with a Fixed Set of Keys](https://peps.python.org/pep-0589/)

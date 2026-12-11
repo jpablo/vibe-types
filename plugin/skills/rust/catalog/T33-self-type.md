@@ -134,6 +134,10 @@ fn main() {
 - [-> UC-14](../usecases/UC14-extensibility.md) -- Traits using `Self` allow each implementor to produce its own type, enabling polymorphic construction.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- `where Self: Sized` bounds control which trait methods are available in generic vs dynamic-dispatch contexts.
 
+## Release history
+
+Rust 0.6 (2013) adopted the spelling `Self` for the implementing type of a trait. It was part of stable Rust 1.0 (2015). Rust 1.32 (2019) added the use of `Self` as a constructor or pattern for unit and tuple structs. [Rust 0.6 release notes](https://doc.rust-lang.org/releases.html#version-06-2013-04-03) [Rust 1.0 book on traits](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md) [Rust 1.32 announcement](https://blog.rust-lang.org/2019/01/17/Rust-1.32.0/)
+
 ## Source anchors
 
 - `book/src/ch05-03-method-syntax.md`

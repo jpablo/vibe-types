@@ -1,6 +1,6 @@
 # Termination and Well-Founded Recursion
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 already supported well-founded recursion. Lean 4.0.0 included `termination_by` and `decreasing_by`.
 
 ## What it is
 
@@ -182,6 +182,10 @@ Termination is essential for logical consistency. In Lean's type theory, every w
 
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Termination is one half of totality (the other is exhaustiveness).
 - [→ UC-24](../usecases/UC24-termination.md) — Patterns for writing recursive functions that pass the checker.
+
+## Release history
+
+Lean 3.0 (2017) already provided well-founded recursion. Lean 4.0.0 (2023) shipped the `termination_by` and `decreasing_by` clauses for stating a measure and proving a recursive call decreases. Lean 4.7.0 (2024) made `omega` available in core and began using it in termination proof automation. [Lean 3.0.0 well-founded recursion](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/wf.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean) [Lean 4.7.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.7.0/)
 
 ## Source anchors
 

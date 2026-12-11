@@ -1,6 +1,6 @@
 # Tagless Final
 
-> **Since:** Scala 3.0 (pattern established in Scala 2 with cats/cats-effect; fully supported in Scala 3)
+> **Since:** Scala 2.5 (higher-kinded parameters) and Scala 3.0 (givens and using clauses).
 
 ## What it is
 
@@ -130,6 +130,10 @@ def notifyUser[F[_]: [G[_]] =>> MonadError[G, AppError]](
 - [-> UC09](../usecases/UC09-builder-config.md) -- ReaderT-based interpreters inject configuration into tagless final programs.
 - [-> UC11](../usecases/UC11-effect-tracking.md) -- The `F[_]` constraint in the type signature tracks exactly which effects a computation requires.
 - [-> UC13](../usecases/UC13-state-machines.md) -- Algebras can model state machines where operations are only available in certain states.
+
+## Release history
+
+Scala 2.5 (2007) added higher-kinded parameters such as `F[_]`, which let a tagless-final algebra leave its effect type open. Scala 3.0 (2021) added givens and using clauses for supplying the interpreter's capabilities. Cats and Cats Effect released builds for stable Scala 3 in 2021. [Scala specification change log on higher-kinded parameters in 2.5](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#type-constructor-polymorphism) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on using clauses](https://docs.scala-lang.org/scala3/reference/contextual/using-clauses.html) [Cats 2.6.1 release notes](https://github.com/typelevel/cats/releases/tag/v2.6.1) [Cats Effect 3.1.1 release notes](https://github.com/typelevel/cats-effect/releases/tag/v3.1.1)
 
 ## Source anchors
 

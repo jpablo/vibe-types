@@ -121,6 +121,10 @@ struct InvariantPtr<T> {
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- Correct variance ensures that APIs with lifetimes are sound under subtyping.
 - [-> UC-21](../usecases/UC21-concurrency.md) -- Interior mutability types are invariant, which prevents unsound aliasing in concurrent code.
 
+## Release history
+
+RFC 738 (2014) specified how to infer the variance of type and lifetime parameters in data types. Rust 1.0 (2015) shipped inferred variance and made trait parameters invariant for subtyping. The modern rules apply primarily when a type contains lifetimes. [RFC 738](https://rust-lang.github.io/rfcs/0738-variance.html) [Rust 1.0 release notes](https://doc.rust-lang.org/releases.html#version-100-2015-05-15) [Rust Reference on subtyping and variance](https://doc.rust-lang.org/reference/subtyping.html)
+
 ## Source anchors
 
 - `nomicon/src/subtyping.md`

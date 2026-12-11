@@ -1,10 +1,10 @@
 # Recursive Types
 
-> **Since:** TypeScript 3.7 (recursive type aliases); interfaces always supported
+> **Since:** TypeScript 0.8 (recursive interfaces) and TypeScript 3.7 (additional recursive alias forms).
 
 ## 1. What It Is
 
-TypeScript supports self-referential types in two complementary ways. Recursive interfaces have always been valid: an interface can include properties whose type is the interface itself. Recursive `type` aliases required TypeScript 3.7, which introduced deferred type alias evaluation — before 3.7, the compiler eagerly expanded aliases and immediately detected the cycle as an error. Since 3.7 the compiler defers expansion, making `type JSON = string | number | boolean | null | JSON[] | { [key: string]: JSON }` valid. Recursive conditional types and recursive `infer` patterns are also supported, though TypeScript enforces instantiation limits to prevent non-terminating evaluation — see gotcha 1 for the actual budgets, which depend on the shape of the recursion.
+TypeScript supports self-referential types in two complementary ways. Recursive interfaces have always been valid: an interface can include properties whose type is the interface itself. TypeScript 3.7 deferred the resolution of type arguments in more alias positions. Earlier versions required indirection through an object type or interface for some recursive forms. Since 3.7 the compiler defers expansion, making `type JSON = string | number | boolean | null | JSON[] | { [key: string]: JSON }` valid. Recursive conditional types and recursive `infer` patterns are also supported, though TypeScript enforces instantiation limits to prevent non-terminating evaluation — see gotcha 1 for the actual budgets, which depend on the shape of the recursion.
 
 The idiomatic way to model recursive **sum types** (variants with different shapes) is via **discriminated unions**: a `type` alias that is a union of object types each carrying a `kind` or `tag` discriminant. This combines the power of recursive type aliases with exhaustive narrowing in `switch` statements.
 
@@ -442,3 +442,7 @@ type Folder = {
 - [TypeScript 3.7 Release Notes — Recursive Type Aliases](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html#more-recursive-type-aliases)
 - [TypeScript Handbook — Recursive Types](https://www.typescriptlang.org/docs/handbook/2/objects.html#the-array-type) (see "Recursive Types" section)
 - [TypeScript Deep Dive — Type Aliases](https://basarat.gitbook.io/typescript/type-system/type-alias)
+
+## Release history
+
+TypeScript 0.8 (2012) already allowed an interface to refer to itself. TypeScript 3.7 (2019) let more aliases express recursive types directly, including aliases for recursive arrays and tuples. TypeScript 4.1 (2020) allowed recursion through conditional type branches. [TypeScript 0.8.0 package](https://www.npmjs.com/package/typescript/v/0.8.0) [TypeScript 3.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html) [TypeScript 4.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-1.html)

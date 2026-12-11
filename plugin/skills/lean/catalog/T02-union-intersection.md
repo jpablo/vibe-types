@@ -1,6 +1,6 @@
 # Union & Intersection Types (via Inductive Types and Type Classes)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 had `sum` and classes. Lean 4.0.0 supplied the forms shown here.
 
 ## What it is
 
@@ -118,6 +118,10 @@ def processIfValid [Serializable α] [Validatable α] (x : α) : Option String :
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Custom inductives model domain unions; type class constraints model capability intersections.
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Sum types require exhaustive case handling.
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Multiple type class constraints specify required capabilities.
+
+## Release history
+
+Lean 3.0 (2017) defined `sum` for tagged alternatives and supported classes with inherited requirements. Lean 4.0.0 (2023) included the current `Sum` type and `class ... extends` syntax. These features express a tagged choice or a group of capabilities. [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 3.0.0 monad classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/monad.lean) [Lean 4.0.0 core types](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Core.lean) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean)
 
 ## Source anchors
 

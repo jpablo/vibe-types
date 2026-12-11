@@ -1,6 +1,6 @@
 # Type Assertions & Coercions
 
-> **Since:** TypeScript 1.0 (`as` assertions); `satisfies` since TypeScript 4.9
+> **Since:** TypeScript 1.6 (`as` assertions); `satisfies` since TypeScript 4.9
 
 ## 1. What It Is
 
@@ -636,3 +636,7 @@ Often appears after `as` narrows a union to `never` through exhaustive narrowing
 - [MDN — `Number()` constructor](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/Number)
 - [MDN — `Symbol.toPrimitive`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/toPrimitive)
 - [TypeScript Deep Dive — Type Assertion](https://basarat.gitbook.io/typescript/type-system/type-assertion)
+
+## Release history
+
+TypeScript 1.6 (2015) added `value as Type` as an alternative to angle-bracket assertions. TypeScript 4.9 (2022) added `satisfies` to check that an expression meets a type constraint while preserving its inferred type. [TypeScript 1.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-6.html) [TypeScript 4.9 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html)

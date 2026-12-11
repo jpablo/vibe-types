@@ -1,6 +1,6 @@
 # Coherence & Instance Resolution (via Scoping Rules)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 already supported instance priorities. Lean 4.0.0 included scoped instances.
 
 ## What it is
 
@@ -130,6 +130,10 @@ instance fmtB : Format Nat where
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Instance resolution determines which implementations are used in generic code.
 - [→ UC-10](../usecases/UC10-encapsulation.md) — Scoped instances control the visibility boundary of type class implementations.
+
+## Release history
+
+Lean 3.0 (2017) already supported priorities for competing instances. Lean 4.0.0 (2023) supported local and scoped instances and default instances for fallback searches. A library can use these controls to determine which dictionaries are visible and preferred. [Lean 3.0.0 instance priority test](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/priority_test.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 instance registration](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Meta/Instances.lean) [Lean 4.0.0 instance solver](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Meta/SynthInstance.lean)
 
 ## Source anchors
 

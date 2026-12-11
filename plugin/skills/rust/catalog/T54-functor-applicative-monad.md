@@ -145,6 +145,10 @@ Unlike Scala's for-comprehensions or Lean's `do`, Rust's `?` only handles the **
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Iterator combinators encode stateful pipelines as lazy, composable chains.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- `map` and `and_then` consume owned values, enforcing move semantics through the chain.
 
+## Release history
+
+`Iterator`, `Option`, and `Result` were stable in Rust 1.0 (2015), with operations such as `map`, `flat_map`, and `and_then` on the respective types. Rust 1.13 (2016) added `?` for sequencing fallible operations with early return. These abstractions are exposed through the standard library's concrete APIs. [Iterator stability record](https://doc.rust-lang.org/std/iter/trait.Iterator.html) [Option stability record](https://doc.rust-lang.org/std/option/enum.Option.html) [Result stability record](https://doc.rust-lang.org/std/result/enum.Result.html) [Rust 1.13 announcement](https://blog.rust-lang.org/2016/11/10/Rust-1.13/)
+
 ## Source anchors
 
 - `book/src/ch06-02-match.md` (Option pattern matching)

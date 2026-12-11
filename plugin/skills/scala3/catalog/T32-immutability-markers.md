@@ -1,6 +1,6 @@
 # Immutability Markers
 
-> **Since:** Scala 1.0 (`val`, `final`) | Scala 3 continues and strengthens these
+> **Since:** `val` documented in 2004. Scala 2.6 added `lazy val`.
 
 ## What it is
 
@@ -181,8 +181,12 @@ exhaustiveness. See gotcha 6.
 - [-> UC02](../usecases/UC02-domain-modeling.md) — Immutable case classes model domain entities safely.
 - [-> UC10](../usecases/UC10-encapsulation.md) — `final` + `private` + `val` form defense-in-depth encapsulation.
 
+## Release history
+
+The 2004 Scala overview distinguishes immutable `val` bindings from writable `var` bindings. Scala 2.6 (2007) added `lazy val`. Scala 2 also used `final` to prevent overriding and retained constant types for some `final val` definitions. Scala 2.13 (2019) added surface syntax for literal types, so a caller could write a type annotation such as `val exact: 100` to check the inferred constant type. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala specification change log on lazy values](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#lazy-values) [SIP-23 on literal-based singleton types](https://docs.scala-lang.org/sips/42.type.html) [Scala 2.13 release](https://scala-lang.org/download/2.13.0.html)
+
 ## Source anchors
 
-- [Scala 3 Reference — Final](https://docs.scala-lang.org/scala3/reference/other-new-features/final.html)
+- [Scala 3 specification on final definitions](https://scala-lang.org/files/archive/spec/3.4/05-classes-and-objects.html#final)
 - [Scala 3 Book — Variables and Data Types](https://docs.scala-lang.org/scala3/book/taste-vars-data-types.html)
 - [Scala 3 Reference — Sealed Classes](https://docs.scala-lang.org/scala3/reference/other-new-features/sealed-classes.html)

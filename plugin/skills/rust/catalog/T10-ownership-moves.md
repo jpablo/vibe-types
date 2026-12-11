@@ -252,6 +252,10 @@ Moving a field out of a struct that implements `Drop` would leave the struct in 
 - [→ UC-20](../usecases/UC20-ownership-apis.md) — Designing APIs that encode ownership transfer and borrowing contracts in their signatures.
 - [→ UC-21](../usecases/UC21-concurrency.md) — Thread-safety relies on ownership transfer (`Send`) to prevent data races.
 
+## Release history
+
+Rust 0.1 (2012) already included unique pointers, move semantics, and destructors. Rust 0.5 (2012) made moves implicit for values that could not be copied. Stable Rust 1.0 (2015) documented the ownership and move rules used by the examples. [Rust 0.1 release notes](https://doc.rust-lang.org/releases.html#version-01--2012-01-20) [Rust 0.5 release notes](https://doc.rust-lang.org/releases.html#version-05-2012-12-21) [Rust 1.0 book on ownership](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/ownership.md)
+
 ## Source anchors
 
 - `book/src/ch04-01-what-is-ownership.md`

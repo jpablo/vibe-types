@@ -1,6 +1,6 @@
 # Context Functions (`T ?=> U`) and Context Bounds (`F : Monad`)
 
-> **Since:** Scala 3.0 | **Latest changes:** Scala 3.6 (named context bounds with `as`, aggregate bounds `{Ord, Show}`, context bounds on type members and polymorphic functions)
+> **Since:** Scala 2.8 (context bounds) and Scala 3.0 (context functions) | **Latest changes:** Scala 3.6 (named context bounds with `as`, aggregate bounds `{Ord, Show}`, context bounds on type members and polymorphic functions)
 
 ## What it is
 
@@ -70,3 +70,7 @@ def reduce[A: Monoid as m](xs: List[A]): A =
 - [T41](T41-match-types.md) Match types can serve as the result type of context-bounded methods for conditional returns.
 - [T22](T22-callable-typing.md) Polymorphic function types compose with context bounds for polymorphic, context-dependent values.
 - [T05](T05-type-classes.md) Givens and using clauses are the supply-side counterpart to the demand expressed by context bounds and context functions.
+
+## Release history
+
+Scala 2.8 (2010) added context bounds. Scala 3.0 (2021) added the context function type `T ?=> U`. Scala 3.6 (2024) added named and aggregate context bounds and extended context bounds to abstract type members and polymorphic function types. [Scala specification change log on context bounds in 2.8](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#changes-in-version-2-8-0) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on context functions](https://docs.scala-lang.org/scala3/reference/contextual/context-functions.html) [Scala 3.6.2 announcement](https://www.scala-lang.org/news/3.6.2/) [SIP-64 on context bounds and givens](https://docs.scala-lang.org/sips/sips/typeclasses-syntax.html)

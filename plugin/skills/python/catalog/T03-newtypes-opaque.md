@@ -551,6 +551,10 @@ With a plain `str` parameter, `convert_amount(100, "BTC")` compiles and fails wi
 - [-> UC01](../usecases/UC01-invalid-states.md) — Public API signatures that distinguish semantic types.
 - [-> UC02](../usecases/UC02-domain-modeling.md) — Data pipeline stages where IDs and measurements must not be confused.
 
+## Release history
+
+Python 3.5.2 (2016) added `typing.NewType`. Python 3.10 (2021) changed it from a function to a class. Calling a declared new type still returns the argument unchanged at run time. [PEP 484 · NewType specification](https://peps.python.org/pep-0484/) · [NewType version notes](https://docs.python.org/3/library/typing.html#typing.NewType)
+
 ## Source anchors
 
 - [PEP 484 — Type Hints (NewType section)](https://peps.python.org/pep-0484/#newtype-helper-function)

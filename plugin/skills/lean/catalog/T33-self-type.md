@@ -1,6 +1,6 @@
 # Self Type (via Dependent Types)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 included type-valued fields and dependent pairs. Lean 4.0.0 included the syntax shown here.
 
 ## What it is
 
@@ -148,6 +148,10 @@ def replicateV (n : Nat) (x : α) : { xs : List α // xs.length = n } :=
 
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Type parameters model domain types precisely without Self indirection.
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Type class type parameters serve as Self in generic interfaces.
+
+## Release history
+
+Lean 3.0 (2017) already included structures and dependent pairs. An operation can take an explicit receiver and use its type in the result, and a dependent pair can package a type with its implementation. Lean 4.0.0 (2023) shipped the current field notation and `Sigma` syntax used in the encodings. [Lean 3.0.0 structure examples](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/struct_value.lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 application elaborator](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Elab/App.lean) [Lean 4.0.0 core types](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Core.lean)
 
 ## Source anchors
 

@@ -293,6 +293,10 @@ error[E0770]: the type of const parameters must not depend on other
 - [-> UC-18](../usecases/UC18-type-arithmetic.md) — Encoding value-level invariants (lengths, capacities, dimensions) into types so the compiler can enforce them.
 - [-> UC-14](../usecases/UC14-extensibility.md) — Const-generic traits enable extensible interfaces parameterized by compile-time values (e.g., buffer sizes, protocol versions).
 
+## Release history
+
+Rust 1.51 (2021) stabilized a first subset of const generics. Types and functions could take parameters such as `const N: usize` and use them for array lengths. The release limited const parameter types and expressions, so the basic array-length examples require only that initial subset. [Rust 1.51 announcement](https://blog.rust-lang.org/2021/03/25/Rust-1.51.0/)
+
 ## Source anchors
 
 - `rust/src/doc/reference/src/items/generics.md`

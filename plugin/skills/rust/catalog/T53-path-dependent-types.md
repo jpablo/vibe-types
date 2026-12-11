@@ -175,6 +175,10 @@ fn build_pair<F: CollectionFamily, T: Clone>(x: T) -> F::Collection<T> {
 - [-> UC-14](../usecases/UC14-extensibility.md) -- Traits with associated types define extension points; new impls provide new type answers.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Constraining associated types in bounds narrows generic code to specific type families.
 
+## Release history
+
+Associated types shipped in Rust 1.0 (2015), following RFC 195 (2014). A projection such as `<T as Trait>::Item` selects the type supplied by an implementation. Rust 1.65 (2022) stabilized generic associated types, which can also take parameters. [RFC 195](https://rust-lang.github.io/rfcs/0195-associated-items.html) [Rust 1.0 book on associated type projections](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/associated-types.md) [Rust 1.65 announcement](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/)
+
 ## Source anchors
 
 - *The Rust Programming Language* -- Ch. 20.2 "Advanced Traits: Associated Types"

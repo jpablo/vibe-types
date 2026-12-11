@@ -103,6 +103,10 @@ fn main() {
 - [-> UC-14](../usecases/UC14-extensibility.md) -- Callback-based APIs use `Fn` traits to let callers inject behavior without subclassing.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- `FnOnce` captures encode ownership transfer into callback contracts.
 
+## Release history
+
+Rust 0.1 (2012) already had function types and closures. Stable Rust 1.0 (2015) shipped callable bounds using `Fn`, `FnMut`, and `FnOnce`, which distinguish shared calls, mutable calls, and calls that can consume their captures. [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#function-types) [Rust 1.0 release notes](https://doc.rust-lang.org/releases.html#version-100-2015-05-15) [Rust 1.0 book on closures](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/closures.md)
+
 ## Source anchors
 
 - `book/src/ch13-01-closures.md`

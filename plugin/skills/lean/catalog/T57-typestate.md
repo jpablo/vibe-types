@@ -1,6 +1,6 @@
 # Typestate
 
-> **Since:** Lean 4 (stable); indexed inductive types since Lean 4.0
+> **Since:** Lean 3.0 already supported indexed inductive types.
 
 ## What it is
 
@@ -179,6 +179,10 @@ inductive Process : Phase → Type where
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Indexed types make invalid state transitions a type error by construction.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- State indices act as type-level constraints that restrict which operations are available.
 - [-> UC-11](../usecases/UC11-effect-tracking.md) -- State-indexed types track resource lifecycle (open/closed, connected/disconnected) at the type level.
+
+## Release history
+
+Lean 3.0 (2017) already supported indexed inductive families, including equality indexed by its second value. Lean 4.0.0 (2023) shipped the `inductive ... where` syntax used to give each typestate constructor a specific state index. The type checker can then require the correct state at a transition. [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean)
 
 ## Source anchors
 

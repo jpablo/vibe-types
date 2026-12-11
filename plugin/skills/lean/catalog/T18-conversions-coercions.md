@@ -1,6 +1,6 @@
 # Coercions and Coe
 
-> **Since:** Lean 4 (stable)
+> **Since:** Coercions documented in 2015. Lean 4.0.0 included the `Coe` family.
 
 ## What it is
 
@@ -198,6 +198,10 @@ In the proof world, coercions enable smooth mathematical notation. Mathlib uses 
 
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Coercions provide smooth conversions between domain types and their underlying representations.
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Coercions participate in type class resolution, enabling flexible generic code.
+
+## Release history
+
+Lean's February 2015 presentation describes coercion insertion in the elaborator. Lean 3.0 (2017) implemented this through classes such as `has_coe` and `has_coe_to_fun`. Lean 4.0.0 (2023) shipped the `Coe` family, including coercions to functions or sorts and coercions that depend on the source value. [de Moura, Lean presentation (February 2015)](https://lean-lang.org/presentations/20150218_MSR/) [Lean 3.0.0 coercion classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/coe.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 coercion classes](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Coe.lean)
 
 ## Source anchors
 

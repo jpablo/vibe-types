@@ -250,6 +250,10 @@ error[E0107]: missing generics for struct `HashMap`
 - [-> UC-04](../usecases/UC04-generic-constraints.md) — Reusable data-processing pipelines where input and output types vary but share trait contracts.
 - [-> UC-18](../usecases/UC18-type-arithmetic.md) — Generic type parameters and const generics encoding sizes, dimensions, or capacities so mismatches are caught at compile time.
 
+## Release history
+
+Rust 0.1 (2012) already supported generic functions constrained by interfaces, the predecessors of traits. Rust 0.12 (2014) introduced `where` clauses and allowed trait bounds on generic structs and enums. The modern syntax was part of Rust 1.0 (2015). [Rust 0.1 release notes](https://doc.rust-lang.org/releases.html#version-01--2012-01-20) [Rust 0.12 release notes](https://doc.rust-lang.org/releases.html#version-0120-2014-10-09) [Rust 1.0 book on generic bounds](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md)
+
 ## Source anchors
 
 - `book/src/ch10-01-syntax.md`

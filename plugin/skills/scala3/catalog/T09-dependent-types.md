@@ -145,9 +145,13 @@ In Lean, a Sigma type `(a : α) × β a` packages a value with a type that depen
 - [-> UC01](../usecases/UC01-invalid-states.md) Path-dependent types and singleton types prevent invalid key-value combinations at compile time.
 - [-> UC12](../usecases/UC12-compile-time.md) Match types and compiletime ops move computation to compile time, catching errors before runtime.
 
+## Release history
+
+The 2004 Scala overview documents path-dependent member types such as `c.T`. Scala 2.13 (2019) added literal singleton types under SIP-23. Scala 3.0 (2021) added dependent function types whose result can mention the argument, and match types that compute a type from the shape of another type. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 2.13.0 release](https://scala-lang.org/download/2.13.0.html) [SIP-23 on literal-based singleton types](https://docs.scala-lang.org/sips/42.type.html) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on dependent function types](https://docs.scala-lang.org/scala3/reference/new-types/dependent-function-types.html) [Scala 3 reference on match types](https://docs.scala-lang.org/scala3/reference/new-types/match-types.html)
+
 ## Source anchors
 
 - [Scala 3 Reference -- Match Types](https://docs.scala-lang.org/scala3/reference/new-types/match-types.html)
 - [Scala 3 Reference -- Dependent Function Types](https://docs.scala-lang.org/scala3/reference/new-types/dependent-function-types.html)
-- [Scala 3 Reference -- Literal Types](https://docs.scala-lang.org/scala3/reference/new-types/literal-types.html)
+- [Scala 3 specification on literal types](https://scala-lang.org/files/archive/spec/3.4/03-types.html#literal-types)
 - [Scala 3 Reference -- compiletime Operations](https://docs.scala-lang.org/scala3/reference/metaprogramming/compiletime-ops.html)

@@ -102,3 +102,7 @@ class SortedSet[A : Ord] extends Sorted:
 - [UC19](../usecases/UC19-serialization.md) Recursive codec derivation with by-name evidence
 - [T05](T05-type-classes.md) Trait-level type-class requirements via deferred givens
 - [UC07](../usecases/UC07-callable-contracts.md) Magnet-pattern APIs with Conversion instances
+
+## Release history
+
+The 2004 Scala overview describes implicit conversions as views. Scala 2.13 (2019) added by-name implicit parameters. Scala 3.0 (2021) added `Conversion[A, B]` for expressing conversions as given instances. Scala 3.6 (2024) added deferred givens, which let a trait require evidence from the eventual subclass. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 2.13.0 release notes](https://github.com/scala/scala/releases/tag/v2.13.0) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on implicit conversions](https://docs.scala-lang.org/scala3/reference/changed-features/implicit-conversions.html) [SIP-64 on context bounds and givens](https://docs.scala-lang.org/sips/sips/typeclasses-syntax.html)

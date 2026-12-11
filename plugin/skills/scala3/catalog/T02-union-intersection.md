@@ -58,3 +58,7 @@ def help(id: UserName | Password): String = id match
 - [T53](T53-path-dependent-types.md) Dependent function types can return intersection-typed results where the path-dependent member combines capabilities.
 - [T05](T05-type-classes.md) Given instances can require combined evidence by stacking context bounds: `given [T: Ord : Show] => Ord[List[T]]` (or `[T: {Ord, Show}]`, Scala 3.6+). Note that `[T: Ord & Show]` is a *kind* error -- a context bound takes type constructors, not an intersection of them.
 - [T42](T42-context-functions.md) Context functions can use union types as the parameter type to accept alternative capability providers.
+
+## Release history
+
+Scala 2 used compound types such as `A with B` when one value had to meet multiple requirements. Scala 3.0 (2021) added `A & B` for intersection types and `A | B` for union types. The union syntax allows alternatives without declaring a shared superclass for them. [Scala 2.13 specification on compound types](https://www.scala-lang.org/files/archive/spec/2.13/03-types.html#compound-types) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on intersection types](https://docs.scala-lang.org/scala3/reference/new-types/intersection-types.html) [Scala 3 reference on union types](https://docs.scala-lang.org/scala3/reference/new-types/union-types.html)

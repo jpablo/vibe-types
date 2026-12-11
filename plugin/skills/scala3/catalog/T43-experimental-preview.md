@@ -1,10 +1,10 @@
-# Experimental & Preview: Named Type Arguments, `into`, Modularity
+# Named Type Arguments, `into`, and Modularity
 
-> **Status:** Mixed -- Named type args: experimental since 3.0 | `into`: preview since 3.8 | Modularity: experimental
+> **Status:** Named type arguments: experimental since 3.0 | `into`: preview in 3.8 and stable in 3.9 | Modularity: experimental since 3.5
 
 ## What it is
 
-This document covers three forward-looking Scala 3 features at different maturity stages. **Named type arguments** (experimental) let callers bind type parameters by name rather than position, allowing unneeded parameters to be inferred. **The `into` type** (preview, since Scala 3.8) provides fine-grained control over where implicit conversions using `scala.Conversion` are allowed, removing the need for a blanket `import scala.language.implicitConversions`. **Modularity improvements** (experimental; opt in with `import scala.language.experimental.modularity`, or equivalently the `-language:experimental.modularity` flag — `-source:future` is *not* required) add `tracked` class parameters, applied constructor types, and refined-type parents, making dependent-typing-based module composition in Scala as natural as SML functors -- without the infamous `Aux` pattern.
+**Named type arguments** (experimental) let callers bind type parameters by name rather than position, allowing unneeded parameters to be inferred. **The `into` type** (stable since Scala 3.9) provides fine-grained control over where implicit conversions using `scala.Conversion` are allowed, removing the need for a blanket `import scala.language.implicitConversions`. **Modularity improvements** (experimental; opt in with `import scala.language.experimental.modularity`, or equivalently the `-language:experimental.modularity` flag — `-source:future` is *not* required) add `tracked` class parameters, applied constructor types, and refined-type parents, making dependent-typing-based module composition in Scala as natural as SML functors -- without the infamous `Aux` pattern.
 
 ## What constraint it lets you express
 
@@ -87,3 +87,7 @@ object intOrdering extends Ordering:
 - [T05](T05-type-classes.md) Type class patterns: `tracked` and modularity improvements simplify the `Aux` pattern for type classes with associated types.
 - [T42](T42-context-functions.md) Context functions: `into` parameters compose with context function types for ergonomic DSL design.
 - [UC14](../usecases/UC14-extensibility.md) Module composition: `SetFunctor`-style patterns replace SML functors in Scala.
+
+## Release history
+
+Scala 3.0 (2021) included an experimental switch for named type arguments. Scala 3.5 (2024) included the experimental modularity switch. An earlier experimental form of `into` used a different interface. The SIP-71 version entered preview in Scala 3.8 (2026) and became stable in Scala 3.9 (2026). [Scala 3.0.0 feature declarations](https://github.com/scala/scala3/blob/3.0.0/library/src/scala/runtime/stdLibPatches/language.scala#L1) [Scala 3.5.0 feature declarations](https://github.com/scala/scala3/blob/3.5.0/library/src/scala/runtime/stdLibPatches/language.scala#L1) [Scala 3 reference on modularity](https://docs.scala-lang.org/scala3/reference/experimental/modularity.html) [Scala 3.8 announcement](https://www.scala-lang.org/news/3.8/) [Scala 3.9 announcement](https://www.scala-lang.org/news/3.9/)

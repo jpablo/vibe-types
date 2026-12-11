@@ -1,6 +1,6 @@
 # Associated Types (via Structure Fields)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 supported structures with type-valued fields.
 
 ## What it is
 
@@ -137,6 +137,10 @@ parameter an `outParam` at all.
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Associated types via `outParam` enable generic programming over containers with determined element types.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Type-valued fields model domain schemas where each entity has an associated data type.
+
+## Release history
+
+Lean 3.0 (2017) already defined structures with type-valued fields. A projection can select a type supplied by the implementation, and later fields can use that type. Lean 4.0.0 (2023) retains this form in structures and classes. [Lean 3.0.0 type-valued structure example](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/heap.lean) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean)
 
 ## Source anchors
 

@@ -303,6 +303,10 @@ error[E0046]: not all trait items implemented, missing: `summarize`
 | [rayon](https://docs.rs/rayon) | Data parallelism via `ParallelIterator` trait — drop-in parallel `iter()` using trait extension methods |
 | [tower](https://docs.rs/tower) | `Service` trait for async request/response middleware — composable, trait-driven service stacks |
 
+## Release history
+
+Rust 0.1 (2012) supported dispatch through interface constraints. Rust 0.6 (2013) adopted `impl Trait for Type` for trait implementations. Traits, their implementations, and their use as generic bounds were stable in Rust 1.0 (2015). [Rust 0.1 release notes](https://doc.rust-lang.org/releases.html#version-01--2012-01-20) [Rust 0.6 release notes](https://doc.rust-lang.org/releases.html#version-06-2013-04-03) [Rust 1.0 book on traits](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md)
+
 ## Source anchors
 
 - `book/src/ch10-02-traits.md`

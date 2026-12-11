@@ -1,6 +1,6 @@
 # Type Narrowing via Dependent Pattern Matching
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 supported dependent pattern matching.
 
 ## What it is
 
@@ -121,6 +121,10 @@ Adding `.blue` makes it compile. If a new constructor is added to `Color` later,
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Narrowing ensures only valid states are reachable in each branch.
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Exhaustive matching guarantees every case is handled.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Dependent narrowing refines domain constraints per branch.
+
+## Release history
+
+Lean 3.0 (2017) already supported dependent patterns, including matches whose result type depends on the constructor or index. Lean 4.0.0 (2023) shipped its own match elaborator and the `match ... with` form used in these examples. [Lean 3.0.0 dependent matching test](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/match_convoy.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 match elaborator](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Elab/Match.lean)
 
 ## Source anchors
 

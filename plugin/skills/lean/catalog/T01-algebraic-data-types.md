@@ -1,6 +1,6 @@
 # Inductive Types and Pattern Matching
 
-> **Since:** Lean 4 (stable)
+> **Since:** Inductive types documented in 2015. Lean 4.0.0 included the current declaration syntax.
 
 ## What it is
 
@@ -144,6 +144,10 @@ Lean's `inductive` types correspond to Scala 3's `enum`. Scala's GADTs (`case In
 - [→ UC-01](../usecases/UC01-invalid-states.md) — Use inductive types to make invalid states unrepresentable.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Inductive families model domain invariants as type indices.
 - [→ UC-03](../usecases/UC03-exhaustiveness.md) — Exhaustive matching ensures every case is handled.
+
+## Release history
+
+Lean's February 2015 presentation describes inductive types as a core building block. By Lean 3.0 (2017), the standard library used them for natural numbers, lists, and alternatives, and the equation compiler supported definitions by pattern matching. Lean 4.0.0 (2023) shipped the `inductive ... where` form and the pattern syntax used here. [de Moura, Lean presentation (February 2015)](https://lean-lang.org/presentations/20150218_MSR/) [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 3.0 pattern matching tests](https://github.com/leanprover/lean3/tree/v3.0.0/tests/lean/run) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean)
 
 ## Source anchors
 

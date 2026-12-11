@@ -110,6 +110,10 @@ fn main() {
 - [-> UC-01](../usecases/UC01-invalid-states.md) -- Mandatory field initialization and private fields ensure only valid instances are constructible.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- Structs with owned fields model resource ownership; partial moves let fields transfer independently.
 
+## Release history
+
+The Rust 0.1 reference (2012) documented named-field records. Rust 0.4 (2012) introduced the nominal `struct` syntax. Rust 1.0 (2015) supported named-field structs and struct update syntax. Rust 1.17 (2017) added field initializer shorthand such as `Point { x, y }`. [Rust 0.1 reference](https://github.com/rust-lang/rust/blob/release-0.1/doc/rust.md#record-types) [Rust 0.4 release notes](https://doc.rust-lang.org/releases.html#version-04-2012-10-15) [Rust 1.0 book on structs](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/structs.md) [Rust 1.17 announcement](https://blog.rust-lang.org/2017/04/27/Rust-1.17/)
+
 ## Source anchors
 
 - `book/src/ch05-01-defining-structs.md`

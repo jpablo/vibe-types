@@ -1,6 +1,6 @@
 # Structural Typing
 
-> **Since:** TypeScript 1.0 (core design principle)
+> **Since:** TypeScript 0.8 (first public release)
 
 ## 1. What It Is
 
@@ -688,3 +688,7 @@ The exception: when you hand a brand-new piece of material (a fresh object liter
 - [TypeScript 4.9 release notes — `satisfies` operator](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator)
 - [TypeScript deep dive — Freshness / Excess Property Checking](https://basarat.gitbook.io/typescript/type-system/freshness)
 - [TypeScript FAQ — Why are function parameters bivariant?](https://github.com/Microsoft/TypeScript/wiki/FAQ#why-are-function-parameters-bivariant)
+
+## Release history
+
+Structural compatibility was present in the first public TypeScript release, 0.8 (2012). For example, separately declared interfaces with compatible members could be used in the same assignment. [TypeScript 0.8.0 package](https://www.npmjs.com/package/typescript/v/0.8.0) [TypeScript handbook on type compatibility](https://www.typescriptlang.org/docs/handbook/type-compatibility.html)

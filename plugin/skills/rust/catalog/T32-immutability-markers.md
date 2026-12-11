@@ -119,6 +119,10 @@ fn main() {
 - [-> UC-21](../usecases/UC21-concurrency.md) -- `Mutex` and `RwLock` provide interior mutability that is safe across threads.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- The `&T` / `&mut T` distinction shapes API design around shared reads vs exclusive writes.
 
+## Release history
+
+Stable Rust 1.0 (2015) made local bindings immutable by default and supported explicit mutation with `mut` and `&mut`. The standard library's `Cell` and `RefCell` were also stable in 1.0, making interior mutability available through library types. [Rust 1.0 book on mutability](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/mutability.md) [Cell stability record](https://doc.rust-lang.org/std/cell/struct.Cell.html) [RefCell stability record](https://doc.rust-lang.org/std/cell/struct.RefCell.html)
+
 ## Source anchors
 
 - `book/src/ch03-01-variables-and-mutability.md`

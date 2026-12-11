@@ -462,3 +462,7 @@ const id = parseIdOrFail("123"); // directly number
 - [TypeScript Handbook — Functions: `never` return type](https://www.typescriptlang.org/docs/handbook/2/functions.html#never)
 - [TypeScript Handbook — Conditional Types: distributive conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html#distributive-conditional-types)
 - TypeScript source: `lib/lib.es5.d.ts` — `Exclude`, `Extract`, `NonNullable` implementations
+
+## Release history
+
+TypeScript 2.0 (2016) introduced `never` for values that cannot occur and functions that cannot return normally. TypeScript 4.9 (2022) added `satisfies`, which can be used with `never` to check the exhaustiveness of a branch analysis. [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html) [TypeScript 4.9 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html)

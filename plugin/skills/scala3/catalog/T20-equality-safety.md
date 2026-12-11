@@ -72,3 +72,7 @@ Id(1) == Id(2)         // error[E172]: Values of types Id and Id cannot be compa
 - [UC15](../usecases/UC15-equality.md) Preventing accidental equality comparisons in domain models
 - [UC15](../usecases/UC15-equality.md) Safe equality for ADT hierarchies
 - [UC15](../usecases/UC15-equality.md) Hardening collection lookups with type-safe equality
+
+## Release history
+
+Scala 3.0 (2021) introduced multiversal equality. With `strictEquality` enabled, the compiler requires `CanEqual` evidence for comparisons such as `a == b`. Scala 3.8 (2026) added an experimental option for matching enum cases and case objects under strict equality without having to supply comparison evidence for the pattern. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on multiversal equality](https://docs.scala-lang.org/scala3/reference/contextual/multiversal-equality.html) [Scala 3.8 announcement](https://www.scala-lang.org/news/3.8/)

@@ -1,6 +1,6 @@
 # Context Functions (via Instance Arguments)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 already supported instance-implicit binders. Lean 4.0.0 shipped the current solver.
 
 ## What it is
 
@@ -135,6 +135,10 @@ def applyTwice (f : Cmp) (a b c : Nat) : Nat := f (f a b) c
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Instance arguments are the mechanism for expressing generic constraints.
 - [→ UC-11](../usecases/UC11-effect-tracking.md) — Monadic contexts can be threaded via instance arguments for effect-related type classes.
+
+## Release history
+
+Lean 3.0 (2017) already used bracketed instance arguments for operations that require a type-class dictionary. Lean 4.0.0 (2023) retained instance arguments and shipped the tabled solver that fills them in. The same binder form works in a callable parameter's type. [Lean 3.0.0 monad classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/monad.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 term parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Term.lean) [Lean 4.0.0 instance solver](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Meta/SynthInstance.lean)
 
 ## Source anchors
 

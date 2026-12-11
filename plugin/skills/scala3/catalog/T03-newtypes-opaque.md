@@ -76,3 +76,7 @@ val r: Access.Permissions = Access.Read  // OK -- Permission <: Permissions
 - [UC02](../usecases/UC02-domain-modeling.md) Units-of-measure without runtime overhead
 - [UC10](../usecases/UC10-encapsulation.md) Encapsulation of internal representations in library APIs
 - [UC17](../usecases/UC17-variance.md) Permission systems with subtype-bounded opaque types
+
+## Release history
+
+Scala 2.10 (2013) added value classes as a way to give values a distinct type with limited wrapping overhead. Scala 3.0 (2021) introduced opaque type aliases. The compiler can use the underlying type in the defining scope while clients see the opaque type. [SIP-15 on value classes](https://docs.scala-lang.org/sips/value-classes.html) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on opaque type aliases](https://docs.scala-lang.org/scala3/reference/other-new-features/opaques.html)

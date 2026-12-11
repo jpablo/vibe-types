@@ -1,6 +1,6 @@
 # Self Types
 
-> **Since:** Scala 3.0 (inherited from Scala 2; syntax unchanged)
+> **Since:** Scala 2.4 (`self: T =>`) and Scala 2.6.1 (`this: T =>`).
 
 ## What it is
 
@@ -212,6 +212,10 @@ This is different from `extends HasLogger`, which says "I *am* a HasLogger" and 
 - [-> UC10](../usecases/UC10-encapsulation.md) Encapsulating module dependencies without inheritance
 - [-> UC11](../usecases/UC11-effect-tracking.md) Capability requirements via self-type annotations
 - [-> UC14](../usecases/UC14-extensibility.md) Extensible module systems using the cake pattern
+
+## Release history
+
+The 2004 Scala overview describes self types. Scala 2.4 (2007) introduced syntax such as `self: Required =>` to name and constrain the self reference. Scala 2.6.1 (2007) let authors use `this: Required =>` directly. Scala 3 retained both forms. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala specification change log on self aliases in 2.4](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#new-syntax-for-self-aliases-and-self-types) [Scala specification change log on self types in 2.6.1](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#self-types) [Scala 3 specification on classes and objects](https://scala-lang.org/files/archive/spec/3.4/05-classes-and-objects.html)
 
 ## Source anchors
 

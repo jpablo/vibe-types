@@ -1,6 +1,6 @@
 # Variance & Subtyping
 
-> **Since:** TypeScript 1.x (structural subtyping); `--strictFunctionTypes` since TypeScript 2.6; explicit `in`/`out`/`in out` variance markers since TypeScript 4.7
+> **Since:** TypeScript 0.8 (structural subtyping); `--strictFunctionTypes` since TypeScript 2.6; explicit `in`/`out`/`in out` variance markers since TypeScript 4.7
 
 ## 1. What It Is
 
@@ -469,3 +469,7 @@ interface ReaderAnnotated<out T> { get(): T; }
 - [TypeScript 4.7 release notes — Explicit variance annotations](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-7.html)
 - [TypeScript Handbook — Type Compatibility](https://www.typescriptlang.org/docs/handbook/type-compatibility.html)
 - [TypeScript FAQ — Why are function parameters bivariant?](https://github.com/microsoft/TypeScript/wiki/FAQ#why-are-function-parameters-bivariant)
+
+## Release history
+
+TypeScript 0.8 (2012) already checked assignments by the shape of the types. TypeScript 2.6 (2017) introduced `strictFunctionTypes` and contravariant checking of function parameters in that mode, with an exception for methods. TypeScript 4.7 (2022) added optional variance annotations on type parameters. [TypeScript 0.8.0 package](https://www.npmjs.com/package/typescript/v/0.8.0) [TypeScript 2.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html) [TypeScript 4.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-7.html)

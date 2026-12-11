@@ -649,6 +649,10 @@ def cleanup(resource: Closeable) -> None:
 cleanup(File())  # OK — no adapter needed
 ```
 
+## Release history
+
+Python 3.8 (2019) added `typing.Protocol`. Before an object can satisfy a protocol, the checker verifies the required members. This release also added `runtime_checkable` for a run-time member check. [PEP 544 · Protocols](https://peps.python.org/pep-0544/)
+
 ## Source anchors
 
 - [PEP 544 — Protocols: Structural subtyping (static duck typing)](https://peps.python.org/pep-0544/)

@@ -441,3 +441,7 @@ type ConfigMeta = Requiredness<Config>;
   every property *required* and merely widens the non-`K` ones with `undefined`, so under
   `exactOptionalPropertyTypes` callers must pass every key explicitly — strictly worse than the
   intersection it was meant to improve on.
+
+## Release history
+
+TypeScript 2.8 (2018) introduced conditional types, distributivity over unions, and `infer` bindings in the condition. TypeScript 4.1 (2020) allowed a conditional type to refer to itself in its branches. [TypeScript 2.8 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-8.html) [TypeScript 4.1 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-1.html)

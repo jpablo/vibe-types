@@ -175,3 +175,7 @@ def setForExpr[T: Type](using Quotes): Expr[Set[T]] =
 - [UC12](../usecases/UC12-compile-time.md) Custom compile-time error messages for domain-specific validation.
 - [T16](T16-compile-time-ops.md) Entry point: `inline def` + `${ ... }` connects inline (doc 17) to macros.
 - [UC12](../usecases/UC12-compile-time.md) Runtime multi-stage programming with `scala.quoted.staging`.
+
+## Release history
+
+Scala 2.10 (2013) shipped experimental def macros. Scala 3.0 (2021) introduced a different macro API based on typed quotations, splices, and inline entry points. A macro can construct code as an `Expr[T]` and splice it into the caller. [Scala 2 def macro documentation](https://docs.scala-lang.org/overviews/macros/overview.html) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on quotes and splices](https://docs.scala-lang.org/scala3/reference/metaprogramming/macros.html)

@@ -1,6 +1,6 @@
 # Typestate
 
-> **Since:** Rust 1.0 (PhantomData since 1.0); stable
+> **Since:** Rust 1.0 for the `PhantomData` encoding. Rust 0.4 removed the earlier built-in typestate feature.
 
 ## What it is
 
@@ -146,6 +146,10 @@ fn main() {
 - [-> UC-08](../usecases/UC08-error-handling.md) -- Protocol violations are caught at compile time instead of producing runtime errors.
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Typestate is the canonical encoding of state machines in Rust's type system.
 - [-> UC-20](../usecases/UC20-ownership-apis.md) -- Ownership-based state transitions ensure resources are used exactly once per state.
+
+## Release history
+
+Rust 0.1 (2012) supported compiler-checked typestate predicates, and Rust 0.4 (2012) removed that feature. The typestate pattern shown here uses ownership, restricted construction, and state parameters such as `PhantomData<State>`, all available in stable Rust 1.0 (2015). [Rust 0.1 release notes](https://doc.rust-lang.org/releases.html#version-01--2012-01-20) [Rust 0.4 release notes](https://doc.rust-lang.org/releases.html#version-04-2012-10-15) [Rust 1.0 book on ownership](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/ownership.md) [PhantomData stability record](https://doc.rust-lang.org/std/marker/struct.PhantomData.html)
 
 ## Source anchors
 

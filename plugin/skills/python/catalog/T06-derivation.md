@@ -474,6 +474,10 @@ class Order(BaseEntity):
 # all fields appear in Order.__init__ automatically
 ```
 
+## Release history
+
+Python 3.7 (2018) added the `dataclasses` module. Python 3.11 (2022) added `dataclass_transform`, which lets a library tell a type checker that its decorator, base class, or metaclass provides dataclass behavior. [PEP 557 · Data classes](https://peps.python.org/pep-0557/) · [PEP 681 · Data class transforms](https://peps.python.org/pep-0681/)
+
 ## Source anchors
 
 - [PEP 557 — Data Classes](https://peps.python.org/pep-0557/)

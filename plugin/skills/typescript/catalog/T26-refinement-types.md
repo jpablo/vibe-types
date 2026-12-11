@@ -571,3 +571,7 @@ function addRecipient(email: Email) { recipients.push(email); } // no check need
 ```
 
 ## Source Anchors
+
+## Release history
+
+TypeScript 1.6 (2015) made intersections available for brand encodings. TypeScript 2.7 (2018) added `unique symbol` for distinct brands. TypeScript 3.7 (2019) added assertion signatures for functions that establish a fact by validating an input and throwing on failure. A smart constructor uses these facilities to represent a check in its result type. [TypeScript 1.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-6.html) [TypeScript 2.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-7.html) [TypeScript 3.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html)

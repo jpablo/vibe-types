@@ -313,6 +313,10 @@ error[E0596]: cannot borrow `data` as mutable, as it is not declared as mutable
 - [→ UC-21](../usecases/UC21-concurrency.md) — The aliasing rule (`&T` xor `&mut T`) is the foundation for Rust's data-race freedom: sharing `&T` across threads is safe exactly when `T: Sync` (the governing law is `T: Sync ⇔ &T: Send`), while `&mut T` requires exclusive access.
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — State machines often borrow the underlying resource in each state, using lifetimes to tie the borrow to the state's duration.
 
+## Release history
+
+Rust 0.3 (2012) introduced region pointers and borrow checking in place of alias analysis. The shared and mutable reference rules were stable in 1.0 (2015). Rust 1.31 (2018) introduced non-lexical lifetimes for the 2018 edition. Rust 1.36 (2019) enabled them for the 2015 edition, and 1.63 (2022) completed the transition to the new checker. [Rust 0.3 release notes](https://doc.rust-lang.org/releases.html#version-03--2012-07-12) [Rust 1.0 book on borrowing](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/references-and-borrowing.md) [Rust 1.31 announcement](https://blog.rust-lang.org/2018/12/06/Rust-1.31-and-rust-2018/) [Rust 1.36 announcement](https://blog.rust-lang.org/2019/07/04/Rust-1.36.0/) [Rust 1.63 announcement](https://blog.rust-lang.org/2022/08/11/Rust-1.63.0/)
+
 ## Source anchors
 
 - `book/src/ch04-02-references-and-borrowing.md`

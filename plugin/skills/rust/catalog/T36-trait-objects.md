@@ -257,6 +257,10 @@ error[E0782]: trait objects must include the `dyn` keyword
 - [-> UC-20](../usecases/UC20-ownership-apis.md) — APIs that accept `Box<dyn Trait>` transfer ownership of an erased value, combining ownership semantics with type erasure.
 - [-> UC-21](../usecases/UC21-concurrency.md) — `dyn Trait + Send` ensures trait objects can be shipped across threads safely.
 
+## Release history
+
+Trait objects were part of stable Rust 1.0 (2015) and were written without `dyn`. Rust 1.27 (2018) added the explicit `dyn Trait` spelling, which became required in the 2021 edition. Rust 1.86 (2025) added trait upcasting so a subtrait object can be coerced to a supertrait object. [Rust 1.0 book on trait objects](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/trait-objects.md) [Rust 1.27 announcement](https://blog.rust-lang.org/2018/06/21/Rust-1.27/) [Rust 2021 edition guide](https://doc.rust-lang.org/edition-guide/rust-2021/warnings-promoted-to-error.html) [Rust 1.86 announcement](https://blog.rust-lang.org/2025/04/03/Rust-1.86.0/)
+
 ## Source anchors
 
 - `book/src/ch18-02-trait-objects.md`

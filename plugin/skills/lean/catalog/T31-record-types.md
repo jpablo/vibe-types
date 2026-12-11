@@ -1,6 +1,6 @@
 # Structures, Inheritance, and Anonymous Constructors
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 included `structure` and `extends`. Lean 4.0.0 included the literal and constructor syntax shown here.
 
 ## What it is
 
@@ -173,6 +173,10 @@ Structures are single-constructor inductive types, which in type theory are *pro
 
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Structures model domain entities with named fields and compile-time field requirements.
 - [→ UC-10](../usecases/UC10-encapsulation.md) — `private` fields (and `private structure`) control what leaks across file boundaries; there is no `opaque structure`.
+
+## Release history
+
+Lean 3.0 (2017) already supported named fields, automatic projections, and structure inheritance with `extends`. Lean 4.0.0 (2023) shipped the current structure declaration syntax and the anonymous constructor and structure literal syntax used in this entry. [Lean 3.0.0 structure examples](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/struct_value.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean) [Lean 4.0.0 term parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Term.lean)
 
 ## Source anchors
 

@@ -124,6 +124,10 @@ fn main() {
 - [-> UC-13](../usecases/UC13-state-machines.md) -- Service readiness (`poll_ready`) encodes a two-state machine (ready/not-ready) in the API.
 - [Ownership-safe APIs](../usecases/UC20-ownership-apis.md) explains the transfer of request ownership.
 
+## Release history
+
+Stable Rust 1.0 (2015) supplied the traits and generics used by the middleware encoding. Rust 1.36 (2019) stabilized the standard `Future` trait, and 1.39 (2019) added `async` and `await`. Tower's `Layer` and `Service` APIs are library features. Tower 0.3.0, which used both traits, was published in 2019. [Rust 1.0 book on traits](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md) [Rust 1.36 announcement](https://blog.rust-lang.org/2019/07/04/Rust-1.36.0/) [Rust 1.39 announcement](https://blog.rust-lang.org/2019/11/07/Rust-1.39.0/) [Tower 0.3.0 crate](https://docs.rs/crate/tower/0.3.0)
+
 ## Source anchors
 
 - [tower crate documentation](https://docs.rs/tower)

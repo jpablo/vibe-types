@@ -77,3 +77,7 @@ given [T: Ordering] => Ordering[Option[T]] =
 - [UC15](../usecases/UC15-equality.md) Structural equality and ordering for ADTs
 - [T01](T01-algebraic-data-types.md) Generic programming over product/sum shapes
 - [UC19](../usecases/UC19-serialization.md) Compile-time schema generation from case class mirrors
+
+## Release history
+
+Scala 3.0 (2021) introduced `derives` and the compiler-provided `Mirror` types for products and sums. A type class can use the mirror to generate an instance from the fields or variants of a type. [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on type-class derivation](https://docs.scala-lang.org/scala3/reference/contextual/derivation.html)

@@ -297,6 +297,10 @@ error[E0120]: the `Drop` trait may only be implemented for local types
 - [-> UC-20](../usecases/UC20-ownership-apis.md) — API design must account for coherence when exposing traits meant to be implemented by downstream crates.
 - [-> UC-21](../usecases/UC21-concurrency.md) — Blanket impls of `Send` and `Sync` rely on coherence to guarantee thread-safety properties globally.
 
+## Release history
+
+Rust 0.4 (2012) introduced coherent trait implementations. Rust 1.0 (2015) shipped restrictions to prevent overlapping implementations across crates. RFC 1023 revised the rules in 2015. RFC 2451 (2018) proposed a relaxation that shipped in Rust 1.41 (2020), allowing more implementations of a foreign trait with a local type in its arguments. [Rust 0.4 release notes](https://doc.rust-lang.org/releases.html#version-04-2012-10-15) [Rust 1.0 release notes](https://doc.rust-lang.org/releases.html#version-100-2015-05-15) [RFC 1023](https://rust-lang.github.io/rfcs/1023-rebalancing-coherence.html) [RFC 2451](https://rust-lang.github.io/rfcs/2451-re-rebalancing-coherence.html) [Rust 1.41 announcement](https://blog.rust-lang.org/2020/01/30/Rust-1.41.0/)
+
 ## Source anchors
 
 - `rust/src/doc/reference/src/items/implementations.md`

@@ -1,6 +1,6 @@
 # Annotations & Compiler Directives
 
-> **Since:** Scala 2 (most annotations); Scala 3.0 adds `@targetName`, `@experimental`; Scala 3.3 stabilizes `@experimental`
+> **Since:** Scala 2.8 (`@tailrec`), Scala 3.0 (`@main` and `@targetName`), and Scala 3.1 (`@experimental`).
 
 ## What it is
 
@@ -113,6 +113,10 @@ def category(c: Char): String = (c: @switch) match
 ## Use-case cross-references
 
 - [-> UC12](../usecases/UC12-compile-time.md) Annotations like `@tailrec`, `@switch`, and `@inline` enforce compile-time guarantees about generated code quality.
+
+## Release history
+
+Scala 2.8 (2010) already included `@tailrec` for checking that a recursive method can be compiled as a loop. Scala 3.0 (2021) shipped `@main` for program entry points and `@targetName` for emitted names. The `@experimental` annotation was available in Scala 3.1 (2021) and controls which scopes can use an annotated definition. [Scala 2.8.0 tailrec source](https://github.com/scala/scala/blob/v2.8.0/src/library/scala/annotation/tailrec.scala) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on main methods](https://docs.scala-lang.org/scala3/reference/changed-features/main-functions.html) [Scala 3 reference on target names](https://docs.scala-lang.org/scala3/reference/other-new-features/targetName.html) [Scala 3.1.0 experimental annotation source](https://github.com/scala/scala3/blob/3.1.0/library/src/scala/annotation/experimental.scala)
 
 ## Source anchors
 

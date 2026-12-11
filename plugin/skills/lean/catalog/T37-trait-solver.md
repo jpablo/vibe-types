@@ -1,6 +1,6 @@
 # Instance Resolution (Lean's Trait Solver)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 supported instance synthesis. Lean 4.0.0 shipped the tabled solver.
 
 ## What it is
 
@@ -117,6 +117,10 @@ def addAll [Collection c α] (xs : List α) (init : c) : c :=
 ## Use-case cross-references
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Instance resolution is the mechanism that satisfies generic constraints at call sites.
+
+## Release history
+
+Lean 3.0 (2017) already searched for registered instances and honored declared priorities. Selsam, Ullrich, and de Moura described a tabled procedure in 2020. It shipped in stable Lean 4.0.0 (2023) and reuses intermediate search results. [Lean 3.0.0 instance priority test](https://github.com/leanprover/lean3/blob/v3.0.0/tests/lean/run/priority_test.lean) [Selsam, Ullrich, and de Moura, Tabled Typeclass Resolution (2020)](https://arxiv.org/abs/2001.04301) [de Moura and Ullrich, Lean 4 system description (2021)](https://lean-lang.org/papers/lean4.pdf) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 instance solver](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Meta/SynthInstance.lean)
 
 ## Source anchors
 

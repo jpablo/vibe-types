@@ -1,6 +1,6 @@
 # Type Aliases
 
-> **Since:** TypeScript 1.5 (`type` keyword); recursive type aliases since TypeScript 3.7
+> **Since:** TypeScript 1.4 (`type` aliases), 1.6 (generic aliases), and 3.7 (additional recursive forms).
 
 ## 1. What It Is
 
@@ -358,3 +358,7 @@ TypeScript expands aliases in error messages more aggressively than it preserves
 - [TypeScript Handbook — Aliases and Interfaces](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#differences-between-type-aliases-and-interfaces)
 - [TypeScript 3.7 release notes — Recursive type aliases](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html#more-recursive-type-aliases)
 - TypeScript source: `src/compiler/checker.ts` — `getTypeFromTypeAliasReference`
+
+## Release history
+
+TypeScript 1.4 (2015) introduced aliases declared with `type`. TypeScript 1.6 (2015) allowed aliases with type parameters. TypeScript 3.7 (2019) expanded the recursive forms an alias can express directly, including recursive array and tuple types. [TypeScript 1.4 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-4.html) [TypeScript 1.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-6.html) [TypeScript 3.7 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html)

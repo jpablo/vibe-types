@@ -599,3 +599,7 @@ const process = (order: Order): E.Either<string, number> =>
 - [fp-ts Either module](https://gcanti.github.io/fp-ts/modules/Either.ts.html)
 - [Effect documentation](https://effect.website/docs/getting-started/introduction)
 - *Functional design: combinators* — Giulio Canti's blog series on fp-ts patterns
+
+## Release history
+
+JavaScript gained `Array.prototype.map` in ECMAScript 5 (2009), `Promise` in ECMAScript 2015, and `Array.prototype.flatMap` in ECMAScript 2019. The abstractions in fp-ts follow that library's release history. Version 1.0.0 was published in 2018. [ECMA-262 edition history](https://ecma-international.org/publications-and-standards/standards/ecma-262/) [ECMAScript 5.1 array methods](https://262.ecma-international.org/5.1/#sec-15.4.4.19) [ECMAScript 2015 Promise specification](https://262.ecma-international.org/6.0/#sec-promise-objects) [ECMAScript 2019 array methods](https://262.ecma-international.org/10.0/#sec-array.prototype.flatmap) [fp-ts 1.0.0 package](https://www.npmjs.com/package/fp-ts/v/1.0.0)

@@ -118,6 +118,10 @@ Any type implementing `Display` automatically gains `.log()` and `.log_prefixed(
 - [-> UC-14](../usecases/UC14-extensibility.md) -- Extension traits let downstream crates add behavior to upstream types without modifying them.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) -- Blanket extension traits constrained by bounds apply to entire families of types.
 
+## Release history
+
+The extension method pattern was usable in stable Rust 1.0 (2015). A library could add a method to an existing type by declaring its own trait and implementing that trait for the type. Callers bring the trait into scope to use its methods. [Rust 1.0 book on trait methods](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/traits.md) [Rust 1.0 book on method resolution](https://github.com/rust-lang/rust/blob/1.0.0/src/doc/trpl/method-syntax.md)
+
 ## Source anchors
 
 - `book/src/ch10-02-traits.md`

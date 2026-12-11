@@ -1,6 +1,6 @@
 # Generics & Bounded Polymorphism (via Type Classes and Universes)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Dependent parameters documented in Lean 0.1. Type classes and universe polymorphism documented in 2015.
 
 ## What it is
 
@@ -101,6 +101,10 @@ def pair {α : Type u} (a b : α) : List α :=
 
 - [→ UC-04](../usecases/UC04-generic-constraints.md) — Type class constraints ensure generic code only uses available capabilities.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Bounded polymorphism models domain abstractions with required operations.
+
+## Release history
+
+Lean 0.1 (2014) documented dependent function parameters. Lean's February 2015 presentation describes type classes and universe polymorphism. Lean 3.0 (2017) used them together to define generic interfaces such as the monad class. Lean 4.0.0 (2023) retained these facilities and shipped tabled instance search. [Lean 0.1 expression manual](https://github.com/leanprover/lean3/blob/0.1/doc/lean/expr.md) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [de Moura, Lean presentation (February 2015)](https://lean-lang.org/presentations/20150218_MSR/) [Lean 3.0.0 monad classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/category/monad.lean) [de Moura and Ullrich, Lean 4 system description (2021)](https://lean-lang.org/papers/lean4.pdf) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/)
 
 ## Source anchors
 

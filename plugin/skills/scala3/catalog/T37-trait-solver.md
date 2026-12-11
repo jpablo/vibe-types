@@ -1,6 +1,6 @@
 # Given/Implicit Resolution (Scala's Trait Solver)
 
-> **Since:** Scala 3.0 | **Latest changes:** Scala 3.6 (new given syntax, simplified priority rules)
+> **Since:** Scala 3.0 | **Latest changes:** Scala 3.6 (new given syntax) and Scala 3.7 (given priority change)
 
 ## What it is
 
@@ -156,6 +156,10 @@ def clash = summon[Codec[String]]  // error[E172]: Ambiguous given instances: bo
 
 - [-> UC14](../usecases/UC14-extensibility.md) Given resolution determines how third-party type-class instances are discovered and prioritized.
 - [-> UC12](../usecases/UC12-compile-time.md) Resolution happens entirely at compile time; understanding the search algorithm helps diagnose compile-time errors.
+
+## Release history
+
+Scala 2.0 (2006) introduced implicit parameter search. Scala 3.0 (2021) added givens and revised search rules such as nesting and the treatment of ambiguity. Scala 3.6 (2024) warned about changes in which given wins and added rules for avoiding recursive givens. Scala 3.7 (2025) made the preference for the more general matching given the default. [Scala specification change log on implicit parameters in 2.0](https://www.scala-lang.org/files/archive/spec/2.13/15-changelog.html#implicit-parameters) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on implicit resolution](https://docs.scala-lang.org/scala3/reference/changed-features/implicit-resolution.html) [Scala 3.6.2 announcement](https://www.scala-lang.org/news/3.6.2/) [Scala 3.7.0 announcement](https://www.scala-lang.org/news/3.7.0/)
 
 ## Source anchors
 

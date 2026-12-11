@@ -1,6 +1,6 @@
 # Variance & Subtyping Rules
 
-> **Since:** Scala 3.0
+> **Since:** Declaration-site variance documented in 2004. Scala 3.0 added enums.
 
 ## What it is
 
@@ -165,6 +165,10 @@ Note: variance errors carry **no** `[Exxx]` error id -- their header is a bare
 - [UC19](../usecases/UC19-serialization.md) Contravariant type classes for serialization / formatting
 - [UC17](../usecases/UC17-variance.md) Designing variance-correct collection APIs
 - [UC17](../usecases/UC17-variance.md) Using variance to prevent invalid state transitions in typed state machines
+
+## Release history
+
+The 2004 Scala overview already documented declaration-site variance, with `+` and `-` checked against the positions where parameters occur. Scala 3.0 (2021) kept these rules and applied them to the parameters of its new enum declarations. [Odersky et al., Scala overview (2004)](https://zenger.org/papers/tr_scala.pdf) [Scala 3.0.0 release](https://scala-lang.org/download/3.0.0.html) [Scala 3 reference on variance of enum parameters](https://docs.scala-lang.org/scala3/reference/enums/adts.html)
 
 ## Source anchors
 

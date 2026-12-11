@@ -380,3 +380,7 @@ export { f }; // JSON-serializable, works across boundaries
 - [TypeScript Handbook — `as const`](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#the-as-const-assertion)
 - [TypeScript 5.0 — Const Type Parameters](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html#const-type-parameters)
 - [TypeScript Deep Dive — Literal Types](https://basarat.gitbook.io/typescript/type-system/literal-types)
+
+## Release history
+
+TypeScript 1.8 (2016) introduced string literal types. TypeScript 2.0 (2016) added numeric and boolean literal types. TypeScript 3.4 (2019) added `as const` to keep literal types during inference. [TypeScript 1.8 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-1-8.html) [TypeScript 2.0 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-0.html) [TypeScript 3.4 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-4.html)

@@ -1,6 +1,6 @@
 # Runtime Polymorphism (via Coercions and Type Classes)
 
-> **Since:** Lean 4 (stable)
+> **Since:** Lean 3.0 included class-based coercions and dependent pairs. Lean 4.0.0 included `Coe` and `Sigma`.
 
 ## What it is
 
@@ -144,6 +144,10 @@ def canvas : List AnyDrawable := [
 
 - [-> UC-01](../usecases/UC01-invalid-states.md) — Closed inductives prevent invalid shape combinations.
 - [-> UC-04](../usecases/UC04-generic-constraints.md) — Type class constraints ensure only types with the required interface are used.
+
+## Release history
+
+Lean 3.0 (2017) already supported dependent pairs and class-based coercions. Lean 4.0.0 (2023) provides the `Sigma` and `Coe` versions of these features. They can package a concrete implementation behind a common interface and let the caller invoke the supplied methods. [Lean 3.0.0 core types](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/core.lean) [Lean 3.0.0 coercion classes](https://github.com/leanprover/lean3/blob/v3.0.0/library/init/coe.lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 core types](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Core.lean) [Lean 4.0.0 coercion classes](https://github.com/leanprover/lean4/blob/v4.0.0/src/Init/Coe.lean)
 
 ## Source anchors
 

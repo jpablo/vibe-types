@@ -1,6 +1,6 @@
 # Type Aliases — Abbrev, Def, and Reducibility
 
-> **Since:** Lean 4 (stable)
+> **Since:** Type-valued definitions documented in Lean 0.1. Lean 4.0.0 included `abbrev`.
 
 ## What it is
 
@@ -113,6 +113,10 @@ The `unfold`s are the price of `@[irreducible]`, and they are what a plain `def`
 
 - [→ UC-10](../usecases/UC10-encapsulation.md) — Reducibility controls how much of the implementation is visible.
 - [→ UC-02](../usecases/UC02-domain-modeling.md) — Choose `abbrev` for convenience aliases, structures for domain safety.
+
+## Release history
+
+Lean 0.1 (2014) already showed definitions whose results were types. Lean 4.0.0 (2023) shipped `abbrev` for readily unfolded aliases, regular `def`, and `opaque` for definitions the kernel cannot unfold. [Lean 0.1 type-valued definition example](https://github.com/leanprover/lean3/blob/0.1/examples/lean/set.lean) [Lean language reference, history](https://lean-lang.org/doc/reference/latest/Introduction/#history-of-lean) [Lean 4.0.0 release notes](https://lean-lang.org/doc/reference/latest/releases/v4.0.0/) [Lean 4.0.0 command parser](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Parser/Command.lean) [Lean 4.0.0 declaration elaborator](https://github.com/leanprover/lean4/blob/v4.0.0/src/Lean/Elab/Declaration.lean)
 
 ## Source anchors
 
