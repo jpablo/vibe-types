@@ -112,7 +112,7 @@ if (light.kind === "Green") {
 
 ### Pattern C — Function-based protocol (FP-style)
 
-Each state is a distinct type. Transition functions accept only the correct state type and return the next state type. The protocol is encoded entirely in the function signatures — no class, no mutation, no runtime state field needed.
+Each state is a distinct type. Transition functions accept only the correct state type and return the next state type. The function signatures encode the order of the steps. TypeScript cannot prevent reuse of an old state value, so the owner of the resource must reject a repeated step. The boundary reads the clock and makes the IDs, and passes them to the transitions.
 
 ```typescript
 // State types — distinct, non-interchangeable:
@@ -127,13 +127,13 @@ function addItem(order: IdleOrder, item: string): IdleOrder {
   return { ...order, cartItems: [...order.cartItems, item] };
 }
 
-function placeOrder(order: IdleOrder): PendingOrder {
+function placeOrder(order: IdleOrder, orderId: string): PendingOrder {
   if (order.cartItems.length === 0) throw new Error("Cart is empty");
-  return { kind: "Pending", cartItems: order.cartItems, orderId: `ord_${Date.now()}` };
+  return { kind: "Pending", cartItems: order.cartItems, orderId };
 }
 
-function payOrder(order: PendingOrder, _paymentToken: string): PaidOrder {
-  return { kind: "Paid", orderId: order.orderId, paidAt: new Date() };
+function payOrder(order: PendingOrder, _paymentToken: string, paidAt: Date): PaidOrder {
+  return { kind: "Paid", orderId: order.orderId, paidAt };
 }
 
 function shipOrder(order: PaidOrder, trackingCode: string): ShippedOrder {
@@ -145,25 +145,35 @@ function cancelOrder(order: IdleOrder | PendingOrder, reason: string): Cancelled
   return { kind: "Cancelled", orderId, reason };
 }
 
-// Correct sequence:
+// Correct sequence. The boundary reads the clock and makes the order ID:
+const now      = new Date();
 const idle     = addItem({ kind: "Idle", cartItems: [] }, "widget");
-const pending  = placeOrder(idle);
-const paid     = payOrder(pending, "tok_abc");
+const pending  = placeOrder(idle, "ord_1");
+const paid     = payOrder(pending, "tok_abc", now);
 const shipped  = shipOrder(paid, "TRACK-001");
 
 // Invalid transitions caught at compile time:
 shipOrder(pending, "TRACK-002"); // error[TS2345]: PendingOrder is not assignable to PaidOrder
-payOrder(idle, "tok_abc");       // error[TS2345]: IdleOrder is not assignable to PendingOrder
+payOrder(idle, "tok_abc", now);  // error[TS2345]: IdleOrder is not assignable to PendingOrder
 cancelOrder(paid, "changed mind"); // error[TS2345]: PaidOrder is not assignable to IdleOrder | PendingOrder
 
-// No way to accidentally reuse a consumed state:
-payOrder(pending, "tok_xyz");    // would double-charge — type system does not prevent this alone
-                                 // but typestate or linear types (not in TS) would
+// TypeScript cannot prevent reuse of a consumed state. This second payment compiles:
+payOrder(pending, "tok_xyz", now); // a second charge for the same order
+
+// The owner of the payments rejects a second payment for the same orderId:
+class Payments {
+  readonly #paid = new Set<string>();
+  pay(order: PendingOrder, token: string, paidAt: Date): PaidOrder | { kind: "AlreadyPaid"; orderId: string } {
+    if (this.#paid.has(order.orderId)) return { kind: "AlreadyPaid", orderId: order.orderId };
+    this.#paid.add(order.orderId);
+    return payOrder(order, token, paidAt);
+  }
+}
 ```
 
 ### Pattern D — Interface per state (expose only valid operations)
 
-Define a separate interface for each protocol state. Each interface advertises only the methods valid in that state, so callers cannot invoke an out-of-state operation regardless of the underlying implementation. No phantom parameter needed — structural typing enforces the constraint.
+Define a separate interface for each protocol state. Each interface advertises only the methods valid in that state. No phantom parameter needed — structural typing enforces the constraint. TypeScript cannot prevent a call through an old handle, so each method checks one state cell for the socket.
 
 ```typescript
 // One interface per state — each exposes only its valid operations:
@@ -184,42 +194,56 @@ interface AuthenticatedSocket {
   close(): ClosedSocket;
 }
 
+// One state cell for each socket. Each handle keeps the step at which it was made.
+// A transition moves the cell to the next step, so an old handle fails its check.
+type Cell = { readonly host: string; step: number };
+function check(cell: Cell, step: number): void {
+  if (cell.step !== step) throw new Error("stale socket handle");
+}
+function advance(cell: Cell, step: number): number {
+  check(cell, step);
+  return ++cell.step;
+}
+
 // Separate concrete class per state — each satisfies exactly one interface:
 class ClosedSocketImpl implements ClosedSocket {
   readonly state = "Closed" as const;
-  constructor(private readonly host: string) {}
+  constructor(private readonly cell: Cell, private readonly step: number) {}
   open(): OpenSocket {
-    console.log(`opening ${this.host}`);
-    return new OpenSocketImpl(this.host);
+    const next = advance(this.cell, this.step);
+    console.log(`opening ${this.cell.host}`);
+    return new OpenSocketImpl(this.cell, next);
   }
 }
 
 class OpenSocketImpl implements OpenSocket {
   readonly state = "Open" as const;
-  constructor(private readonly host: string) {}
+  constructor(private readonly cell: Cell, private readonly step: number) {}
   authenticate(token: string): AuthenticatedSocket {
+    const next = advance(this.cell, this.step);
     console.log(`auth with ${token}`);
-    return new AuthenticatedSocketImpl(this.host);
+    return new AuthenticatedSocketImpl(this.cell, next);
   }
   close(): ClosedSocket {
-    return new ClosedSocketImpl(this.host);
+    return new ClosedSocketImpl(this.cell, advance(this.cell, this.step));
   }
 }
 
 class AuthenticatedSocketImpl implements AuthenticatedSocket {
   readonly state = "Authenticated" as const;
-  constructor(private readonly host: string) {}
+  constructor(private readonly cell: Cell, private readonly step: number) {}
   async query(sql: string): Promise<string[]> {
+    check(this.cell, this.step);
     console.log(`query: ${sql}`);
     return [];
   }
   close(): ClosedSocket {
-    return new ClosedSocketImpl(this.host);
+    return new ClosedSocketImpl(this.cell, advance(this.cell, this.step));
   }
 }
 
 function makeSocket(host: string): ClosedSocket {
-  return new ClosedSocketImpl(host);
+  return new ClosedSocketImpl({ host, step: 0 }, 0);
 }
 
 // The returned interface restricts what's callable at each stage
@@ -232,6 +256,9 @@ async function run() {
 
   opened.query("SELECT 1");  // error[TS2339]: Property 'query' does not exist on type 'OpenSocket'
   closed.authenticate("tok"); // error[TS2339]: Property 'authenticate' does not exist on type 'ClosedSocket'
+
+  authed.close();
+  await authed.query("SELECT 2"); // compiles, but the state cell rejects the old handle at runtime
 }
 ```
 
@@ -388,7 +415,7 @@ The owner’s factory return type must expose `[Symbol.dispose]()` for `using` t
 
 **Discriminated union** (Pattern B) is the best choice for data-first modeling — when the state is the data and you want pattern matching via `switch`. It is straightforward to add new states (though all switches must be updated), and the `never` check enforces exhaustiveness.
 
-**Function-based protocol** (Pattern C) is idiomatic in functional-style TypeScript. Each state is an immutable value; transitions produce new values. It integrates naturally with `pipe` and `Result` chains. Use it when states carry different data shapes and you want the compiler to enforce that consumed states cannot be reused.
+**Function-based protocol** (Pattern C) is idiomatic in functional-style TypeScript. Each state is an immutable value; transitions produce new values. It integrates naturally with `pipe` and `Result` chains. Use it when states carry different data shapes. TypeScript cannot prevent reuse of a consumed state. When a repeat can do harm, let the owner reject it, for example a second payment for the same `orderId`.
 
 **Interface per state** (Pattern D) is the right choice when you want structural safety without phantom casts. It works well for public APIs where callers must not see methods irrelevant to the current state, and the implementation can be a single class satisfying all interfaces.
 
@@ -422,6 +449,8 @@ class File<S> {
 function read(f: File<Open>): File<Closed> { /* ... */ return f as unknown as File<Closed>; }
 function write(f: File<Open>, data: string): File<Open> { /* ... */ return f; }
 // read(File.open("x")); // ✅ error if not Open state
+// TypeScript cannot prevent reuse: write(f, "x") still compiles after read(f).
+// Keep one state cell for each file, and check it in read and write.
 ```
 
 Use state machines when **field availability depends on state** — some data only exists in certain states:

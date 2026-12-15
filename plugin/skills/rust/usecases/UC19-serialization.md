@@ -29,19 +29,42 @@ let json = serde_json::to_string(&cfg).unwrap();
 let parsed: Config = serde_json::from_str(&json).unwrap();
 ```
 
-- Pattern B: serde attributes for field-level control.
+- Pattern B: serde attributes for field-level control. Serde ignores an unknown field by default, so a misspelled key disappears. `deny_unknown_fields` makes it an error. An absent `role` stays `None` in the wire type. The boundary applies the default and reports it.
 ```rust
 use serde::{Serialize, Deserialize};
 
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum Role { Admin, Member }
+
 #[derive(Serialize, Deserialize)]
-struct User {
+#[serde(deny_unknown_fields)]
+struct UserWire {
     #[serde(rename = "user_name")]
     name: String,
-    #[serde(default)]
-    role: String,
+    role: Option<Role>,
     #[serde(skip_serializing_if = "Option::is_none")]
     avatar: Option<String>,
 }
+
+struct User { name: String, role: Role, avatar: Option<String> }
+
+/// The user, and the names of the fields that got a default.
+struct Parsed { user: User, defaulted: Vec<&'static str> }
+
+fn parse_user(json: &str) -> Result<Parsed, serde_json::Error> {
+    let wire: UserWire = serde_json::from_str(json)?;
+    let mut defaulted = Vec::new();
+    let role = wire.role.unwrap_or_else(|| {
+        defaulted.push("role");
+        Role::Member
+    });
+    Ok(Parsed { user: User { name: wire.name, role, avatar: wire.avatar }, defaulted })
+}
+
+let parsed = parse_user(r#"{"user_name":"ada"}"#).unwrap();
+assert_eq!((parsed.user.role, parsed.defaulted), (Role::Member, vec!["role"]));
+assert!(parse_user(r#"{"user_name":"ada","rol":"admin"}"#).is_err());
 ```
 
 - Pattern C: enum serialization with tagged representations.
@@ -56,7 +79,12 @@ enum Event {
     Scroll { delta: f64 },
 }
 // Serializes as: {"type":"Click","x":10,"y":20}
+
+// The contract: an unknown `type` is a decode error, and the consumer reports it.
+assert!(serde_json::from_str::<Event>(r#"{"type":"Swipe","dx":3}"#).is_err());
 ```
+
+`#[serde(other)]` on a unit variant accepts an unknown tag, but it discards the fields. A consumer that must accept the variants of a newer producer needs a case that keeps the raw `serde_json::Value`.
 
 - The wire format for `Timestamp` is a JSON string containing one or more ASCII decimal digits followed by a single `ms` suffix. The number must fit in `u64`.
 ```rust
@@ -115,6 +143,41 @@ assert!(serde_json::from_str::<Positive>("0").is_err());
 
 [Serde container attributes](https://serde.rs/container-attrs.html#try_from)
 
+## Versioned messages
+
+Put a version in the wire format. An internally tagged enum gives one variant to each version. The consumer converts each version into its own domain type. Test that the new consumer decodes a message from the old producer.
+
+```rust
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+#[serde(tag = "v")]
+enum SignupMessage {
+    #[serde(rename = "1")]
+    V1 { user: String },
+    #[serde(rename = "2")]
+    V2 { user: String, email: String },
+}
+
+#[derive(Debug, PartialEq)]
+struct Signup { user: String, email: Option<String> }
+
+impl From<SignupMessage> for Signup {
+    fn from(message: SignupMessage) -> Self {
+        match message {
+            SignupMessage::V1 { user } => Signup { user, email: None },
+            SignupMessage::V2 { user, email } => Signup { user, email: Some(email) },
+        }
+    }
+}
+
+// The V2 consumer decodes a message from a V1 producer.
+let from_v1: SignupMessage = serde_json::from_str(r#"{"v":"1","user":"ada"}"#).unwrap();
+assert_eq!(Signup::from(from_v1), Signup { user: "ada".into(), email: None });
+// An unknown version is a decode error.
+assert!(serde_json::from_str::<SignupMessage>(r#"{"v":"3","user":"ada"}"#).is_err());
+```
+
 ## Tradeoffs
 
 - Derive macros eliminate boilerplate but hide the generated code — errors in attribute usage surface as cryptic proc-macro diagnostics.
@@ -125,6 +188,8 @@ assert!(serde_json::from_str::<Positive>("0").is_err());
 
 - Derive `Serialize`/`Deserialize` for most data types — it covers the vast majority of use cases.
 - Use serde attributes (`rename`, `default`, `skip`, `tag`) for format-level customization.
+- Add `deny_unknown_fields` to a wire type when an unknown key is an error in the contract.
+- Put a version tag in each message that crosses a process boundary.
 - Implement custom serializers only when the wire format differs fundamentally from the struct layout.
 - Use generic `T: Serialize` bounds to write format-agnostic utility functions.
 

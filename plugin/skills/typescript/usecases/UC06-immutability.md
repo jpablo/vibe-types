@@ -2,7 +2,7 @@
 
 ## The Constraint
 
-Prevent mutation of values after construction. The compiler rejects assignments to readonly properties and mutations of readonly arrays, making accidental in-place modification a compile error rather than a runtime surprise.
+Prevent mutation of values after construction. The compiler rejects assignments to readonly properties and mutations of readonly arrays, making accidental in-place modification a compile error rather than a runtime surprise. A readonly type prevents writes through that reference only. Another reference to the same value can still change it.
 
 ## Feature Toolkit
 
@@ -31,7 +31,7 @@ const arr = [1, 2, 3];
 arr.push(4);   // OK — const does not freeze the array contents
 // arr = [5];  // error: Cannot assign to 'arr' because it is a constant.
 
-// For true immutability, combine const with a readonly type:
+// To prevent writes through this reference, combine const with a readonly type:
 const frozen: readonly number[] = [1, 2, 3];
 // frozen.push(4); // error: Property 'push' does not exist on type 'readonly number[]'
 ```
@@ -249,7 +249,7 @@ const moved  = origin.translate(3, 4);
 | Spread `{ ...obj, field }` | Functional updates without mutation; idiomatic and readable | Shallow copy — deep nesting requires manual spreading at each level |
 | `as const` | Literal types + full tree readonly; ideal for constants and lookup tables | Cannot be applied to values with computed/dynamic parts; not updatable |
 | `Readonly<T>` | Documents non-mutation contracts at function boundaries | Shallow — only direct properties; does not guard nested mutable arrays |
-| `DeepReadonly<T>` | Full structural guarantee at every depth | Verbose; may conflict with libraries that expect mutable types |
+| `DeepReadonly<T>` | Prevents writes through this reference at every depth | Verbose; may conflict with libraries that expect mutable types |
 | Private constructor | Approximates sealed/final classes | Runtime does not enforce it; no language-level guarantee |
 
 ## JavaScript / pre-TypeScript Comparison
@@ -536,10 +536,17 @@ const shoppingCart = [{ name: "A", price: 100 }];
 const discounted = applyDiscounts(shoppingCart, 0.9);
 console.log(shoppingCart[0]?.price); // 90 — shoppingCart was mutated!
 
-// ✅ With readonly: mutation is a compile error
-function applyDiscountsSafe(items: ReadonlyArray<Item>, discount: number): Item[] {
+// ✅ With readonly elements: mutation is a compile error
+// ReadonlyArray<Item> alone still accepts item.price *= discount. Readonly<Item> rejects it.
+function applyDiscountsSafe(items: ReadonlyArray<Readonly<Item>>, discount: number): Item[] {
   return items.map(item => ({ ...item, price: item.price * discount }));
-  // item.price *= discount; // ❌ Error: Cannot assign to 'price'
+}
+
+function invalidDiscount(items: ReadonlyArray<Readonly<Item>>, discount: number): void {
+  for (const item of items) {
+    // @ts-expect-error TS2540 — Cannot assign to 'price' because it is a read-only property
+    item.price *= discount;
+  }
 }
 ```
 
@@ -568,7 +575,7 @@ comp1(); // Unpredictable! Shared reference
 // ✅ With immutability: each creation returns new immutable value
 function createComponent(data: Readonly<{ value: number }>) {
   function handler(): void {
-    return console.log(data.value); // ✅ Captures immutable reference
+    return console.log(data.value); // ✅ Prevents writes through this reference. The caller can still change data.
   }
   return handler;
 }

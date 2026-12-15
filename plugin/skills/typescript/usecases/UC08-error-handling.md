@@ -98,11 +98,12 @@ type ParseError = { tag: "ParseError"; input: string };
 type NotFound   = { tag: "NotFound";   id: number };
 type AppError   = ParseError | NotFound;
 
+// parseInt accepts "3xy" as 3. Check the digits first, then convert the whole string.
 function parseId(raw: string): E.Either<AppError, number> {
-  const n = parseInt(raw, 10);
-  return isNaN(n)
-    ? E.left({ tag: "ParseError", input: raw })
-    : E.right(n);
+  const n = Number(raw);
+  return /^\d+$/.test(raw) && Number.isSafeInteger(n)
+    ? E.right(n)
+    : E.left({ tag: "ParseError", input: raw });
 }
 
 const userDb = new Map([[1, { id: 1, name: "Alice" }]]);
@@ -207,12 +208,14 @@ type ValidationError =
   | { kind: "InvalidFormat"; input: string };
 
 function parseEmail(raw: string): Result<Email, ValidationError> {
-  const trimmed = raw.trim().toLowerCase();
-  if (trimmed === "") return err({ kind: "EmptyInput" });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+  if (raw === "") return err({ kind: "EmptyInput" });
+  // The pattern rejects white space, so the parser does not trim the input.
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
     return err({ kind: "InvalidFormat", input: raw });
   }
-  return ok(trimmed as Email);
+  // Lowercase only the domain. The local part can be case-sensitive.
+  const at = raw.indexOf("@");
+  return ok((raw.slice(0, at) + raw.slice(at).toLowerCase()) as Email);
 }
 
 function sendInvite(to: Email): void {
@@ -225,6 +228,83 @@ if (result.ok) {
 }
 
 sendInvite("alice@example.com"); // error[TS2345]: string is not assignable to Email
+```
+
+### Pattern F — Outcomes of a write whose reply can be lost
+
+A write to another service can succeed, fail, or end with no reply. If the reply is lost after the send, the write possibly occurred. Record that outcome as `Unknown`, and keep its request ID. Retry it only when the receiver checks the request ID. Otherwise query the status, or keep the outcome for reconciliation.
+
+```typescript,run
+export {};
+declare function setTimeout(handler: () => void, ms: number): number;
+declare function clearTimeout(id: number | undefined): void;
+function assertNever(x: never): never {
+  throw new Error(`Unhandled case: ${JSON.stringify(x)}`);
+}
+
+type WriteOutcome =
+  | { kind: "Applied" }
+  | { kind: "Rejected"; reason: string }
+  | { kind: "Unknown"; requestId: string; cause: unknown }  // sent, but no reply
+  | { kind: "Unrecognized"; status: number; raw: unknown }; // a reply that the contract does not list
+
+type Reply = { status: number; body: unknown };
+
+// The contract of this service lists 200 (applied) and 422 with a reason (rejected).
+function classify(reply: Reply): WriteOutcome {
+  const body = reply.body;
+  if (reply.status === 200) return { kind: "Applied" };
+  if (reply.status === 422 && typeof body === "object" && body !== null &&
+      "reason" in body && typeof body.reason === "string") {
+    return { kind: "Rejected", reason: body.reason };
+  }
+  return { kind: "Unrecognized", status: reply.status, raw: body };
+}
+
+// A timeout or a network error can occur after the send, so the outcome is unknown.
+async function write(send: (requestId: string) => Promise<Reply>, requestId: string, ms: number): Promise<WriteOutcome> {
+  let timer: number | undefined;
+  const timeout = new Promise<"timeout">(resolve => { timer = setTimeout(() => resolve("timeout"), ms); });
+  try {
+    const reply = await Promise.race([send(requestId), timeout]);
+    return reply === "timeout" ? { kind: "Unknown", requestId, cause: reply } : classify(reply);
+  } catch (cause) {
+    return { kind: "Unknown", requestId, cause };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+type Receiver = { checksRequestId: boolean; hasStatusQuery: boolean };
+type Next =
+  | { kind: "done"; outcome: WriteOutcome }
+  | { kind: "retry"; requestId: string }
+  | { kind: "queryStatus"; requestId: string }
+  | { kind: "reconcile"; outcome: WriteOutcome };
+
+// A retry is safe only if the receiver ignores a repeat of the same request ID.
+function next(outcome: WriteOutcome, receiver: Receiver, attemptsLeft: number): Next {
+  switch (outcome.kind) {
+    case "Applied":
+    case "Rejected":     return { kind: "done", outcome };
+    case "Unrecognized": return { kind: "reconcile", outcome };
+    case "Unknown":
+      if (receiver.checksRequestId && attemptsLeft > 0) return { kind: "retry", requestId: outcome.requestId };
+      if (receiver.hasStatusQuery) return { kind: "queryStatus", requestId: outcome.requestId };
+      return { kind: "reconcile", outcome };
+    default: return assertNever(outcome);
+  }
+}
+
+const lost = await write(() => new Promise<Reply>(() => {}), "req-1", 10);
+if (lost.kind !== "Unknown" || lost.requestId !== "req-1") throw Error("a lost reply must be unknown");
+if (next(lost, { checksRequestId: false, hasStatusQuery: false }, 3).kind !== "reconcile") throw Error("unsafe retry");
+if (next(lost, { checksRequestId: true, hasStatusQuery: false }, 3).kind !== "retry") throw Error("missed a safe retry");
+if (next(lost, { checksRequestId: true, hasStatusQuery: true }, 0).kind !== "queryStatus") throw Error("retried past the limit");
+const odd = await write(async () => ({ status: 503, body: "busy" }), "req-2", 10);
+if (odd.kind !== "Unrecognized" || odd.raw !== "busy") throw Error("lost an unrecognized reply");
+const refused = await write(async () => ({ status: 422, body: { reason: "duplicate" } }), "req-3", 10);
+if (refused.kind !== "Rejected" || refused.reason !== "duplicate") throw Error("lost the reason");
 ```
 
 ## JavaScript / pre-TypeScript Comparison
@@ -257,6 +337,8 @@ sendInvite("alice@example.com"); // error[TS2345]: string is not assignable to E
 **`never` utilities** (Pattern D) do not replace a Result strategy — they reinforce it. Add `assertNever` as the `default` branch in every discriminated-union switch to make unhandled variants a compile error. Use `fail()` to eliminate `T | undefined` casts in non-null assertions.
 
 **Parse, don't validate** (Pattern E) applies whenever unvalidated primitives must be prevented from flowing into domain functions. Combine it with branded types and `Result` to create a single, trustworthy entry point for each validation rule.
+
+**Write outcomes** (Pattern F) apply to each write to another service. Give a lost reply its own `Unknown` outcome. Retry the write only when the receiver checks the request ID.
 
 ## When to Use It
 
@@ -309,12 +391,14 @@ Avoid typed error channels when:
 
 **Example: When throwing is appropriate**
 ```typescript
-type Config = { port: number };
+import { z } from "zod";
+const ConfigSchema = z.object({ port: z.number().int() });
+type Config = z.output<typeof ConfigSchema>;
 declare const fs: { readFileSync(path: string): string };
 
 function loadConfig(): Config {
   const raw = fs.readFileSync("config.json");
-  return JSON.parse(raw); // Let unexpected parse errors crash
+  return ConfigSchema.parse(JSON.parse(raw)); // Let unexpected parse errors crash
 }
 ```
 
@@ -426,9 +510,11 @@ const ok  = <T>(value: T): Result<T, never> => ({ ok: true,  value });
 const err = <E>(error: E): Result<never, E> => ({ ok: false, error });
 type Age = number & { readonly __brand: "Age" };
 
-// FIX with Result:
-function parseAge(raw: string): Result<Age, { kind: "OutofRange"; value: number }> {
-  const n = parseInt(raw);
+// FIX with Result. parseInt accepts "3xy" as 3, so check the digits first:
+type AgeError = { kind: "NotANumber"; input: string } | { kind: "OutofRange"; value: number };
+function parseAge(raw: string): Result<Age, AgeError> {
+  if (!/^\d+$/.test(raw)) return err({ kind: "NotANumber", input: raw });
+  const n = Number(raw);
   if (n <= 0 || n > 150) return err({ kind: "OutofRange", value: n });
   return ok(n as Age);
 }

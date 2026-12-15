@@ -27,14 +27,20 @@ fn forever() -> ! {
     }
 }
 
-fn parse_or_exit(s: &str) -> i32 {
-    match s.parse::<i32>() {
+// The helper returns the error. Only `main` decides to exit.
+fn parse_int(s: &str) -> Result<i32, std::num::ParseIntError> {
+    s.parse::<i32>()
+}
+
+fn main() {
+    let n = match parse_int("42") {
         Ok(n) => n,
-        Err(_) => {
-            eprintln!("invalid integer");
+        Err(e) => {
+            eprintln!("invalid integer: {e}");
             std::process::exit(1)   // returns !, coerces to i32
         }
-    }
+    };
+    println!("{n}");
 }
 ```
 
@@ -42,7 +48,7 @@ fn parse_or_exit(s: &str) -> i32 {
 
 | Feature | How it composes |
 |---------|-----------------|
-| **Pattern matching** [-> catalog/T14](T14-type-narrowing.md) | Diverging arms in `match` coerce to the expected type. `Err(e) => panic!("{e}")` satisfies any return type. |
+| **Pattern matching** [-> catalog/T14](T14-type-narrowing.md) | Diverging arms in `match` coerce to the expected type. `Err(e) => panic!("{e}")` satisfies any return type, but it makes the function partial. |
 | **Null safety (Option)** [-> catalog/T13](T13-null-safety.md) | `Option<Infallible>` can only be `None` because no value can inhabit the `Some` variant. Rust 1.100 and later also accept `Option<!>`. |
 | **Effect tracking (Result)** [-> catalog/T12](T12-effect-tracking.md) | `Result<T, Infallible>` indicates infallible operations — the `Err` arm is statically uninhabited, so `.unwrap()` can never panic. (There is no blanket `impl From<Infallible> for E`, so `?` does not auto-convert an `Infallible` error into other error types.) |
 | **Algebraic data types** [-> catalog/T01](T01-algebraic-data-types.md) | Empty enums are sum types with zero variants -- the type-level encoding of "impossible." |
@@ -59,6 +65,8 @@ fn parse_or_exit(s: &str) -> i32 {
 4. **`!` in trait impls.** Starting with Rust 1.100, you can implement a local trait for `!` on stable Rust. This allows generic code to meet the trait bound for an uninhabited type.
 
 5. **Empty enums need `match` with no arms.** `match void {}` is valid and exhaustive when `void` is of an empty enum type. Beginners may not realize a zero-arm match is legal.
+
+6. **An arm that diverges makes a function partial.** A `panic!` or `process::exit` arm gives no result for that input, so the caller cannot handle the failure. Return a `Result` from a helper. Call `exit` only in `main`.
 
 ## Beginner mental model
 

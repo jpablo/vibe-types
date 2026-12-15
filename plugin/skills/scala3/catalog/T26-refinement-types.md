@@ -13,7 +13,7 @@ Both encode the predicate in the type, so a refined value carries a compile-time
 
 ## What constraint it enforces
 
-**A refined value can only be constructed by passing a check (at compile time for literals, at runtime for dynamic values). The predicate is part of the type, so functions accepting `PosInt` cannot receive an unchecked `Int`.**
+**A refined value can only be constructed by passing a check (at compile time for literals, at runtime for dynamic values). The predicate is part of the type, so functions accepting `PosInt` cannot receive an unchecked `Int`.** Each library also has an unchecked constructor that skips the check (gotcha 5).
 
 ## Minimal snippet
 
@@ -76,6 +76,8 @@ val result: Either[String, Int Refined Positive] = refineV[Positive](input)
 3. **Predicate composition.** Both libraries support combining predicates (`Positive And LessEqual[100]` in refined, `Positive & Less[100]` in Iron), but the syntax differs. Watch the names: Iron has no `StrictlyPositive` — its `Positive` *is* the strict one (the failure message reads "Should be strictly positive"), with `GreaterEqual[0]` for the non-strict variant.
 
 4. **Not structural refinements.** These are value refinements (predicates on values), not Scala's structural types (`T { def name: String }`). See [-> T07](T07-structural-typing.md) for structural typing.
+
+5. **Unchecked constructors skip the predicate.** Iron `n.assume[Positive]` and refined `Refined.unsafeApply(n)` return a refined type without a check. Thus `(-1).assume[Positive]` gives a `PosInt` that holds `-1`. Use them only for a value that a check in the same trusted code already accepted. Search for both names in a code review.
 
 ## Beginner mental model
 

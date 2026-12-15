@@ -59,6 +59,30 @@ async fn save_user(db: &Pool, user: &User) -> Result<(), DbError> {
 }
 ```
 
+- Pattern E: a pure decision that gets the time from the boundary. `decide` reads no clock, so the same inputs give the same `Action` in a test.
+```rust
+use std::time::{Duration, SystemTime};
+
+#[derive(Debug, PartialEq, Eq)]
+enum Action { Wait(Duration), SendReminder, Escalate }
+
+fn decide(now: SystemTime, due: SystemTime) -> Action {
+    match now.duration_since(due) {
+        Err(early) => Action::Wait(early.duration()),
+        Ok(late) if late < Duration::from_secs(86_400) => Action::SendReminder,
+        Ok(_) => Action::Escalate,
+    }
+}
+
+let due = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
+assert_eq!(decide(due - Duration::from_secs(60), due), Action::Wait(Duration::from_secs(60)));
+assert_eq!(decide(due + Duration::from_secs(60), due), Action::SendReminder);
+assert_eq!(decide(due + Duration::from_secs(2 * 86_400), due), Action::Escalate);
+
+// The boundary reads the clock, calls `decide`, and applies the action.
+let _action = decide(SystemTime::now(), due);
+```
+
 ## Pinning and polling a future
 
 `Future::poll` takes `Pin<&mut Self>`. This async block can be polled in place with `pin!`. It completes on its first poll, so a no-op waker suffices here.
@@ -97,6 +121,7 @@ Use `.await` in ordinary async code. Use `pin!` for a local pinned value or `Box
 - Return `Option` for lookups that may not find a value.
 - Use an async API for work that can yield. Blocking I/O in an async function still blocks the executor thread.
 - Confine `unsafe` to the smallest possible block and document invariants.
+- Read the clock at the boundary, and pass the time to the decision function (Pattern E).
 
 ## Source anchors
 

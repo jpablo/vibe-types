@@ -21,7 +21,7 @@ More specifically:
 
 - **No mutable variables.** Reassignment is not a type error — it never gets that far. Outside a `do` block, `let x := 5; x := 6` is a *parse* error (`unexpected token ':='; expected command`), because `:=` is not a term-level statement at all. Inside a `do` block, the elaborator has a dedicated diagnostic: ``  `x` cannot be mutated, only variables declared using `let mut` can be mutated``.
 - **No mutable fields.** Structure fields cannot be updated in place. Use `{ record with field := newVal }` to create a new copy.
-- **Effect tracking.** Functions that mutate state have monadic return types (`IO α`, `StateM σ α`). A function returning a plain `α` is *logically* pure — the kernel can substitute equals for equals — but that is not the same as being observably silent: `dbg_trace` writes to stderr from an ordinary pure function, and `panic!` aborts. The guarantee is about equational reasoning, not about behaviour you can see.
+- **Effect tracking.** Functions that mutate state have monadic return types (`IO α`, `StateM σ α`). A function returning a plain `α` is *logically* pure — the kernel can substitute equals for equals — but that is not the same as being observably silent. `dbg_trace` writes to stderr from an ordinary pure function. `panic!` prints an error message and returns `default` [→ T34](T34-never-bottom.md). The guarantee is about equational reasoning, not about behaviour you can see.
 - **Functional updates.** The `{ record with field := newVal }` syntax creates a new structure with one field changed — the original is unchanged.
 
 ## Minimal snippet
@@ -89,7 +89,7 @@ def counter : IO Nat := do
 
 4. **IO.Ref is not thread-safe by default.** `IO.Ref` provides single-threaded mutable state. For concurrent mutation, use `Std.Mutex` (`import Std.Sync.Mutex`, then `Std.Mutex.atomically`) or atomic operations. There is no `IO.Mutex` — referring to it gives ``Unknown constant `IO.Mutex` ``.
 
-5. **"Pure" means equationally pure, not observably silent.** A type `Nat → Nat` promises that the result depends only on the argument and that the kernel may substitute equals for equals. It does not promise the function stays quiet: `dbg_trace` performs real I/O from a pure-typed function, and `panic!` aborts. Both are deliberate escape hatches for debugging, and neither shows up in the type.
+5. **"Pure" means equationally pure, not observably silent.** A type `Nat → Nat` promises that the result depends only on the argument and that the kernel may substitute equals for equals. It does not promise the function stays quiet. `dbg_trace` performs real I/O from a pure-typed function. `panic!` prints an error message and then returns `default`. Both are deliberate escape hatches for debugging, and neither shows up in the type.
 
    ```lean
    def pureTrace (n : Nat) : Nat :=

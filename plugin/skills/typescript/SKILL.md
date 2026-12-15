@@ -42,7 +42,7 @@ Use these defaults in design and review. If a type checker is available, state w
     - For example, the code at the boundary can read the clock. It passes the time into a decision about the schedule. As a result, the same inputs produce the same decision in a test.
 5. **Enforce invariants with types where possible.** Test behavior the checker cannot establish. For a costly misuse, add a test for the type checker. The test shows that a valid call passes the checker and that the misuse fails with the expected error.
     - The type checker cannot verify the check inside a checked constructor or parser, so test that code directly. In a rejection test, start from a valid call and change only the input under test. Then check that the error names that input.
-6. **Make functions total.** Return a meaningful result for every input that the parameter types permit, and ensure the computation terminates. Cover each case the checker can distinguish. → [UC03](usecases/UC03-exhaustiveness.md)
+6. **Make functions total.** Return a meaningful result for every input that the parameter types permit, and ensure the computation terminates. Cover each case the checker can distinguish. → [UC03](usecases/UC03-exhaustiveness.md), [UC21](usecases/UC21-concurrency.md)
     - Narrow the input or include each possible outcome in the result. For a closed set, handle its members explicitly so the checker can flag a new case. Reserve a fallback for an open set.
     - A function that covers each case can still throw an error or loop forever. Use a termination proof where available, or show that each step moves toward a bound. Put a limit on each wait, queue, and retry. When the code reaches a limit, return a result that the caller must handle.
 7. **Prefer immutable values.** Keep a checked fact true with an immutable copy, or let only one owner write the value that holds it. Check facts about the outside world again when they can expire. → [UC06](usecases/UC06-immutability.md)
@@ -113,7 +113,7 @@ Use these defaults in design and review. If a type checker is available, state w
 - **Exhaustiveness checking** — compiler enforces all variants handled → `usecases/UC03-exhaustiveness.md`
 - **Generic constraints** — accept only types satisfying required shape → `usecases/UC04-generic-constraints.md`
 - **Structural contracts** — interface shape enforcement without inheritance → `usecases/UC05-structural-contracts.md`
-- **Immutability** — prevent mutation after construction → `usecases/UC06-immutability.md`
+- **Immutability** — prevent writes through a reference with readonly types → `usecases/UC06-immutability.md`
 - **Callable contracts** — constrain function signatures and overloads → `usecases/UC07-callable-contracts.md`
 - **Error handling** — type-safe error channels via union types and Result → `usecases/UC08-error-handling.md`
 - **Builder & config patterns** — DSLs where invalid compositions are type errors → `usecases/UC09-builder-config.md`

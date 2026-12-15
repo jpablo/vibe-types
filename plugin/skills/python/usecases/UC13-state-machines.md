@@ -223,28 +223,21 @@ submit(filled)  # OK: value exists in Filled state
 
 Use state machines when **wrong sequencing causes bugs** — the type system prevents runtime errors:
 
+A `str` overload would accept `commit("none")`. Give each function only the state that it accepts:
+
 ```python
-from typing import Literal, overload
+# expect-error
+from typing import Literal
 
-@overload
-def start(txn: Literal["none"]) -> Literal["active"]: ...
-@overload
-def start(txn: str) -> str: ...
+def start(txn: Literal["none"]) -> Literal["active"]:
+    return "active"
 
-def start(txn: str) -> str:
-    return "active" if txn == "none" else txn
-
-@overload
-def commit(txn: Literal["active"]) -> Literal["done"]: ...
-@overload
-def commit(txn: str) -> str: ...
-
-def commit(txn: str) -> str:
-    return "done" if txn == "active" else txn
+def commit(txn: Literal["active"]) -> Literal["done"]:
+    return "done"
 
 txn = start("none")      # inferred: "active"
 done = commit(txn)       # OK
-commit("none")           # error at call site, not runtime
+commit("none")           # error: Argument of type "Literal['none']" cannot be assigned to parameter "txn" of type "Literal['active']"
 ```
 
 ## When Not to Use It
@@ -582,8 +575,8 @@ editor.publish()
 editor.edit("oops")  # Runtime error! Too late.
 ```
 
-```python
-# ✅ Better: immutable state machine
+```python,run
+# ✅ Better: a type for each state, and a check that rejects a used handle
 from typing import Generic, TypeVar
 
 class Draft: ...
@@ -594,6 +587,7 @@ S = TypeVar("S", Draft, Published)
 class EditorSafe(Generic[S]):
     def __init__(self, content: str) -> None:
         self._content = content
+        self._spent = False  # set by the first transition from this handle
 
     @staticmethod
     def create(content: str) -> "EditorSafe[Draft]":
@@ -603,12 +597,29 @@ class EditorSafe(Generic[S]):
     def content(self) -> str:
         return self._content
 
+    def spend(self) -> str:
+        """Mark this handle as used by a transition, and return its content."""
+        if self._spent:
+            raise RuntimeError("This handle was already used by a transition")
+        self._spent = True
+        return self._content
+
 def edit(editor: EditorSafe[Draft], content: str) -> EditorSafe[Draft]:
+    editor.spend()
     return EditorSafe(content)
 
 def publish(editor: EditorSafe[Draft]) -> EditorSafe[Published]:
-    return EditorSafe(editor.content)
+    return EditorSafe(editor.spend())
 
 # Cannot call delete on Published - method doesn't exist
-# Cannot call edit after publish - type error at compile time
+# The checker rejects edit(published, ...), but the caller can keep the old draft handle.
+# A second transition from that handle raises RuntimeError at run time:
+draft = EditorSafe.create("hello")
+published = publish(draft)
+try:
+    edit(draft, "oops")
+except RuntimeError:
+    pass
+else:
+    raise AssertionError("The old draft handle was accepted")
 ```

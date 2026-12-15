@@ -19,7 +19,9 @@ def is_str_list(val: list[object]) -> TypeGuard[list[str]]:
     return all(isinstance(x, str) for x in val)
 
 def check(data: list[object]) -> None:
-    if is_str_list(data):
+    if not data:
+        print("no items")         # all([]) is True, so check for empty input first
+    elif is_str_list(data):
         print(data[0].upper())    # OK — narrowed to list[str]
     else:
         print(data[0].upper())    # error: Cannot access attribute "upper" for class "object"

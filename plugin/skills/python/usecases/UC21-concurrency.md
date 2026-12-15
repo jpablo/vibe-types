@@ -55,22 +55,28 @@ async def main() -> None:
 
 ### C — Async callback typing
 
-A callback that you only await can return any `Awaitable[T]`.
+A callback that you only await can return any `Awaitable[T]`. Retry only a named transient error, and only a call that is safe to repeat. Put a time limit on each attempt.
 
 ```python
+import asyncio
 from collections.abc import Callable, Awaitable
 
+class TransientError(Exception):
+    """The service reports a temporary failure. A repeat of the same call is safe."""
+
 async def retry(
-    func: Callable[[], Awaitable[str]],
+    func: Callable[[], Awaitable[str]],  # must be idempotent: a repeat has no extra effect
     attempts: int = 3,
+    timeout: float = 5.0,
 ) -> str:
-    for i in range(attempts):
+    for _ in range(attempts - 1):
         try:
-            return await func()
-        except Exception:
-            if i == attempts - 1:
-                raise
-    raise RuntimeError("unreachable")
+            async with asyncio.timeout(timeout):  # a limit on each attempt
+                return await func()
+        except TransientError:
+            pass  # retry only this named error; each other error propagates
+    async with asyncio.timeout(timeout):
+        return await func()  # the last attempt propagates each error
 
 async def fetch() -> str:
     return "data"
@@ -158,7 +164,9 @@ async def compare(grouped: bool) -> None:
             assert not task.done() and not cleaned.is_set()
         finally:
             task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+            (outcome,) = await asyncio.gather(task, return_exceptions=True)
+            if isinstance(outcome, BaseException) and not isinstance(outcome, asyncio.CancelledError):
+                raise outcome  # a cleanup failure is also an outcome
     assert cleaned.is_set()
 
 asyncio.run(compare(grouped=True))
@@ -231,10 +239,18 @@ async def fetch_all_slow(urls: list[str]) -> list[str]:
         results.append(await fetch_url(url))
     return results
 
-# ✅ Fix: gather
-async def fetch_all_fast(urls: list[str]) -> list[str]:
-    tasks = [fetch_url(u) for u in urls]
-    return await asyncio.gather(*tasks)
+# ✅ Fix: a task group with a limit on concurrent fetches
+async def fetch_all_fast(urls: list[str], limit: int = 10) -> list[str]:
+    gate = asyncio.Semaphore(limit)
+
+    async def fetch_one(url: str) -> str:
+        async with gate:
+            return await fetch_url(url)
+
+    # A failure cancels the other fetches. The ExceptionGroup holds each error that is not a cancellation.
+    async with asyncio.TaskGroup() as group:
+        tasks = [group.create_task(fetch_one(u)) for u in urls]
+    return [task.result() for task in tasks]
 ```
 
 ### C — Sync blocking in async context

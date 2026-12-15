@@ -179,7 +179,7 @@ See: [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse
 
 ### Parse a job message
 
-A decoded JSON value can have any shape. Match the tag and each required field. Copy the validated scalar values into frozen records so later writes through the input dictionary cannot change the result. The caller handles both message variants and the parse error.
+A decoded JSON value can have any shape. Match the tag and each required field. Copy the validated scalar values into frozen records so later writes through the input dictionary cannot change the result. Each error names the field and the cause. A message with an unknown kind keeps its raw data. The caller handles both message variants, the parse error, and the unknown kind.
 
 ```python,run
 import json
@@ -197,9 +197,15 @@ class Done:
 
 @dataclass(frozen=True, slots=True)
 class Invalid:
-    reason: str
+    field: str
+    cause: str
 
-type Message = Queued | Done | Invalid
+@dataclass(frozen=True, slots=True)
+class UnknownKind:
+    kind: str
+    raw: str  # repr of the input, kept for diagnosis
+
+type Message = Queued | Done | Invalid | UnknownKind
 
 def parse_message(raw: object) -> Message:
     match raw:
@@ -207,21 +213,30 @@ def parse_message(raw: object) -> Message:
             return Queued(job_id, n)
         case {"kind": "done", "id": str(job_id), "output": str(output)}:
             return Done(job_id, output)
+        case {"kind": "queued", "id": str()}:
+            return Invalid("attempts", "needs an integer > 0")
+        case {"kind": "done", "id": str()}:
+            return Invalid("output", "needs a string")
+        case {"kind": "queued" | "done"}:
+            return Invalid("id", "needs a string")
+        case {"kind": str(kind)}:
+            return UnknownKind(kind, repr(raw))
         case _:
-            return Invalid("Invalid job fields")
+            return Invalid("kind", "needs a string in a JSON object")
 
 def decode(text: str) -> Message:
     try:
         raw: object = json.loads(text)
     except (ValueError, RecursionError):
-        return Invalid("Invalid JSON")
+        return Invalid("message", "not valid JSON")
     return parse_message(raw)
 
 def describe(message: Message) -> str:
     match message:
         case Queued(job_id, attempts): return f"{job_id}: attempt {attempts}"
         case Done(job_id, output): return f"{job_id}: {output}"
-        case Invalid(reason): return reason
+        case Invalid(field, cause): return f"{field}: {cause}"
+        case UnknownKind(kind, _): return f"unknown kind {kind!r}"
 
 raw: dict[str, object] = {"kind": "queued", "id": "A", "attempts": 2, "extra": []}
 message = parse_message(raw)
@@ -231,6 +246,9 @@ assert decode('{"kind":"done","id":"B","output":""}') == Done("B", "")
 for text in ("{", "null", "[]", '{}', '{"kind":"queued","id":"A","attempts":true}',
              '{"kind":"queued","id":"A","attempts":0}', '{"kind":"done","id":"A","output":1}'):
     assert isinstance(decode(text), Invalid)
+assert decode('{"kind":"queued","id":"A","attempts":0}') == Invalid("attempts", "needs an integer > 0")
+assert decode('{"kind":"done","id":1}') == Invalid("id", "needs a string")
+assert decode('{"kind":"paused","id":"A"}') == UnknownKind("paused", "{'kind': 'paused', 'id': 'A'}")
 ```
 
 ### Untyped Python comparison
@@ -313,9 +331,16 @@ from dataclasses import dataclass
 class UserId:
     _value: str
 
+    def __post_init__(self) -> None:  # checks the final value, also for a direct UserId("")
+        if len(self._value) < 3 or self._value != self._value.strip():
+            raise ValueError(f"user id: needs 3 or more characters and no outer spaces, got {self._value!r}")
+
     @classmethod
     def parse(cls, raw: str) -> "UserId | None":
-        return cls(raw.strip()) if len(raw) >= 3 else None
+        try:
+            return cls(raw.strip())
+        except ValueError:
+            return None
 ```
 
 ## When NOT to use this technique
@@ -587,6 +612,7 @@ def send(to: EmailAddress) -> None:
 
 ```python
 from dataclasses import dataclass
+from typing import Literal
 
 
 @dataclass
@@ -599,20 +625,21 @@ class Payment:
 invalid = Payment(amount=100, transaction_id="tx1", refund_date="2024-01-01")
 
 # ✅ Fix: discriminated union enforces valid states
+# A Literal tag rejects Paid(kind="refunded"); a plain str tag accepts it
 @dataclass(kw_only=True)
 class Unpaid:
-    kind: str = "unpaid"
+    kind: Literal["unpaid"] = "unpaid"
     amount: float
 
 @dataclass(kw_only=True)
 class Paid:
-    kind: str = "paid"
+    kind: Literal["paid"] = "paid"
     amount: float
     transaction_id: str
 
 @dataclass(kw_only=True)
 class Refunded:
-    kind: str = "refunded"
+    kind: Literal["refunded"] = "refunded"
     amount: float
     transaction_id: str
     refund_date: str
@@ -624,6 +651,7 @@ PaymentState = Unpaid | Paid | Refunded
 
 ```python
 from dataclasses import dataclass
+from typing import Literal
 
 
 # ❌ State documented in comments but not enforced by the type system
@@ -635,22 +663,22 @@ class HttpRequestUnsafe:
 # ✅ Fix: types enforce the spec
 @dataclass
 class GetRequest:
-    kind: str = "GET"
+    kind: Literal["GET"] = "GET"
     body: None = None
 
-@dataclass
+@dataclass(kw_only=True)
 class PostRequest:
-    kind: str = "POST"
-    body: object = None
+    kind: Literal["POST"] = "POST"
+    body: bytes  # no default: PostRequest() without a body is a type error
 
 @dataclass
 class PutRequest:
-    kind: str = "PUT"
+    kind: Literal["PUT"] = "PUT"
     body: object = None
 
 @dataclass
 class DeleteRequest:
-    kind: str = "DELETE"
+    kind: Literal["DELETE"] = "DELETE"
     body: None = None
 
 HttpRequest = GetRequest | PostRequest | PutRequest | DeleteRequest

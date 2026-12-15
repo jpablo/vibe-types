@@ -14,7 +14,7 @@ Capture checking records which capabilities a value can retain. A capability giv
 
 | Function type | What the function can retain |
 | --- | --- |
-| `A -> B` | No tracked capabilities. Scala calls this a pure function type. |
+| `A -> B` | No tracked capabilities. Scala calls this a pure function type, but it can still use untracked global effects. |
 | `A ->{c, d} B` | The named capabilities `c` and `d`. |
 | `A => B` | Unspecified captures. This is short for `A ->{any} B`. |
 
@@ -122,7 +122,7 @@ With `scala.language.experimental.saferExceptions`, throwing a checked exception
 
 ### Example of a checked exception handler
 
-Suppose a calculation throws `LimitExceeded` for inputs at or above a limit. A handler returns `-1.0` in that case. The `try` body supplies the capability that the calculation needs when `map` calls it.
+Suppose a calculation throws `LimitExceeded` for inputs at or above a limit. The handler returns the exception in a `Left`, so the caller sees the failure. The `try` body supplies the capability that the calculation needs when `map` calls it.
 
 ```scala
 import scala.language.experimental.captureChecking
@@ -133,9 +133,9 @@ class LimitExceeded extends Exception
 def square(x: Double): Double throws LimitExceeded =
   if x < 1e9 then x * x else throw LimitExceeded()
 
-def sumSquares(xs: List[Double]): Double =
-  try xs.map(square).sum
-  catch case _: LimitExceeded => -1.0
+def sumSquares(xs: List[Double]): Either[LimitExceeded, Double] =
+  try Right(xs.map(square).sum)
+  catch case e: LimitExceeded => Left(e)
 ```
 
 If the `try` body returns a function that calls `square` later, the function would retain the exception capability after leaving the handler. With both imports, the compiler reports that the capability is outside the function's allowed capture set.
@@ -149,15 +149,16 @@ class LimitExceeded extends Exception
 def square(x: Double): Double throws LimitExceeded =
   if x < 1e9 then x * x else throw LimitExceeded()
 
-def delayed(): () => Double =
-  try () => square(1e9) // error[E223]: The function cannot retain the local CanThrow capability.
-  catch case _: LimitExceeded => () => -1.0
+def delayed(): () => Either[LimitExceeded, Double] =
+  try () => Right(square(1e9)) // error[E223]: The function cannot retain the local CanThrow capability.
+  catch case e: LimitExceeded => () => Left(e)
 ```
 
 ## Gotchas and limitations
 
 - A reference to a method can become a function value that captures its receiver. Accessing a lazy val can also require the capabilities used by its initializer.
 - In type position `->` and `?->` denote pure functions and pure context functions. They remain identifiers in term position, as in `Map("x" -> 1)`.
+- `A -> B` excludes only tracked capabilities. Capture checking tracks capability values, such as the `FileOutputStream^` parameter above. A function of type `Int -> Int` can still call `println`, read the clock, or write a global `var`. These are not capability values.
 - Importing `unsafeExceptions.canThrowAny` provides a general exception capability and bypasses safer-exception checks. [Safer exceptions](https://docs.scala-lang.org/scala3/reference/experimental/canthrow.html)
 
 ## Recommended libraries

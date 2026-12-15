@@ -163,6 +163,8 @@ type Order = t.TypeOf<typeof OrderCodec>;
 
 For plain records, tuples, and arrays, apply a conditional type to each value. A bare type parameter distributes over a union such as `Date | null`. The encoder must implement the same mapping. Validate external wire data before constructing dates or big integers.
 
+Put a version in each message. The consumer decodes each version that a producer can still send, and rejects an unknown version.
+
 ```typescript,run
 import { z } from "zod";
 
@@ -175,17 +177,19 @@ type DomainEvent = {
   history: Date[];
   expiresAt?: Date | null;
 };
-type WireEvent = Serialized<DomainEvent>;
+// Version 2 added expiresAt. The producer writes version 2.
+type WireEvent = { v: 2 } & Serialized<DomainEvent>;
 
 const timestamp = z.iso.datetime({ offset: true });
-const wireSchema = z.object({
-  occurredAt: timestamp, amount: z.string().regex(/^-?\d+$/),
-  history: z.array(timestamp), expiresAt: timestamp.nullable().optional(),
+const v1 = z.object({
+  v: z.literal(1), occurredAt: timestamp, amount: z.string().regex(/^-?\d+$/), history: z.array(timestamp),
 });
+const v2 = v1.extend({ v: z.literal(2), expiresAt: timestamp.nullable().optional() });
+const wireSchema = z.discriminatedUnion("v", [v1, v2]);
 
 function toWire(event: DomainEvent): WireEvent {
   const wire: WireEvent = {
-    occurredAt: event.occurredAt.toISOString(), amount: event.amount.toString(),
+    v: 2, occurredAt: event.occurredAt.toISOString(), amount: event.amount.toString(),
     history: event.history.map(d => d.toISOString()),
   };
   if (event.expiresAt !== undefined) wire.expiresAt = event.expiresAt?.toISOString() ?? null;
@@ -198,7 +202,9 @@ function fromWire(input: unknown): DomainEvent {
     occurredAt: new Date(wire.occurredAt), amount: BigInt(wire.amount),
     history: wire.history.map(s => new Date(s)),
   };
-  if (wire.expiresAt !== undefined) event.expiresAt = wire.expiresAt === null ? null : new Date(wire.expiresAt);
+  if (wire.v === 2 && wire.expiresAt !== undefined) {
+    event.expiresAt = wire.expiresAt === null ? null : new Date(wire.expiresAt);
+  }
   return event;
 }
 
@@ -207,6 +213,11 @@ const wire = toWire({ occurredAt: now, amount: 42n, history: [now], expiresAt: n
 const restored = fromWire(JSON.parse(JSON.stringify(wire)));
 if (restored.amount !== 42n || restored.expiresAt !== null ||
     restored.history[0]?.getTime() !== now.getTime()) throw Error("incomplete round trip");
+
+// This consumer decodes a message from a version 1 producer, and rejects an unknown version.
+const old = fromWire({ v: 1, occurredAt: "2024-01-01T00:00:00Z", amount: "7", history: [] });
+if (old.amount !== 7n || "expiresAt" in old) throw Error("lost a version 1 message");
+if (wireSchema.safeParse({ ...wire, v: 3 }).success) throw Error("accepted an unknown version");
 ```
 
 ### Pattern E — Discriminated union (tagged variant) serialization
@@ -292,28 +303,44 @@ const ApiUserSchema = z
 type ApiUser = z.infer<typeof ApiUserSchema>;
 // { userName: string; displayName: string; createdAt: Date; avatarUrl?: string }
 
-// Default values: missing fields get a fallback without extra code
-const ConfigSchema = z.object({
-  host:    z.string().default("localhost"),
-  port:    z.number().int().default(8080),
-  debug:   z.boolean().default(false),
-  timeout: z.number().default(30_000),
+// Declare the shape with no defaults. strictObject rejects an unknown key, such as a misspelled "prot".
+const ConfigSchema = z.strictObject({
+  host:    z.string(),
+  port:    z.number().int(),
+  debug:   z.boolean(),
+  timeout: z.number(),
 });
 
 type Config = z.infer<typeof ConfigSchema>;
 
-const cfg = ConfigSchema.parse({});  // {} — all fields missing
-// { host: "localhost", port: 8080, debug: false, timeout: 30000 }
-
-// Partial update schema — every field optional for PATCH payloads
+// Partial update schema — every field optional for PATCH payloads.
+// No field has a default, so a PATCH does not reset the fields that it omits.
 const PartialConfigSchema = ConfigSchema.partial();
 type PartialConfig = z.infer<typeof PartialConfigSchema>;
 // { host?: string; port?: number; debug?: boolean; timeout?: number }
+PartialConfigSchema.parse({ port: 9000 });          // { port: 9000 }
+PartialConfigSchema.safeParse({ prot: 9000 }).success; // false — unrecognized key "prot"
 
-// Strip unknown fields before persisting (avoids storing arbitrary client data)
-const StrippedSchema = z.object({ id: z.string(), name: z.string() }).strip();
-StrippedSchema.parse({ id: "1", name: "Alice", extra: "x" });
-// { id: "1", name: "Alice" } — unknown keys silently removed
+// Default values: apply them in one function, and return the keys that it filled
+const defaults: Config = { host: "localhost", port: 8080, debug: false, timeout: 30_000 };
+function withDefaults(input: PartialConfig): { config: Config; filled: (keyof Config)[] } {
+  const config: Config = {
+    host:    input.host    ?? defaults.host,
+    port:    input.port    ?? defaults.port,
+    debug:   input.debug   ?? defaults.debug,
+    timeout: input.timeout ?? defaults.timeout,
+  };
+  const filled = (["host", "port", "debug", "timeout"] as const).filter(key => input[key] === undefined);
+  return { config, filled };
+}
+
+const { config: cfg, filled } = withDefaults(PartialConfigSchema.parse({}));  // {} — all fields missing
+// cfg: { host: "localhost", port: 8080, debug: false, timeout: 30000 }; filled: all four keys
+
+// Reject unknown fields before persisting. strip() removes them with no report.
+const StrictSchema = z.object({ id: z.string(), name: z.string() }).strict();
+StrictSchema.safeParse({ id: "1", name: "Alice", extra: "x" }).success;
+// false — the error names the unrecognized key "extra"
 ```
 
 ### Pattern G — Custom per-type serializer (transform and toJSON)
@@ -325,7 +352,7 @@ import { z } from "zod";
 
 // Value object with a custom wire representation
 class Money {
-  constructor(
+  private constructor(
     readonly amount:   bigint,
     readonly currency: string,
   ) {}
@@ -335,18 +362,17 @@ class Money {
     return { amount: this.amount.toString(), currency: this.currency };
   }
 
-  static fromWire(raw: { amount: string; currency: string }): Money {
-    return new Money(BigInt(raw.amount), raw.currency);
-  }
+  // The constructor is private, so this schema is the only way to make a Money.
+  static readonly schema = z
+    .object({
+      amount:   z.string().regex(/^\d+$/),
+      currency: z.string().length(3),
+    })
+    .transform((raw) => new Money(BigInt(raw.amount), raw.currency));
 }
 
 // Zod schema for the wire format, transformed to the domain type:
-const MoneySchema = z
-  .object({
-    amount:   z.string().regex(/^\d+$/),
-    currency: z.string().length(3),
-  })
-  .transform((raw) => Money.fromWire(raw));
+const MoneySchema = Money.schema;
 
 type MoneyInput = z.input<typeof MoneySchema>;   // { amount: string; currency: string }
 type MoneyOutput = z.output<typeof MoneySchema>; // Money
@@ -358,19 +384,18 @@ price instanceof Money; // true
 // Serialize back — toJSON handles it:
 JSON.stringify({ price }); // '{"price":{"amount":"1099","currency":"USD"}}'
 
-// JSON.parse reviver pattern for in-place coercion (useful when Zod is not involved):
+// JSON.parse reviver pattern for in-place coercion. The schema checks each value:
 const reviver = (key: string, value: unknown): unknown => {
-  if (typeof value === "object" && value !== null &&
-      "amount" in value && "currency" in value) {
-    return Money.fromWire(value as { amount: string; currency: string });
-  }
-  return value;
+  const money = MoneySchema.safeParse(value);
+  return money.success ? money.data : value;
 };
 
-const recovered = JSON.parse(
+// JSON.parse returns any. Parse the result in place of a cast:
+const Recovered = z.object({ price: z.custom<Money>(value => value instanceof Money) });
+const recovered = Recovered.parse(JSON.parse(
   '{"price":{"amount":"1099","currency":"USD"}}',
   reviver,
-) as { price: Money };
+));
 
 recovered.price instanceof Money; // true
 ```
@@ -449,7 +474,7 @@ Unlike Lean's manual `ByteArray` encoding, these libraries handle field tagging,
 
 **Discriminated unions** (Pattern E) are the right model for any union where each variant has a literal tag field. Prefer `z.discriminatedUnion()` over `z.union()` — it is faster (O(1) tag lookup), produces clearer errors, and gives TypeScript the narrowing information it needs.
 
-**Field-level control** (Pattern F) — use `.transform()` for renaming between wire and domain representations, `.default()` for missing fields, `.partial()` for PATCH payloads, and `.strip()` to drop unknown keys before persistence.
+**Field-level control** (Pattern F) — use `.transform()` for renaming between wire and domain representations. Use `.partial()` on a shape with no defaults for PATCH payloads. Apply the defaults in one function that reports the keys it filled. Use `.strict()` or `z.strictObject` to reject unknown keys before persistence.
 
 **Custom serializers** (Pattern G) — reach for `toJSON()` + a Zod `.transform()` schema when a domain class has a non-trivial wire representation (e.g., `Money`, `URL`, `Temporal.Instant`). Keep `toJSON` and the parse schema in the same file to prevent drift.
 

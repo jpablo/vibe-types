@@ -10,7 +10,7 @@ Monads are formalized via the `Monad` type class [→ T05](T05-type-classes.md),
 
 ## What constraint it enforces
 
-**Side effects are tracked in the type; pure functions cannot perform IO or other effects. The type signature declares exactly which effects a function may use.**
+**Side effects are tracked in the type; pure functions cannot perform IO or other effects. A narrow monad such as `StateM σ` limits the effects of a function. `IO` in a signature permits every effect.**
 
 More specifically:
 
@@ -41,7 +41,7 @@ def pureGreet : String := IO.println "hi"  -- type mismatch, IO Unit is not Stri
 | Feature | How it composes |
 |---------|-----------------|
 | **Type Classes** [→ T05](T05-type-classes.md) | `Monad`, `Functor`, `Applicative` are type classes. Custom monads need instances. |
-| **Totality / partial** [→ T51](T51-totality.md) | Infinite IO loops (servers, REPLs) require `partial` since they don't terminate. |
+| **Totality / partial** [→ T51](T51-totality.md) | A recursive IO loop with no measure that decreases needs `partial`. Stop it at EOF, and give it a step limit when possible. A loop with a step limit can be total. |
 | **Coercions** [→ T18](T18-conversions-coercions.md) | Monad transformers use `MonadLift` (a type class with coercion-like behavior) to lift inner monad actions. |
 | **Dependent Types** [→ T09](T09-dependent-types.md) | Monadic return types can depend on values, enabling indexed monads (advanced). |
 
@@ -59,7 +59,7 @@ def pureGreet : String := IO.println "hi"  -- type mismatch, IO Unit is not Stri
 
 ## Beginner mental model
 
-Think of `IO` as a **permission tag**. A function tagged with `IO` is allowed to talk to the outside world. A function without the tag is *pure* — it can only compute from its arguments. The `do` block is imperative syntax: `let x ← action` runs `action` and binds the result to `x`. The compiler ensures you only use `←` with actions that have the right tag.
+Think of `IO` as a **permission tag**. A function tagged with `IO` is allowed to talk to the outside world. The tag is not specific: it permits each effect, from a file read to a network call. A function without the tag is *pure* — it can only compute from its arguments. The `do` block is imperative syntax: `let x ← action` runs `action` and binds the result to `x`. The compiler ensures you only use `←` with actions that have the right tag.
 
 Coming from Rust: `IO` is somewhat like `async` — it changes the function's type to mark that something special happens. But `IO` tracks *all* side effects, not just asynchrony.
 

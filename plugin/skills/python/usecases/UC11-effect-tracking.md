@@ -38,9 +38,10 @@ class Err[E]:
 type Result[T, E] = Ok[T] | Err[E]
 
 def parse_int(raw: str) -> Result[int, str]:
-    if raw.strip().lstrip("-").isdigit():
-        return Ok(int(raw))
-    return Err(f"Not a number: {raw!r}")
+    try:
+        return Ok(int(raw))          # "²".isdigit() is True, but int("²") raises
+    except ValueError:
+        return Err(f"Not a number: {raw!r}")
 
 result = parse_int("abc")
 result.value              # error: "Err[str]" has no attribute "value"
@@ -124,6 +125,37 @@ def load_config(path: str) -> dict[str, str]:
     return {"path": path}
 ```
 
+### E — Pure decisions with the time from the boundary
+
+A decision that reads the clock can give a different result in each run. Read the clock at the boundary, and pass the time to the decision as an argument. The same inputs then give the same decision in a test.
+
+```python,run
+from datetime import datetime, timedelta, timezone
+from enum import Enum
+
+class Action(Enum):
+    WAIT = "wait"
+    REMIND = "remind"
+    ESCALATE = "escalate"
+
+def decide(now: datetime, due: datetime) -> Action:
+    """A pure decision: it reads no clock and does no I/O."""
+    if now < due:
+        return Action.WAIT
+    if now - due < timedelta(days=7):
+        return Action.REMIND
+    return Action.ESCALATE
+
+def run_reminder(due: datetime) -> Action:
+    now = datetime.now(timezone.utc)  # the boundary reads the clock
+    return decide(now, due)
+
+due = datetime(2026, 1, 10, tzinfo=timezone.utc)
+assert decide(datetime(2026, 1, 9, tzinfo=timezone.utc), due) is Action.WAIT
+assert decide(datetime(2026, 1, 12, tzinfo=timezone.utc), due) is Action.REMIND
+assert decide(datetime(2026, 2, 1, tzinfo=timezone.utc), due) is Action.ESCALATE
+```
+
 ## Tradeoffs
 
 | Approach | Strength | Weakness |
@@ -153,29 +185,54 @@ Use effect tracking when:
 
 ### Example: API client returns `Result` so callers cannot ignore errors
 
-```python
+Map each status other than 200 to `HttpError`, and a reply with the wrong shape to `Malformed`. Each case keeps the raw reply, and no case is silently dropped.
+
+```python,run
+import json
 from dataclasses import dataclass
 
-@dataclass
+@dataclass(frozen=True)
+class User:
+    id: str
+    name: str
+
+@dataclass(frozen=True)
 class HttpError:
     status: int
-    message: str
+    body: str
 
-type HttpResponse[T] = T | HttpError
+@dataclass(frozen=True)
+class Malformed:
+    raw: str  # the reply text, kept for diagnosis
 
-def get_user(url: str) -> HttpResponse[dict[str, str]]:
-    # In real code: make HTTP request
-    return {"id": "1", "name": "Alice"}
+type HttpResponse[T] = T | HttpError | Malformed
 
-def process_user(url: str) -> None:
-    resp = get_user(url)
-    match resp:
-        case {"id": id_, "name": name}:
-            print(f"User {id_}: {name}")
-        case HttpError(status=status):
-            print(f"Failed with {status}")
+def parse_user(status: int, text: str) -> HttpResponse[User]:
+    # In real code: make HTTP request, then pass the status and the body here
+    if status != 200:
+        return HttpError(status, text)  # a 500 body is not user data
+    try:
+        data: object = json.loads(text)
+    except (ValueError, RecursionError):
+        return Malformed(text)
+    match data:
+        case {"id": str(id_), "name": str(name)}:
+            return User(id_, name)
         case _:
-            pass
+            return Malformed(text)
+
+def process_user(status: int, text: str) -> None:
+    match parse_user(status, text):
+        case User(id=id_, name=name):
+            print(f"User {id_}: {name}")
+        case HttpError(status=code):
+            print(f"Failed with {code}")
+        case Malformed(raw=raw):
+            print(f"Malformed reply: {raw!r}")
+
+assert parse_user(200, '{"id": "1", "name": "Alice"}') == User("1", "Alice")
+assert parse_user(500, "<html>error</html>") == HttpError(500, "<html>error</html>")
+assert parse_user(200, '{"id": 1}') == Malformed('{"id": 1}')
 ```
 
 ## When not to use it
@@ -382,11 +439,14 @@ class UserClient:
 
 # ✅ Error is part of the type
 class UserClient:
-    def get(self, id: int) -> Result[dict, NotFoundError]:
+    def get(self, id: int) -> Result[User, NotFoundError | Unexpected | Malformed]:
         resp = http_get(f"/users/{id}")
         if resp.status == 404:
             return Err(NotFoundError(id))
-        return Ok(resp.json())
+        if resp.status != 200:
+            return Err(Unexpected(resp.status, resp.text))  # a 500 body is not user data
+        user = parse_user(resp.text)  # returns None for a reply with the wrong shape
+        return Ok(user) if user is not None else Err(Malformed(resp.text))
 ```
 
 ## Source anchors

@@ -31,8 +31,9 @@ def length : List α → Nat
 -- Partial function: may not terminate
 partial def repl : IO Unit := do
   let line ← IO.getStdin >>= IO.FS.Stream.getLine
-  IO.println s!"echo: {line}"
-  repl  -- infinite loop: intentional, requires `partial`
+  if line.isEmpty then return  -- EOF: `getLine` returns "", so stop here
+  IO.println s!"echo: {line.trimRight}"
+  repl  -- no argument decreases, so the loop requires `partial`
 ```
 
 ## Interaction with other features
@@ -42,7 +43,7 @@ partial def repl : IO Unit := do
 | **Termination** [→ T28](T28-termination.md) | Totality = exhaustiveness + termination. If you satisfy both, the function is total. |
 | **Inductive Types** [→ T01](T01-algebraic-data-types.md) | Exhaustiveness comes from matching all constructors of an inductive type. |
 | **Propositions as Types** [→ T29](T29-propositions-as-types.md) | Total functions can serve as proof terms and reduce inside them. A `partial` function may be mentioned freely in a proposition or proof, but it is opaque, so no proof can compute with it. |
-| **IO and Monads** [→ T12](T12-effect-tracking.md) | Server loops and REPLs are inherently non-terminating and need `partial`. |
+| **IO and Monads** [→ T12](T12-effect-tracking.md) | A recursive server loop or REPL with no argument that decreases needs `partial`. Stop a REPL at EOF. Give a server loop a step limit, and it can be total (Example B). |
 
 ## Gotchas and limitations
 
@@ -85,6 +86,19 @@ partial def serve (port : UInt16) : List Request → IO Unit
   | r :: rest => do
       IO.println s!"port {port}: handling {r.path}"
       serve port (rest ++ [r])
+
+-- The bounded version is total: `budget` decreases on each call, so it needs
+-- no `partial`. The caller receives the requests that remain in the queue.
+inductive ServeResult where
+  | idle
+  | limitReached (pending : List Request)
+
+def serveBounded (port : UInt16) : (budget : Nat) → List Request → IO ServeResult
+  | _, []                  => pure .idle
+  | 0, pending             => pure (.limitReached pending)
+  | budget + 1, r :: rest  => do
+      IO.println s!"port {port}: handling {r.path}"
+      serveBounded port budget (rest ++ [r])
 
 -- Contrast: this one is *not* recursive, so it needs no `partial` at all —
 -- `while` inside `do` goes through core's own partial fixpoint, and Lean

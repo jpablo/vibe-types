@@ -145,6 +145,64 @@ def handle_error(err: ErrorCode) -> str:
             return "Try again later"
 ```
 
+### E — Outcomes of a remote write
+
+A write to another service has more outcomes than success and failure. If the reply is lost, the write can be done or not done. Map a timeout after the send to `Unknown`, and keep the request ID. Retry an `Unknown` write only when the receiver checks the request ID. Otherwise, query the status, or keep the outcome for reconciliation. Map each status that the contract does not document to `Unrecognized`, and keep the raw reply.
+
+```python,run
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Applied:
+    pass
+
+@dataclass(frozen=True)
+class Rejected:
+    reason: str
+
+@dataclass(frozen=True)
+class Unknown:
+    request_id: str          # the reply was lost: the write can be done or not done
+
+@dataclass(frozen=True)
+class Unrecognized:
+    status: int
+    raw: bytes               # the reply as received, kept for diagnosis
+
+type WriteOutcome = Applied | Rejected | Unknown | Unrecognized
+
+def classify(request_id: str, reply: tuple[int, bytes] | None) -> WriteOutcome:
+    """Map the reply to an outcome. None is a timeout after the send."""
+    match reply:
+        case None:
+            return Unknown(request_id)
+        case (200 | 201, _):
+            return Applied()
+        case (409 | 422, body):      # the codes that the service contract documents
+            return Rejected(body.decode(errors="replace"))
+        case (status, body):
+            return Unrecognized(status, body)
+
+def next_step(outcome: WriteOutcome, receiver_checks_request_id: bool) -> str:
+    match outcome:
+        case Applied():
+            return "done"
+        case Rejected(reason):
+            return f"report: {reason}"
+        case Unknown(request_id) if receiver_checks_request_id:
+            return f"retry with request ID {request_id}"
+        case Unknown(request_id):
+            return f"query the status of {request_id}, or keep it for reconciliation"
+        case Unrecognized(status):
+            return f"alert: unrecognized status {status}"
+
+assert classify("r1", None) == Unknown("r1")
+assert classify("r1", (409, b"duplicate")) == Rejected("duplicate")
+assert classify("r1", (500, b"<html>")) == Unrecognized(500, b"<html>")
+assert next_step(Unknown("r1"), receiver_checks_request_id=False).startswith("query")
+assert next_step(Unknown("r1"), receiver_checks_request_id=True).startswith("retry")
+```
+
 ## Tradeoffs
 
 | Approach | Strength | Weakness |
@@ -199,21 +257,35 @@ def fetch_user(token: str, url: str) -> UserData | NetworkError | AuthError | Pa
 ```
 
 **Example: Validated types at boundaries**
-```python
+
+A subclass of `int` does not stop `Age(-5)`. Check the final value in `__post_init__` of a frozen dataclass, so that each construction runs the check:
+
+```python,run
 from dataclasses import dataclass
 
-@dataclass
-class ParseError: pass
+@dataclass(frozen=True)
+class ParseError:
+    field: str
+    cause: str
 
-class Age(int):
-    """Validated age — cannot create with invalid values"""
-    pass
+@dataclass(frozen=True)
+class Age:
+    """Validated age: __post_init__ rejects each value outside 0..150."""
+    value: int
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.value <= 150:
+            raise ValueError(f"{self.value} is outside 0..150")
 
 def parse_age(raw: str) -> Age | ParseError:
-    n = int(raw)
-    if n < 0 or n > 150:
-        return ParseError()
-    return Age(n)
+    try:
+        return Age(int(raw))          # int() and Age() raise ValueError
+    except ValueError as error:
+        return ParseError("age", str(error))
+
+assert parse_age("42") == Age(42)
+assert parse_age("-5") == ParseError("age", "-5 is outside 0..150")
+assert isinstance(parse_age("abc"), ParseError)
 ```
 
 ## When not to use it
@@ -228,11 +300,21 @@ Avoid typed error channels when:
 **Example: Operation that never fails under normal use**
 ```python
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
-def load_config() -> dict[str, object]:
-    raw = Path("config.json").read_text()
-    return json.loads(raw)  # Let unexpected parse errors crash
+@dataclass(frozen=True)
+class Config:
+    host: str
+    port: int
+
+def load_config() -> Config:
+    data: object = json.loads(Path("config.json").read_text())  # Let unexpected parse errors crash
+    match data:
+        case {"host": str(host), "port": int(port)}:
+            return Config(host, port)
+        case _:
+            raise ValueError("config.json: needs host (a string) and port (an integer)")
 ```
 
 **Example: Simple optional value**

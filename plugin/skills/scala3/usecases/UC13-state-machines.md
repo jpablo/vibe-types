@@ -80,6 +80,44 @@ object Session:
 
 This immutable model permits reuse of an old session value. A live socket also needs an owner that controls aliases and closes it.
 
+A caller can keep an old handle. Give the owner a generation number. Check the number in each operation. Each operation increments the number and returns a new handle. An old handle then gets `Left(StaleHandle)`, and the owner state does not change.
+
+```scala,run
+final case class StaleHandle(handleGeneration: Long, currentGeneration: Long)
+
+// The channel owns the generation number and the sent data. Callers get only handles.
+final class Channel private ():
+  private var generation = 0L
+  private var sent = Vector.empty[String]
+
+  // Each operation checks the generation of the handle, then issues a new handle.
+  private def send(handleGeneration: Long, data: String): Either[StaleHandle, Channel.Handle] =
+    synchronized {
+      if handleGeneration != generation then Left(StaleHandle(handleGeneration, generation))
+      else
+        sent = sent :+ data
+        generation += 1
+        Right(Channel.Handle(this, generation))
+    }
+
+  private def messages: Vector[String] = synchronized(sent)
+
+object Channel:
+  def open(): Handle = Handle(new Channel(), 0L)
+
+  // A handle records the generation in which the owner issued it.
+  final class Handle private[Channel] (owner: Channel, generation: Long):
+    def send(data: String): Either[StaleHandle, Handle] = owner.send(generation, data)
+    def messages: Vector[String] = owner.messages
+
+@main def staleHandleExample(): Unit =
+  val first = Channel.open()
+  val second = first.send("one").toOption.get
+  assert(first.send("again") == Left(StaleHandle(0, 1)))
+  val third = second.send("two").toOption.get
+  assert(third.messages == Vector("one", "two"))
+```
+
 When callers use `Conn.closed().listen().accept()`, put the empty parameter list on each operation. The return type determines which method is available next. This in-memory example records the data sent through the established connection.
 
 ```scala,run

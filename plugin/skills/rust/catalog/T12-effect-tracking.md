@@ -111,6 +111,50 @@ The `async` keyword and `Result` return type make both effects (asynchrony and f
 
 For a caller that polls a future directly, see [Pinning and polling a future](../usecases/UC11-effect-tracking.md#pinning-and-polling-a-future).
 
+## Example C -- A narrow interface in place of ambient authority
+
+`timed` reads the time two times, so one time value is not sufficient. It gets a one-method `Clock` trait in place of a direct call to `Instant::now()`. The caller chooses the clock, and a test passes a fake clock. Through `clock`, `timed` can read the time, but it cannot open a file or a socket.
+
+```rust
+use std::cell::Cell;
+use std::time::{Duration, Instant};
+
+trait Clock {
+    fn now(&self) -> Instant;
+}
+
+struct SystemClock;
+
+impl Clock for SystemClock {
+    fn now(&self) -> Instant { Instant::now() }
+}
+
+/// A test clock that moves forward by `step` at each read.
+struct StepClock { next: Cell<Instant>, step: Duration }
+
+impl Clock for StepClock {
+    fn now(&self) -> Instant {
+        let time = self.next.get();
+        self.next.set(time + self.step);
+        time
+    }
+}
+
+fn timed<T>(clock: &impl Clock, work: impl FnOnce() -> T) -> (T, Duration) {
+    let start = clock.now();
+    let value = work();
+    (value, clock.now().duration_since(start))
+}
+
+fn main() {
+    let clock = StepClock { next: Cell::new(Instant::now()), step: Duration::from_millis(5) };
+    assert_eq!(timed(&clock, || 2 + 2), (4, Duration::from_millis(5)));
+    let (_, _elapsed) = timed(&SystemClock, || "work");
+}
+```
+
+The trait does not prevent a direct call to `Instant::now()` in `timed`. Keep each clock read behind the parameter, and check this rule in review.
+
 ## Use-case cross-references
 
 - [Error handling](../usecases/UC08-error-handling.md) shows how to return or recover from a typed error.

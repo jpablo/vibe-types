@@ -89,7 +89,7 @@ val strOpt: Opt[String] = Opt.Non  // same: widens to any Opt[A]
 
 ## Beginner mental model
 
-Think of `Nothing` as the **empty type** -- a type with zero possible values. It is the type-system equivalent of "this can never happen." Because it has no values, it is safe to pretend it is any type at all (a promise that is never called upon cannot be broken). This is why `throw` and `???` can appear anywhere: they promise to return any type, and they keep that promise by never returning at all.
+Think of `Nothing` as the **empty type** -- a type with zero possible values. It is the type-system equivalent of "this can never happen." Because it has no values, it is safe to pretend it is any type at all (a promise that is never called upon cannot be broken). This is why `throw` and `???` can appear anywhere: they promise to return any type, and they keep that promise by never returning at all. Use `Nothing` for a branch that cannot run. For an expected failure, such as an absent value, return `Either` or `Option`.
 
 In the type hierarchy:
 - `Any` is at the top (supertype of everything).
@@ -123,9 +123,9 @@ In the type hierarchy:
   Found:    String | Null
   Required: String
 
-  Fix: handle the null case explicitly:
-    val name: String = Option(javaObject.getName()).getOrElse("unknown")
-    // or: val name: String = javaObject.getName().nn
+  Fix: return the null case to the caller as a value:
+    val name: Either[String, String] = Option(javaObject.getName()).toRight("name: missing")
+    // .nn throws NullPointerException on null. Use it only where null cannot occur.
 ```
 
 ```

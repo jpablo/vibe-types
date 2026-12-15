@@ -122,6 +122,7 @@ def list_items(
 
 ```python,run
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, TypeAliasType, get_args, get_origin, get_type_hints
 
@@ -140,40 +141,53 @@ class Pattern:
 type Email = Annotated[str, Pattern(r"[\w.+-]+@[\w-]+\.[\w.]+"), MaxLen(254)]
 type Age = Annotated[int, Gt(0)]
 
-@dataclass
+@dataclass(frozen=True)
 class UserProfile:
     email: Email
     age: Age
 
-def validate_field(value: object, annotation: object) -> bool:
+def field_errors(name: str, value: object, annotation: object) -> list[str]:
     if isinstance(annotation, TypeAliasType):
         annotation = annotation.__value__
     if get_origin(annotation) is not Annotated:
         raise ValueError("Expected an Annotated field")
     base, *rules = get_args(annotation)
     if type(value) is not base:
-        return False
+        return [f"{name}: expected {base.__name__}, got {type(value).__name__}"]
+    errors: list[str] = []
     for rule in rules:
         match rule:
             case Gt(limit):
                 if not isinstance(value, int) or value <= limit:
-                    return False
+                    errors.append(f"{name}: must be > {limit}")
             case MaxLen(limit):
                 if not isinstance(value, str) or len(value) > limit:
-                    return False
+                    errors.append(f"{name}: longer than {limit}")
             case Pattern(regex):
                 if not isinstance(value, str) or re.fullmatch(regex, value) is None:
-                    return False
+                    errors.append(f"{name}: does not match the pattern")
             case _:
                 raise ValueError(f"Unsupported rule {rule!r}")
-    return True
+    return errors
 
-hints = get_type_hints(UserProfile, include_extras=True)
-assert validate_field(25, hints["age"])
-assert not any(validate_field(v, hints["age"]) for v in (-1, 0, True, "25"))
-assert validate_field("a@example.org", hints["email"])
-assert not validate_field("missing-at-sign", hints["email"])
-assert not validate_field("x" * 250 + "@example.org", hints["email"])
+HINTS = get_type_hints(UserProfile, include_extras=True)
+
+# Return the frozen value or each field error, not a bool that leaves only the raw input
+def parse_profile(raw: Mapping[str, object]) -> UserProfile | list[str]:
+    errors = [error for name, hint in HINTS.items()
+              for error in (field_errors(name, raw[name], hint) if name in raw else [f"{name}: missing"])]
+    if errors:
+        return errors
+    email, age = raw["email"], raw["age"]
+    assert isinstance(email, str) and isinstance(age, int)  # field_errors checked both types
+    return UserProfile(email, age)
+
+valid = {"email": "a@example.org", "age": 25}
+assert parse_profile(valid) == UserProfile("a@example.org", 25)
+assert parse_profile(valid | {"age": 0}) == ["age: must be > 0"]
+assert parse_profile(valid | {"age": True}) == ["age: expected int, got bool"]
+assert parse_profile({"email": "missing-at-sign"}) == ["email: does not match the pattern", "age: missing"]
+assert parse_profile(valid | {"email": "x" * 250 + "@example.org"}) == ["email: longer than 254"]
 ```
 
 Combining with beartype for automatic runtime enforcement (requires `beartype`):
@@ -266,15 +280,16 @@ def process_numbers(nums: list[int]) -> int:
 
 ### Re-validating already-validated values
 
-`Annotated` metadata is for single validation at entry points, not repeated checks (requires `pydantic`):
+`Annotated` metadata is for single validation at entry points, not repeated checks (requires `pydantic`). A Pydantic model is mutable by default, and it does not check an assignment. It also ignores an unknown field by default. Set `frozen=True` and `extra="forbid"`, so that the checked value stays true and a misspelled key is an error:
 
 ```text
 from typing import Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 type PositiveInt = Annotated[int, Field(gt=0)]
 
 class Order(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
     quantity: PositiveInt
 
 # ❌ Double validation
@@ -285,7 +300,7 @@ def process_order(order: Order) -> None:
 
 # ✅ Trust the type — validation already happened
 def process_order_trusting(order: Order) -> None:
-    # order.quantity is guaranteed > 0
+    # order.quantity is > 0: the model is frozen, so no assignment can change it
     total = order.quantity * 9.99
 ```
 
@@ -377,26 +392,27 @@ def notify_admin(email: str) -> None:
     ...
 ```
 
-Better — single validation upstream, branded type downstream (requires `pydantic`):
+Better — validate once upstream, and pass the validated model downstream (requires `pydantic`). The checker sees an `Annotated` alias as plain `str`. Thus a function that takes `to: Email` also accepts a raw string that no code checked:
 
 ```text
 from typing import Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 type Email = Annotated[str, Field(pattern=r"[^\s@]+@[^\s@]+\.[^\s@]+$")]
 
-def send_email(to: Email) -> None:
-    ...  # no validation needed — Email was validated at construction
-
-def add_recipient(email: Email) -> None:
-    ...  # no validation needed
-
 # Validate once at the boundary
-class Request(BaseModel):
+class Recipient(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
     email: Email
 
-req = Request(email="user@example.com")  # validated once
-send_email(req.email)                    # already valid, no re-check
+def send_email(to: Recipient) -> None:
+    ...  # no validation needed: to.email passed the check in Recipient
+
+def add_recipient(to: Recipient) -> None:
+    ...  # no validation needed
+
+to = Recipient(email="user@example.com")  # validated once
+send_email(to)                            # a raw str is a type error here
 ```
 
 ### Magic string constants without validation
@@ -443,22 +459,23 @@ def transfer_user(id: UserIdInput) -> None:
         raise ValueError("Invalid user ID")
 ```
 
-Better — validate once, then pass the branded type (requires `pydantic`):
+Better — validate once, then pass the validated model (requires `pydantic`). A parameter of type `UserId` accepts each `str`, because the checker ignores the metadata:
 
 ```text
 from typing import Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 type UserId = Annotated[str, Field(min_length=1, pattern=r"^\w+$")]
 
 class UserInput(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
     id: UserId
 
-def delete_user(id: UserId) -> None: ...   # id guaranteed valid
-def archive_user(id: UserId) -> None: ...  # id guaranteed valid
+def delete_user(user: UserInput) -> None: ...   # user.id passed the check
+def archive_user(user: UserInput) -> None: ...  # user.id passed the check
 
 input_data = UserInput(id="user123")  # validated once
-delete_user(input_data.id)            # type-safe, no re-check
+delete_user(input_data)               # a raw str is a type error here
 ```
 
 ### Repeated range checks scattered through the code
@@ -478,23 +495,24 @@ def validate_config(port: int) -> None:
         raise ValueError("Invalid port")
 ```
 
-Better — single validation at the boundary, branded type downstream (requires `pydantic`):
+Better — single validation at the boundary, and the validated model downstream (requires `pydantic`). The checker sees `Port` as `int`, so `connect` must take the model to keep the range check:
 
 ```text
 from typing import Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 type Port = Annotated[int, Field(ge=1, le=65535)]
 
 class ServerConfig(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
     host: str
     port: Port
 
-def connect(host: str, port: Port) -> None:
-    ...  # ServerConfig validates the field when constructing a config
+def connect(config: ServerConfig) -> None:
+    ...  # config.port passed the range check when ServerConfig was built
 
 config = ServerConfig(host="localhost", port=8080)  # validated once
-connect(config.host, config.port)                   # no checks needed
+connect(config)                                     # a raw int is a type error here
 ```
 
 ## Release history

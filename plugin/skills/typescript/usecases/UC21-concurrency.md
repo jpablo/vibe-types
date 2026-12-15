@@ -284,6 +284,14 @@ async function loadDashboard(userId: string) {
 // --- Promise.allSettled ---
 // Never rejects; resolves with a PromiseSettledResult<T> for every input.
 // Callers must inspect .status to access the value — partial failures are typed.
+// A failure keeps its cause. It does not become null or [].
+type Loaded<T> = { kind: "loaded"; value: T } | { kind: "unavailable"; cause: unknown };
+function loaded<T>(result: PromiseSettledResult<T>): Loaded<T> {
+  return result.status === "fulfilled"
+    ? { kind: "loaded", value: result.value }
+    : { kind: "unavailable", cause: result.reason }; // the standard library declares reason as any
+}
+
 async function loadBestEffort(userId: string) {
   const results = await Promise.allSettled([
     fetchUser(userId),
@@ -292,38 +300,33 @@ async function loadBestEffort(userId: string) {
   // results: [PromiseSettledResult<User>, PromiseSettledResult<Order[]>]
 
   const [userResult, ordersResult] = results;
-
-  const user =
-    userResult.status === "fulfilled"
-      ? userResult.value      // User
-      : null;
-  if (userResult.status === "rejected") {
-    const cause: unknown = userResult.reason; // the standard library declares reason as any
-    if (cause instanceof Error) console.error(cause.message);
-  }
-
-  const orders =
-    ordersResult.status === "fulfilled"
-      ? ordersResult.value    // Order[]
-      : [];
+  return { user: loaded(userResult), orders: loaded(ordersResult) }; // Loaded<User>, Loaded<Order[]>
 }
 
 // The deadline signals cancellation. The owner returns after its task settles.
+// The task can still succeed after the deadline, so the timeout error keeps its late outcome.
+class TimeoutError<T> extends Error {
+  constructor(ms: number, readonly late: PromiseSettledResult<T>) { super("Timed out after " + ms + "ms"); }
+}
+
 async function withTimeout<T>(start: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
   const owner = new AbortController();
   const task = Promise.resolve().then(() => start(owner.signal));
+  const expired = Symbol("expired");
   let timer: number | undefined;
-  const deadline = new Promise<never>((_, reject) => {
+  const deadline = new Promise<typeof expired>(resolve => {
     timer = setTimeout(() => {
-      const cause = Error("Timed out after " + ms + "ms");
-      reject(cause);
-      owner.abort(cause);
+      resolve(expired);
+      owner.abort(Error("Timed out after " + ms + "ms"));
     }, ms);
   });
-  try { return await Promise.race([task, deadline]); }
-  finally {
+  try {
+    const first = await Promise.race([task, deadline]);
+    if (first !== expired) return first;
+    const [late] = await Promise.allSettled([task]);
+    throw new TimeoutError(ms, late);
+  } finally {
     if (timer !== undefined) clearTimeout(timer);
-    await Promise.allSettled([task]);
   }
 }
 // A task that ignores cancellation can delay the owner's return.
@@ -346,7 +349,8 @@ async function sequential(userId: string) {
   return { user, orders };
 }
 
-// PARALLEL — both start immediately; total time ≈ max(t_user, t_orders):
+// PARALLEL — both start immediately; total time ≈ max(t_user, t_orders).
+// If one fails, Promise.all does not stop the other. To cancel and join it, use runPair below.
 async function parallel(userId: string) {
   const [user, orders] = await Promise.all([
     fetchUser(userId),
@@ -360,7 +364,7 @@ async function parallel(userId: string) {
 
 ### Own two tasks until both settle
 
-`Promise.all` rejects when one input rejects. Its sibling can still be running. This owner asks the sibling to stop and waits for its cleanup before it propagates the first failure. Each task must cooperate with the signal.
+`Promise.all` rejects when one input rejects. Its sibling can still be running. This owner asks the sibling to stop and waits for its cleanup before it propagates the first failure. If the sibling also fails, the owner reports both errors in an `AggregateError`. Each task must cooperate with the signal.
 
 ```typescript,run
 export {};
@@ -381,7 +385,9 @@ async function runPair<A, B>(first: Task<A>, second: Task<B>): Promise<[A, B]> {
     return await Promise.all(tasks);
   } catch (cause) {
     owner.abort(cause);
-    await Promise.allSettled(tasks);
+    const settled = await Promise.allSettled(tasks);
+    const late: unknown[] = settled.flatMap(s => s.status === "rejected" && s.reason !== cause ? [s.reason] : []);
+    if (late.length > 0) throw new AggregateError([cause, ...late], "both tasks failed");
     throw cause;
   }
 }
@@ -415,11 +421,18 @@ allowCleanup.open();
 if (await outcome !== failure) throw Error("lost the original failure");
 const pair = await runPair(async () => 1, async () => "two");
 if (pair[0] !== 1 || pair[1] !== "two") throw Error("wrong result order");
+const cleanupFailure = Error("cleanup failed");
+const both = await runPair(async () => { throw failure; }, async () => { throw cleanupFailure; })
+  .then(() => undefined, (cause: unknown) => cause);
+if (!(both instanceof AggregateError) || !both.errors.includes(failure) || !both.errors.includes(cleanupFailure))
+  throw Error("lost a late error");
 ```
 
 ### Pattern G — Typed async generators and `AsyncIterable<T>`
 
 `async function*` returns `AsyncGenerator<T, R, N>`. The first type parameter is the yielded element type — `for await...of` iterates with full inference. Async iterables are the right model for paginated APIs, streaming reads, or any sequence that arrives over time.
+
+The second type parameter is the return value. This generator returns how the pages ended: done, at the page limit, or at a repeated cursor. A `for await` loop discards the return value, so a consumer that must handle the limit reads it with `next()`.
 
 ```typescript
 import { z } from "zod";
@@ -436,14 +449,21 @@ const post = z.object({ id: z.string(), title: z.string(), body: z.string() });
 const postPage = z.object({ items: z.array(post), nextCursor: z.string().nullable() });
 type Post = z.output<typeof post>;
 
-// Async generator: yields Post, returns void, receives nothing via next()
+type PagesEnd =
+  | { kind: "done" }
+  | { kind: "limitReached"; pages: number }
+  | { kind: "repeatedCursor"; cursor: string };
+
+// Async generator: yields Post, returns PagesEnd, receives nothing via next()
 async function* paginatePosts(
   endpoint: string,
   signal:   AbortSignal,
-): AsyncGenerator<Post, void, undefined> {
+  maxPages = 100,
+): AsyncGenerator<Post, PagesEnd, undefined> {
+  const seen = new Set<string>();
   let cursor: string | null = null;
 
-  do {
+  for (let pages = 1; pages <= maxPages; pages++) {
     const url = cursor ? `${endpoint}?cursor=${cursor}` : endpoint;
     const res = await fetch(url, { signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -451,13 +471,19 @@ async function* paginatePosts(
     const page: Page<Post> = postPage.parse(await res.json());
     yield* page.items;          // yields each Post individually
     cursor = page.nextCursor;
-  } while (cursor !== null);
+    if (cursor === null) return { kind: "done" };
+    if (seen.has(cursor)) return { kind: "repeatedCursor", cursor }; // the server sent this cursor before
+    seen.add(cursor);
+  }
+  return { kind: "limitReached", pages: maxPages };
 }
 
-// Consumer — item is inferred as Post:
-async function printAllPosts(signal: AbortSignal) {
-  for await (const post of paginatePosts("/api/posts", signal)) {
-    console.log(`[${post.id}] ${post.title}`);
+// Consumer — step.value is inferred as Post, and then as PagesEnd at the end:
+async function printAllPosts(signal: AbortSignal): Promise<PagesEnd> {
+  const posts = paginatePosts("/api/posts", signal);
+  for (let step = await posts.next(); ; step = await posts.next()) {
+    if (step.done) return step.value;
+    console.log(`[${step.value.id}] ${step.value.title}`);
   }
 }
 
@@ -499,6 +525,7 @@ async function collect<T>(source: AsyncIterable<T>): Promise<T[]> {
   return items;
 }
 // Works with paginatePosts, ReadableStream, or any other AsyncIterable<T>.
+// It discards the return value, so it does not report the PagesEnd of paginatePosts.
 ```
 
 ## JavaScript / pre-TypeScript Comparison
@@ -546,7 +573,7 @@ async function collect<T>(source: AsyncIterable<T>): Promise<T[]> {
 ### Concrete thresholds
 
 - **3+ async steps with distinct error types** → `TaskEither` (nested `try/catch` becomes verbose and untyped).
-- **2+ independent async ops** → `Promise.all` (sequential `await` adds linear latency).
+- **2+ independent async ops** → `Promise.all` (sequential `await` adds linear latency). If a failure must cancel and join the other tasks, use `runPair`.
 - **Pagination or streaming** → async generators (no need to buffer full response in memory).
 - **Human-facing timeouts** → `AbortSignal` + `Promise.race` (graceful cancellation vs silent error).
 
@@ -564,11 +591,13 @@ async function collect<T>(source: AsyncIterable<T>): Promise<T[]> {
 ### Concrete counterexamples
 
 ```typescript
+import { z } from "zod";
 // DOM is not in scope here (lib ES2022); stub the browser fetch + helpers:
-declare function fetch(input: string): Promise<{ json(): Promise<any> }>;
+declare function fetch(input: string): Promise<{ json(): Promise<unknown> }>;
 type User  = { id: string; name: string };
 type Order = { id: string; total: number };
-type Post  = { id: string; title: string };
+const post = z.object({ id: z.string(), title: z.string() });
+type Post  = z.output<typeof post>;
 declare function fetchUser(id: string):   Promise<User>;
 declare function fetchOrders(id: string): Promise<Order[]>;
 
@@ -589,7 +618,7 @@ async function loadProfile(userId: string) {
 // NOT async generator: array is simpler for known sizes
 async function fetchTop3Posts(): Promise<Post[]> {
   const r = await fetch("/api/posts?limit=3");
-  return r.json();
+  return z.array(post).parse(await r.json());
 }
 ```
 
@@ -651,7 +680,14 @@ declare function fetchUser(id: string): Promise<{ id: string }>;
 declare function fetchWidgetA(): Promise<{ a: number }>;
 declare function fetchWidgetB(): Promise<{ b: number }>;
 
-// Fix: allSettled for best-effort loading
+// Fix: allSettled for best-effort loading. Each failure keeps its cause.
+type Loaded<T> = { kind: "loaded"; value: T } | { kind: "unavailable"; cause: unknown };
+function loaded<T>(result: PromiseSettledResult<T>): Loaded<T> {
+  return result.status === "fulfilled"
+    ? { kind: "loaded", value: result.value }
+    : { kind: "unavailable", cause: result.reason };
+}
+
 async function loadDashboard(userId: string) {
   const [userR, widgetAR, widgetBR] = await Promise.allSettled([
     fetchUser(userId),
@@ -660,9 +696,9 @@ async function loadDashboard(userId: string) {
   ]);
 
   return {
-    user:    userR.status === "fulfilled"    ? userR.value    : null,
-    widgetA: widgetAR.status === "fulfilled" ? widgetAR.value : null,
-    widgetB: widgetBR.status === "fulfilled" ? widgetBR.value : null,
+    user:    loaded(userR),
+    widgetA: loaded(widgetAR),
+    widgetB: loaded(widgetBR),
   };
 }
 ```
@@ -892,21 +928,24 @@ const status = z.discriminatedUnion("status", [
   z.object({ status: z.literal("complete"), result: jobResult }),
 ]);
 type JobResult = z.output<typeof jobResult>;
+type PollResult = { kind: "complete"; result: JobResult } | { kind: "limitReached"; attempts: number };
 
-// Polling with AbortSignal: cancellable, clean shutdown
+// Polling with AbortSignal and an attempt limit: cancellable, bounded, clean shutdown
 async function pollForCompletion(
   jobId:  string,
   signal: AbortSignal,
-): Promise<JobResult> {
+  maxAttempts = 50,
+): Promise<PollResult> {
   const interval = 1000;
-  while (true) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     signal.throwIfAborted(); // check cancellation
     await new Promise(r => setTimeout(r, interval));
     const res = await fetch(`/api/jobs/${jobId}`, { signal });
     const job = status.parse(await res.json());
-    if (job.status === "complete") return job.result;
+    if (job.status === "complete") return { kind: "complete", result: job.result };
     if (job.status === "failed") throw new Error("Job failed");
   }
+  return { kind: "limitReached", attempts: maxAttempts }; // the caller must handle this result
 }
 
 // Caller cancels on timeout

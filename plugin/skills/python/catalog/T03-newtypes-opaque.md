@@ -347,14 +347,14 @@ create_user(
 )
 ```
 
-**Fix:** Group related fields into dataclasses with validation — structure plus runtime checks beats a pile of branded strings:
+**Fix:** Group related fields into frozen dataclasses with validation — structure plus runtime checks beats a pile of branded strings. Without `frozen=True`, an assignment such as `user.email = "x"` skips `__post_init__`:
 
 ```python
 import re
 from dataclasses import dataclass
 
 
-@dataclass
+@dataclass(frozen=True)
 class Address:
     street: str
     city: str
@@ -365,7 +365,7 @@ class Address:
             raise ValueError("Street required")
 
 
-@dataclass
+@dataclass(frozen=True)
 class User:
     first_name: str
     last_name: str
@@ -522,7 +522,7 @@ With plain `int` IDs, all of these calls compile and only tests (or production) 
 # expect-error
 from typing import NewType
 
-# ✅ NewType + validation function as the single entry point
+# ✅ NewType + validation function as the intended entry point
 CurrencyCode = NewType("CurrencyCode", str)
 
 VALID_CURRENCIES = frozenset({"USD", "EUR", "GBP"})
@@ -545,6 +545,36 @@ convert_amount(100, "BTC")                 # error: Argument of type "Literal['B
 ```
 
 With a plain `str` parameter, `convert_amount(100, "BTC")` compiles and fails with a `KeyError` at runtime.
+
+A `NewType` cannot block a direct call. `CurrencyCode("BTC")` skips `make_currency`, and the checker accepts it. To make the check the only way to create the value, check it in `__post_init__` of a frozen dataclass:
+
+```python,run
+from dataclasses import dataclass
+
+RATES = {"USD": 1.0, "EUR": 0.85, "GBP": 0.73}
+
+
+@dataclass(frozen=True)
+class CurrencyCode:
+    code: str
+
+    def __post_init__(self) -> None:
+        if self.code not in RATES:
+            raise ValueError(f"currency: unsupported code {self.code!r}")
+
+
+def convert_amount(amount: float, currency: CurrencyCode) -> float:
+    return amount * RATES[currency.code]
+
+
+assert convert_amount(100, CurrencyCode("USD")) == 100.0
+try:
+    CurrencyCode("BTC")  # each construction runs the check
+except ValueError:
+    pass
+else:
+    raise AssertionError("CurrencyCode accepted BTC")
+```
 
 ## Use-case cross-references
 

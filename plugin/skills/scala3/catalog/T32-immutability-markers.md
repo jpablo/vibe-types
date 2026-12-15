@@ -44,7 +44,7 @@ class Sub extends Base
 
 ## Gotchas and limitations
 
-1. **`val` does not mean deeply immutable.** A `val xs = ArrayBuffer(1, 2, 3)` prevents rebinding `xs`, but the buffer contents can still be mutated. For deep immutability, use immutable collections (`List`, `Vector`, `Map`).
+1. **`val` does not mean deeply immutable.** A `val xs = ArrayBuffer(1, 2, 3)` prevents rebinding `xs`, but the buffer contents can still be mutated. For deep immutability, use immutable collections (`List`, `Vector`, `Map`) with immutable elements. See gotcha 7 for collection types that accept a mutable collection.
 
 2. **`var` in case classes.** You *can* write `case class Foo(var x: Int)`, but this is strongly discouraged — it breaks the assumptions of `equals`, `hashCode`, and `copy`. Prefer `val` and `copy`.
 
@@ -67,6 +67,22 @@ class Sub extends Base
 
 6. **`sealed` ≠ `final`.** A `sealed trait` can be extended within the same file (enabling exhaustive matching). A `final class` cannot be extended at all. They serve different purposes.
 
+7. **Some collection types accept a mutable collection.** `Iterable` (which is `scala.collection.Iterable`), `scala.collection.Seq`, and `scala.collection.Map` accept an `ArrayBuffer`. An `Array` is always mutable. A field of one of these types can change after a check. For a field, use a type from `scala.collection.immutable`, such as `Vector` or `List`. For an array, use `IArray`.
+
+   ```scala,run
+   import scala.collection.mutable.ArrayBuffer
+
+   final case class Report(rows: Iterable[Int])   // scala.collection.Iterable
+   final case class Snapshot(rows: Vector[Int], raw: IArray[Byte])
+
+   @main def collectionFields(): Unit =
+     val buffer = ArrayBuffer(1, 2)
+     val report = Report(buffer)
+     val snapshot = Snapshot(buffer.toVector, IArray(1, 2))
+     buffer(0) = 9
+     assert(report.rows.head == 9 && snapshot.rows.head == 1)
+   ```
+
 ## Beginner mental model
 
 Think of Scala's immutability as **layered defenses**:
@@ -74,7 +90,7 @@ Think of Scala's immutability as **layered defenses**:
 - **`val`** = "this name always points to the same thing" (binding-level)
 - **`final`** = "subclasses cannot change this" (hierarchy-level)
 - **`sealed`** = "only this file can add variants" (extension-level)
-- **Immutable collections** = "the contents cannot change either" (data-level)
+- **Immutable collections** = "the collection cannot change" (data-level). A mutable element can still change, as in `List[ArrayBuffer[Int]]`.
 
 Python's `Final` is closest to Scala's `val` + `final`, but Python only enforces it via the type checker (runtime ignores it). Scala enforces all of these at the compiler level — there's no way to bypass `val` without reflection or `unsafe`.
 

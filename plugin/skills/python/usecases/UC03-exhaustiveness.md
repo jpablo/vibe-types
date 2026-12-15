@@ -40,8 +40,8 @@ def area(shape: "Circle | Rectangle") -> float:
         return 3.14159 * shape.radius ** 2    # OK — shape is Circle here
     else:
         return shape.width * shape.height      # OK — shape is Rectangle here
-    # If a new variant is added to the Union, the checker can warn
-    # about the missing branch (especially with assert_never below)
+    # A new variant in the Union goes to the else branch. The checker reports it
+    # only if the variant has no width or height. Pattern C lists each variant.
 ```
 
 ### B — None checking on Optional
@@ -53,7 +53,8 @@ Narrowing `X | None` to `X` via an explicit None check.
 def first_word(text: str | None) -> str:
     if text is None:
         return ""                   # OK — None case handled
-    return text.split()[0]          # OK — narrowed to str
+    words = text.split()            # "" and "  " give no words
+    return words[0] if words else ""  # OK — narrowed to str
 
 def unsafe(text: str | None) -> str:
     return text.split()[0]          # error: "None" has no attribute "split"
@@ -194,8 +195,9 @@ Avoid exhaustiveness checking when:
 - **You want gradual rollout** — new variants should work even if handlers are not ready.
 - **The type is effectively open** — e.g., user-defined enum values or plugin architectures.
 
+For an open set of external events, add a variant for an unknown event, and keep its raw data. A `case _` after the closed variants hides each new variant from the checker. With an explicit `UnknownEvent` case, the match stays exhaustive:
+
 ```python
-# expect-error
 from dataclasses import dataclass
 
 @dataclass
@@ -215,7 +217,12 @@ class ResizeEvent:
     height: int
     type: str = "resize"
 
-WindowEvent = ClickEvent | ScrollEvent | ResizeEvent
+@dataclass
+class UnknownEvent:
+    type: str
+    raw: str  # the event as received, kept for diagnosis
+
+WindowEvent = ClickEvent | ScrollEvent | ResizeEvent | UnknownEvent
 
 def handle_event(e: WindowEvent) -> None:
     match e:
@@ -225,8 +232,8 @@ def handle_event(e: WindowEvent) -> None:
             print(f"scroll at {top}")
         case ResizeEvent(width=w, height=h):
             print(f"resize to {w}x{h}")
-        case _:
-            print(f"Unhandled event: {e}")  # intentional open-ended fallback
+        case UnknownEvent(type=kind, raw=raw):
+            print(f"Unhandled event {kind!r}: {raw}")  # an explicit case for the open part
 ```
 
 ---

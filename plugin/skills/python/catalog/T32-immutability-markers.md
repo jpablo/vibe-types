@@ -126,14 +126,11 @@ class HttpClient:
     timeout: float = 30.0
     # ClassVar — shared across all instances, excluded from __init__
     max_connections: ClassVar[int] = 100
-    _registry: ClassVar[list["HttpClient"]] = []
-
-    def __post_init__(self) -> None:
-        HttpClient._registry.append(self)
+    default_headers: ClassVar[tuple[str, ...]] = ("Accept: application/json",)  # a tuple: no instance can change it
 
 # The generated __init__ signature is:
 #   def __init__(self, base_url: str, timeout: float = 30.0) -> None
-# max_connections and _registry are NOT parameters.
+# max_connections and default_headers are NOT parameters.
 
 client = HttpClient("https://api.example.com")
 client.max_connections = 50      # error: "max_connections" cannot be assigned through a class instance because it is a ClassVar
@@ -274,7 +271,9 @@ You tried to assign a `ClassVar` attribute through `self.x = ...`. Assign throug
   CONFIG: Final[dict[str, str]] = {"host": "localhost"}
   CONFIG["host"] = "other.com"  # Allowed! Final only prevents rebinding
 
-  # ✅ Use a frozen dataclass or frozenset for true immutability
+  # ✅ A frozen dataclass blocks field assignment, and a frozenset has no mutating methods.
+  # Both are shallow: a frozen dataclass with a list field still lets code change the list.
+  # Use immutable field types (str, int, tuple, frozenset) so that nothing inside can change.
   @dataclass(frozen=True)
   class Config:
       host: str
@@ -347,6 +346,8 @@ class Handler:
 
 Handler.registry.append("x")  # shared across all instances, fully typed
 ```
+
+`ClassVar` does not make the list safe to share. Each caller can still append to it. Give the list one owner, for example a function that does each write.
 
 ### ❌ Without @final (critical hook can be overridden)
 

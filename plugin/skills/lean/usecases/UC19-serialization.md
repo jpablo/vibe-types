@@ -58,6 +58,38 @@ def runConfig : IO Unit := do
   | .error e => IO.println s!"parse error: {e}"
 ```
 
+**Gotcha:** The derived `FromJson` ignores unknown fields, so a misspelled key such as `"sll"` disappears with no error. It also accepts each `Nat` as a port, for example `0` and `70000`. Write a custom instance when the contract forbids unknown fields or limits a range. Keep the checked range in the field type.
+
+```lean
+import Lean.Data.Json
+open Lean
+
+abbrev Port := { n : Nat // 0 < n ∧ n < 65536 }
+
+structure Config where
+  host : String
+  port : Port
+  ssl  : Bool
+
+instance : FromJson Config where
+  fromJson? j := do
+    let fields ← j.getObj?
+    for (key, _) in fields do
+      unless ["host", "port", "ssl"].contains key do throw s!"unknown field '{key}'"
+    let port ← j.getObjValAs? Nat "port"
+    if h : 0 < port ∧ port < 65536 then
+      return { host := ← j.getObjValAs? String "host", port := ⟨port, h⟩,
+               ssl := ← j.getObjValAs? Bool "ssl" }
+    else throw s!"field 'port' out of range: {port}"
+
+def decode (text : String) : Except String Config := do
+  fromJson? (← Json.parse text)
+
+#guard (decode "{\"host\":\"x\",\"port\":443,\"ssl\":true}").isOk
+#guard (decode "{\"host\":\"x\",\"port\":0,\"ssl\":true}").isOk == false
+#guard (decode "{\"host\":\"x\",\"port\":443,\"ssl\":true,\"sll\":false}").isOk == false
+```
+
 ```lean
 import Lean.Data.Json
 
@@ -108,12 +140,14 @@ instance : Lean.FromJson Status where
 
 ### Pattern D -- Binary-style serialization via ByteArray
 
-For compact representations, serialize to `ByteArray` with manual encode/decode functions.
+For compact representations, serialize to `ByteArray` with manual encode/decode functions. Put a version byte first. The decoder rejects each version that it does not support, and each input that is too short.
 
 ```lean
 structure Header where
   version : UInt8
   length  : UInt32
+
+def Header.currentVersion : UInt8 := 1
 
 def Header.encode (h : Header) : ByteArray :=
   let buf := ByteArray.empty
@@ -126,14 +160,22 @@ def Header.encode (h : Header) : ByteArray :=
   ])
   buf
 
-def Header.decode (bs : ByteArray) : Option Header := do
-  guard (bs.size >= 5)
-  let version := bs.get! 0
-  let length := (bs.get! 1).toUInt32 <<< 24
-    ||| (bs.get! 2).toUInt32 <<< 16
-    ||| (bs.get! 3).toUInt32 <<< 8
-    ||| (bs.get! 4).toUInt32
-  return { version, length }
+def Header.decode (bs : ByteArray) : Except String Header :=
+  if h : bs.size ≥ 5 then
+    let version := bs[0]
+    if version != Header.currentVersion then
+      .error s!"unsupported header version: {version}"
+    else
+      let length := bs[1].toUInt32 <<< 24
+        ||| bs[2].toUInt32 <<< 16
+        ||| bs[3].toUInt32 <<< 8
+        ||| bs[4].toUInt32
+      .ok { version, length }
+  else
+    .error s!"header needs 5 bytes, got {bs.size}"
+
+#guard (Header.decode (Header.encode ⟨1, 258⟩)).toOption.map (·.length) == some 258
+#guard (Header.decode (Header.encode ⟨2, 0⟩)).toOption.isNone
 ```
 
 ## Tradeoffs

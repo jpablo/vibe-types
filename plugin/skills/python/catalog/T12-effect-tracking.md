@@ -28,9 +28,11 @@ class Err[E]:
 type Result[T, E] = Ok[T] | Err[E]
 
 def parse_age(raw: str) -> Result[int, str]:
-    if raw.isdigit() and 0 < int(raw) < 150:
-        return Ok(int(raw))
-    return Err(f"Invalid age: {raw!r}")
+    try:
+        age = int(raw)            # "²".isdigit() is True, but int("²") raises
+    except ValueError:
+        return Err(f"Invalid age: {raw!r}")
+    return Ok(age) if 0 < age < 150 else Err(f"Age out of range: {age}")
 
 match parse_age("25"):
     case Ok(value):
@@ -90,10 +92,11 @@ type Result[T, E] = Ok[T] | Err[E]
 def parse_port(raw: str) -> Result[int, ParseError]:
     if not raw:
         return Err(ParseError.EMPTY)
-    if not raw.isdigit():
+    try:
+        port = int(raw)
+    except ValueError:
         return Err(ParseError.INVALID)
-    port = int(raw)
-    if port > 65535:
+    if not 0 <= port <= 65535:
         return Err(ParseError.OVERFLOW)
     return Ok(port)
 
@@ -149,6 +152,40 @@ async def main() -> None:
             print(f"Network error: {exc}")
 
 asyncio.run(main())
+```
+
+## Example C — A narrow interface in place of ambient authority
+
+`timed` reads the clock before and after the work, so it cannot take one time value. It takes a `Clock` with one method, and the caller chooses the clock. A test passes a fake clock and gets the same result each time. Python cannot stop the function from a direct `import time`. Keep each effect behind the interface, and check this in review.
+
+```python,run
+import time
+from collections.abc import Callable, Iterator
+from typing import Protocol
+
+class Clock(Protocol):
+    def monotonic(self) -> float: ...
+
+class SystemClock:
+    def monotonic(self) -> float:
+        return time.monotonic()
+
+def timed[T](work: Callable[[], T], clock: Clock) -> tuple[T, float]:
+    """Run work, and return its result and the elapsed seconds."""
+    start = clock.monotonic()
+    result = work()
+    return result, clock.monotonic() - start
+
+class FakeClock:
+    def __init__(self, *readings: float) -> None:
+        self._readings: Iterator[float] = iter(readings)
+
+    def monotonic(self) -> float:
+        return next(self._readings)
+
+assert timed(lambda: 42, FakeClock(10.0, 12.5)) == (42, 2.5)
+value, seconds = timed(lambda: sum(range(10)), SystemClock())
+assert value == 45 and seconds >= 0
 ```
 
 ## Use-case cross-references
@@ -250,7 +287,10 @@ asyncio.run(main())
   type Result[T, E] = Ok[T] | Err[E]
 
   def parse_number(raw: str) -> Result[int, str]:
-      return Ok(int(raw)) if raw.isdigit() else Err(f"not a number: {raw!r}")
+      try:
+          return Ok(int(raw))
+      except ValueError:
+          return Err(f"not a number: {raw!r}")
 
   def validate_range(n: int) -> Result[int, str]:
       return Ok(n) if 0 < n < 100 else Err(f"out of range: {n}")
@@ -377,7 +417,10 @@ class Err[E]:
 type Result[T, E] = Ok[T] | Err[E]
 
 def parse_number(raw: str) -> Result[int, str]:
-    return Ok(int(raw)) if raw.isdigit() else Err(f"not a number: {raw!r}")
+    try:
+        return Ok(int(raw))
+    except ValueError:
+        return Err(f"not a number: {raw!r}")
 
 # ❌ Silently swallowing errors
 result = parse_number("abc")
@@ -420,9 +463,10 @@ def process(data: str) -> Result[int, str]:
 def process_ok(data: str) -> Result[int, ParseError]:
     if not data:
         return Err(ParseError.EMPTY)
-    if not data.isdigit():
+    try:
+        return Ok(int(data))      # "²".isdigit() is True, but int("²") raises
+    except ValueError:
         return Err(ParseError.INVALID)
-    return Ok(int(data))
 ```
 
 ### 5. **Creating Result but always succeeding**
@@ -628,29 +672,48 @@ class Err[E]:
 
 type Result[T, E] = Ok[T] | Err[E]
 
-@dataclass
+@dataclass(frozen=True)
+class Status:
+    ok: bool
+
+@dataclass(frozen=True)
 class RequestError:
-    cause: Exception
+    cause: OSError
+
+@dataclass(frozen=True)
+class Malformed:
+    raw: str  # the reply text, kept for diagnosis
 
 async def http_get(url: str) -> str:
     return '{"ok": true}'
 
-# ✅ With effect tracking: the failure is part of the return type
-async def fetch_json(url: str) -> Result[dict[str, object], RequestError]:
+# ✅ With effect tracking: each failure is part of the return type
+async def fetch_status(url: str) -> Result[Status, RequestError | Malformed]:
     try:
         text = await http_get(url)
-        data: dict[str, object] = json.loads(text)
-        return Ok(data)
-    except Exception as e:
+    except OSError as e:
         return Err(RequestError(e))
+    try:
+        data: object = json.loads(text)
+    except (ValueError, RecursionError):
+        return Err(Malformed(text))
+    match data:  # parse the reply into a frozen value; a cast to dict checks nothing
+        case {"ok": bool(ok)}:
+            return Ok(Status(ok))
+        case _:
+            return Err(Malformed(text))
 
-# Caller must handle both outcomes
+# Caller must handle each outcome
 async def main() -> None:
-    match await fetch_json("/api"):
-        case Ok(data):
-            print(data)
-        case Err(e):
-            print(f"request failed: {e.cause}")
+    match await fetch_status("/api"):
+        case Ok(status):
+            print(status)
+        case Err(error):
+            match error:
+                case RequestError(cause):
+                    print(f"request failed: {cause}")
+                case Malformed(raw):
+                    print(f"malformed reply: {raw!r}")
 
 asyncio.run(main())
 ```
@@ -708,12 +771,14 @@ def process_file_ok(path: str) -> Result[int, FileInfoError]:
 match process_file_ok("/tmp/data.txt"):
     case Ok(size):
         print(f"Size: {size}")
-    case Err(FileInfoError.NOT_FOUND):
-        print("creating missing file")
-    case Err(FileInfoError.EMPTY):
-        print("warning: empty file ignored")
-    case Err(_):
-        print("alerting admin")  # I/O errors and anything else
+    case Err(error):
+        match error:  # one case for each member, so the checker flags a new member
+            case FileInfoError.NOT_FOUND:
+                print("creating missing file")
+            case FileInfoError.EMPTY:
+                print("warning: empty file ignored")
+            case FileInfoError.IO_ERROR:
+                print("alerting admin")
 ```
 
 ## Release history

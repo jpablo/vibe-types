@@ -148,23 +148,35 @@ function joinWords(data: unknown[]): string {
 
 > **Limitation.** A type predicate is one-directional: if `isCat(a)` returns `false`, TypeScript narrows `a` to `Dog` only because `Animal = Cat | Dog` and `Cat` is eliminated. In more complex unions the negative branch may widen rather than narrow. Use discriminants when possible; fall back to predicates for structural or content-based checks.
 
-### Pattern E — Intentionally partial handling (open unions)
+### Pattern E — An unknown variant for open input
 
 Sometimes you want to handle known variants but accept future ones gracefully — for example, consuming an external API that may add new event types. This is the TypeScript equivalent of Rust's `#[non_exhaustive]` or Scala's `@nowarn`.
 
-The mechanism is simply omitting `assertNever` in the default branch, accepting that the branch is reachable.
+Give the unknown input its own variant. Parse external data into the known variants or `{ kind: "unknown"; raw }`, and then use `assertNever`. A new kind from the API becomes the unknown variant and keeps its raw data. A new known variant without a case is still a compile error.
 
 ```typescript
-type KnownEventKind = "click" | "keydown" | "resize";
+import { z } from "zod";
 
-type DomEvent =
-  | { kind: "click";   x: number; y: number }
-  | { kind: "keydown"; key: string }
-  | { kind: "resize";  width: number; height: number };
+const knownEvent = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("click"),   x: z.number(), y: z.number() }),
+  z.object({ kind: z.literal("keydown"), key: z.string() }),
+  z.object({ kind: z.literal("resize"),  width: z.number(), height: z.number() }),
+]);
+type DomEvent = z.output<typeof knownEvent>;
+type UnknownEvent = { kind: "unknown"; raw: unknown };
 
-// This function is intentionally open: a future "scroll" variant is not an error.
-// Do NOT use assertNever here — the default branch must remain reachable.
-function logEvent(e: DomEvent): void {
+function assertNever(x: never): never {
+  throw new Error(`Unhandled variant: ${JSON.stringify(x)}`);
+}
+
+// A known kind must parse. Only a kind that this version does not know becomes UnknownEvent.
+function parseEvent(raw: unknown): DomEvent | UnknownEvent {
+  const { kind } = z.object({ kind: z.string() }).parse(raw);
+  const known: readonly string[] = knownEvent.options.map(option => option.shape.kind.value);
+  return known.includes(kind) ? knownEvent.parse(raw) : { kind: "unknown", raw };
+}
+
+function logEvent(e: DomEvent | UnknownEvent): void {
   switch (e.kind) {
     case "click":
       console.log(`click at (${e.x}, ${e.y})`);
@@ -175,12 +187,15 @@ function logEvent(e: DomEvent): void {
     case "resize":
       console.log(`resize: ${e.width}×${e.height}`);
       break;
+    case "unknown":
+      console.log("unrecognised event, ignoring", e.raw);
+      break;
     default:
-      // Intentionally not assertNever — forward-compatible by design.
-      // Leave a comment so reviewers understand the choice.
-      console.log("unrecognised event, ignoring");
+      assertNever(e); // compile error if DomEvent gains a case
   }
 }
+
+logEvent(parseEvent({ kind: "scroll", top: 10 })); // a future "scroll" event becomes UnknownEvent
 ```
 
 If strict completeness matters locally but the union is shared and evolving, extract the exhaustive part into a helper:
@@ -223,7 +238,7 @@ function handleKnown(e: DomEvent): string {
 | Object dispatch map (B) | Data-driven; easy to extend at runtime; natural parallel structure | Needs a cast at dispatch time; less idiomatic for control flow |
 | if-else + `never` assertion (C) | Works for non-literal discriminants and multi-field conditions | Most verbose; easier to accidentally omit the final branch |
 | User-defined type predicates (D) | Custom narrowing for structural checks and container validation | One-directional for complex unions; predicate must be kept in sync with the type |
-| Intentionally partial default (E) | Forward-compatible; safe to consume evolving external APIs | Compile-time completeness is lost; missing branches surface only at runtime |
+| Unknown variant (E) | Forward-compatible; keeps the raw data of a new kind; `assertNever` still checks the known variants | Needs a parser that maps each unrecognized kind to the unknown variant |
 
 ## When to Use Which Feature
 
@@ -269,7 +284,7 @@ function processPayment(p: Payment): void {
 
 Avoid exhaustiveness checking when:
 
-- **The union is external or evolving** — third-party APIs may add variants you don't handle yet.
+- **The input is external or evolving** — third-party APIs may add variants you don't handle yet. Parse the input into the known variants and an unknown variant first (Pattern E). Then match the result with `assertNever`.
 - **You want gradual rollout** — new variants should work even if handlers aren't ready.
 - **Performance matters** — `assertNever` throws on unreachable code (removes in production but affects dev builds).
 - **The type is effectively open** — e.g., user-defined enum values or plugin architectures.
@@ -280,14 +295,20 @@ Avoid exhaustiveness checking when:
 type WindowEvent =
   | { type: "click"; x: number; y: number }
   | { type: "scroll"; top: number }
-  | { type: "resize"; width: number; height: number };
+  | { type: "resize"; width: number; height: number }
+  | { type: "unknown"; raw: unknown }; // the parser puts each new event type here
+
+function assertNever(x: never): never {
+  throw new Error(`Unhandled variant: ${JSON.stringify(x)}`);
+}
 
 function handleEvent(e: WindowEvent): void {
   switch (e.type) {
     case "click": console.log(`click at ${e.x},${e.y}`); break;
     case "scroll": console.log(`scroll at ${e.top}`); break;
     case "resize": console.log(`resize to ${e.width}x${e.height}`); break;
-    default: console.log(`Unhandled event: ${JSON.stringify(e)}`); // intentional
+    case "unknown": console.log(`Unhandled event: ${JSON.stringify(e.raw)}`); break;
+    default: assertNever(e); // compile error if WindowEvent gains a case
   }
 }
 ```
@@ -364,12 +385,28 @@ function renderStatus(s: ApiStatus) {
 
 ```typescript
 type ApiStatus = "idle" | "loading" | "success" | "error";
+type Status = { kind: "known"; status: ApiStatus } | { kind: "unknown"; raw: string };
 
-function renderStatus(s: ApiStatus) {
-  const handled: Record<"idle" | "loading" | "success" | "error", string> = {
-    idle: "Waiting...", loading: "Loading...", success: "Done", error: "Failed"
-  };
-  return handled[s] ?? "Unknown status"; // handles future variants
+function assertNever(x: never): never {
+  throw new Error(`Unhandled variant: ${JSON.stringify(x)}`);
+}
+
+const labels: Record<ApiStatus, string> = {
+  idle: "Waiting...", loading: "Loading...", success: "Done", error: "Failed"
+};
+function isApiStatus(raw: string): raw is ApiStatus { return Object.hasOwn(labels, raw); }
+
+// Parse the external value first. A future value such as "retrying" keeps its raw text.
+function parseStatus(raw: string): Status {
+  return isApiStatus(raw) ? { kind: "known", status: raw } : { kind: "unknown", raw };
+}
+
+function renderStatus(s: Status): string {
+  switch (s.kind) {
+    case "known":   return labels[s.status];
+    case "unknown": return "Unknown status: " + s.raw;
+    default:        return assertNever(s);
+  }
 }
 ```
 
@@ -567,7 +604,7 @@ function canBan(u: User): boolean {
 
 **User-defined type predicates** (Pattern D) are the right tool when variants have no shared discriminant field, or when narrowing depends on the contents of a container rather than the container's own type. Prefer discriminants where possible; reach for predicates only when structural inspection is unavoidable.
 
-**Intentionally partial handling** (Pattern E) is appropriate when consuming external or versioned data where new variants may arrive at runtime. Leave an explicit comment in the default branch so reviewers understand the choice is deliberate, not an oversight. Never silently swallow unknown cases without logging.
+**An unknown variant** (Pattern E) is appropriate when consuming external or versioned data where new variants may arrive at runtime. The parser puts each unrecognized kind into the unknown variant with its raw data. Handle that variant in its own case, and keep `assertNever` in the default branch.
 
 ## Source Anchors
 

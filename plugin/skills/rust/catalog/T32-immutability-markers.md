@@ -17,7 +17,7 @@ The internal `Freeze` marker trait (not publicly usable) distinguishes types wit
 **Mutation is always explicit and visible. The compiler rejects mutation through immutable bindings or shared references, unless interior mutability is explicitly opted into.**
 
 - `let x = 5; x = 6;` is a compile error. You must write `let mut x`.
-- `&T` guarantees no mutation through that reference. Functions taking `&self` cannot modify the struct.
+- `&T` forbids a change through that reference only when `T` has no interior mutability. A method that takes `&self` can change a `Cell` field, as Example A shows.
 - Interior mutability types (`Cell`, `RefCell`) make the opt-in visible in the type signature.
 
 ## Minimal snippet
@@ -63,7 +63,7 @@ fn main() {
 
 ## Beginner mental model
 
-Think of `let` as writing in **permanent ink** -- once you write a value, it stays. `let mut` switches to **pencil**, allowing erasure and rewriting. Shared references (`&T`) are like giving someone a photocopy -- they can read but not change the original. Mutable references (`&mut T`) are like handing over the only pen -- one writer at a time. Interior mutability types (`Cell`, `RefCell`) are like a lockbox: the outside looks immutable, but if you have the right key (the `Cell`/`RefCell` API), you can change what is inside.
+Think of `let` as writing in **permanent ink** -- once you write a value, it stays. `let mut` switches to **pencil**, allowing erasure and rewriting. Shared references (`&T`) are like giving someone a photocopy -- they can read but not change the original, if `T` has no interior mutability. Mutable references (`&mut T`) are like handing over the only pen -- one writer at a time. Interior mutability types (`Cell`, `RefCell`) are like a lockbox: the outside looks immutable, but if you have the right key (the `Cell`/`RefCell` API), you can change what is inside.
 
 ## Example A -- Interior mutability with Cell
 

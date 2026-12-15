@@ -104,23 +104,27 @@ logger.log?.("hello"); // calls log if present; does nothing if absent — no er
 
 ### Pattern C — Nullish coalescing `??` for default values
 
-`??` provides a default only for `null` and `undefined` — unlike `||`, it does not trigger on `0`, `""`, or `false`. Use it to collapse `T | null | undefined` down to `T`.
+`??` provides a default only for `null` and `undefined` — unlike `||`, it does not trigger on `0`, `""`, or `false`. Use it to collapse `T | null | undefined` down to `T`. Apply a default only when the contract documents it. Report each default that can change what the caller does.
 
 ```typescript
+// The contract documents these defaults. The result lists each field that got one.
 function buildConnectionString(
   host: string | null,
   port: number | null | undefined,
   database: string | undefined,
-): string {
+): { url: string; defaulted: ("host" | "port" | "database")[] } {
   const h = host     ?? "localhost";  // null → default; "db.prod" → "db.prod"
   const p = port     ?? 5432;         // undefined → default; 0 → 0 (not || behavior)
   const db = database ?? "app";
+  const defaulted = ([["host", host], ["port", port], ["database", database]] as const)
+    .filter(([, value]) => value == null)   // the same test as ??
+    .map(([field]) => field);
 
-  return `postgres://${h}:${p}/${db}`;
+  return { url: `postgres://${h}:${p}/${db}`, defaulted };
 }
 
-buildConnectionString(null, undefined, undefined); // "postgres://localhost:5432/app"
-buildConnectionString("db.prod", 0, "mydb");       // "postgres://db.prod:0/mydb"
+buildConnectionString(null, undefined, undefined); // url "postgres://localhost:5432/app", defaulted ["host", "port", "database"]
+buildConnectionString("db.prod", 0, "mydb");       // url "postgres://db.prod:0/mydb", defaulted []
 // Note: port 0 is preserved because ?? checks null/undefined, not falsiness
 
 // Chained coalescing:

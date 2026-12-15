@@ -58,7 +58,7 @@ One document per constraint category. Each answers: *I want my type checker to e
 | UC03 | [Type Narrowing and Exhaustiveness](usecases/UC03-exhaustiveness.md) | After a check, the type is narrowed; all cases must be handled |
 | UC04 | [Generic Constraints](usecases/UC04-generic-constraints.md) | Generic functions accept only types satisfying declared bounds |
 | UC05 | [Structural Contracts](usecases/UC05-structural-contracts.md) | Duck typing gets static verification via Protocol |
-| UC06 | [Immutability and Finality](usecases/UC06-immutability.md) | Values, attrs, and hierarchies cannot be modified after declaration |
+| UC06 | [Immutability and Finality](usecases/UC06-immutability.md) | Names, fields, and overrides cannot be reassigned; the contents of a mutable field can still change |
 | UC07 | [API Contracts and Callable Typing](usecases/UC07-callable-contracts.md) | Callback/decorator signatures preserve parameter and return types |
 | UC08 | [Error Handling with Types](usecases/UC08-error-handling.md) | Error paths tracked in the type system rather than try/except convention |
 | UC09 | [Configuration and Builder Patterns](usecases/UC09-builder-config.md) | Required fields must be provided; config objects have validated shapes |
@@ -70,6 +70,7 @@ One document per constraint category. Each answers: *I want my type checker to e
 | UC15 | [Equality (via __eq__ and dataclass)](usecases/UC15-equality.md) | Define equality and hashing for domain values |
 | UC16 | [Nullability and None Safety](usecases/UC16-nullability.md) | Handle absent values before use |
 | UC17 | [Variance](usecases/UC17-variance.md) | Choose sound variance for generic APIs |
+| UC19 | [Serialization and Wire Contracts](usecases/UC19-serialization.md) | Parse versioned messages into checked frozen values at the boundary |
 | UC21 | [Concurrency (via asyncio Typing)](usecases/UC21-concurrency.md) | Type async callbacks and own concurrent tasks |
 
 ---

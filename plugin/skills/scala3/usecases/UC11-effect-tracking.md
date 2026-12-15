@@ -82,22 +82,34 @@ def greet(using io: IO): Unit =
 
 Context functions let you thread a dependency through a computation without passing it explicitly at every call site.
 
+Parse the raw map once, at the boundary. Then the context holds a checked `DbConfig`. An absent or malformed key gives an error that names the key.
+
 ```scala
-type Config = Map[String, String]
-type Configured[A] = Config ?=> A
+final case class DbConfig(url: String, poolSize: Int)
 
-def dbUrl: Configured[String] =
-  summon[Config].getOrElse("db.url", "jdbc:h2:mem:")
+object DbConfig:
+  def parse(raw: Map[String, String]): Either[String, DbConfig] =
+    for
+      url <- raw.get("db.url").toRight("db.url: missing")
+      pool <- raw.get("db.pool") match
+        case None    => Right(10) // the documented default
+        case Some(s) => s.toIntOption.filter(_ > 0).toRight(s"db.pool: not a positive integer: '$s'")
+    yield DbConfig(url, pool)
 
-def poolSize: Configured[Int] =
-  summon[Config].getOrElse("db.pool", "10").toInt
+type Configured[A] = DbConfig ?=> A
+
+def dbUrl: Configured[String] = summon[DbConfig].url
+
+def poolSize: Configured[Int] = summon[DbConfig].poolSize
 
 def connectInfo: Configured[String] =
   s"${dbUrl} (pool=${poolSize})"
 
-// Provide the context at the boundary
-val info = connectInfo(using Map("db.url" -> "jdbc:postgresql://localhost/mydb"))
-// "jdbc:postgresql://localhost/mydb (pool=10)"
+// Provide the checked context at the boundary
+val info: Either[String, String] =
+  DbConfig.parse(Map("db.url" -> "jdbc:postgresql://localhost/mydb")).map(cfg => connectInfo(using cfg))
+// Right("jdbc:postgresql://localhost/mydb (pool=10)")
+// DbConfig.parse(Map.empty) gives Left("db.url: missing")
 ```
 
 ### 4 — Tagless final with givens
@@ -112,13 +124,17 @@ trait Store[F[_]]:
 trait Logger[F[_]]:
   def info(msg: String): F[Unit]
 
-def program[F[_]](using store: Store[F], logger: Logger[F], m: cats.Monad[F]): F[Unit] =
+def program[F[_]](using store: Store[F], logger: Logger[F], m: cats.MonadThrow[F]): F[Unit] =
   import cats.syntax.flatMap.*
   import cats.syntax.functor.*
   for
     _ <- logger.info("Starting")
     v <- store.get("counter")
-    _ <- store.put("counter", v.fold("1")(n => (n.toInt + 1).toString))
+    // A stored value that is not an integer fails the program and names the key.
+    n <- v.fold(m.pure(0)) { s =>
+      m.fromOption(s.toIntOption, IllegalStateException(s"counter: not an integer: '$s'"))
+    }
+    _ <- store.put("counter", (n + 1).toString)
     _ <- logger.info("Done")
   yield ()
 

@@ -143,7 +143,7 @@ def test_boundary_errors(tmp_path):
     d.copy(result = None) -> FieldError("result", "missing"),
     d.copy(result = Some(" ")) -> FieldError("result", "blank")
   )
-  for (fields, expected) <- invalid do assert(JobService.parse(fields) == Left(expected))
+  for (fields, expected) <- invalid do assert(JobService.parse(fields) == Left(NonEmptyList.one(expected)))
 ''', "boundaryChecks")
 
 

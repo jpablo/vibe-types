@@ -17,7 +17,7 @@ More specifically:
 - **No infinite loops.** Lean's kernel cannot accept a function that might not return — doing so would allow proving `False`.
 - **Structural recursion by default.** If Lean detects a parameter that strictly decreases on every recursive call, it accepts the function automatically.
 - **Well-founded recursion as fallback.** When structural recursion doesn't apply, `termination_by` specifies a well-founded measure and `decreasing_by` provides the proof.
-- **`partial` as escape hatch.** If you genuinely need a possibly-non-terminating function (e.g., a REPL loop, server), mark it `partial` [→ T51](T51-totality.md). It elaborates to an `opaque` constant backed by an inhabitant of the function type, so it adds **no axiom** — but it also never unfolds, so nothing can be proved about the values it returns.
+- **`partial` as escape hatch.** If you genuinely need a possibly-non-terminating function (e.g., a REPL loop, server), mark it `partial` [→ T51](T51-totality.md). Give the loop a stop condition, such as EOF. When a step limit is acceptable, use it in place of `partial`, and return a `limitReached` case at the limit. It elaborates to an `opaque` constant backed by an inhabitant of the function type, so it adds **no axiom** — but it also never unfolds, so nothing can be proved about the values it returns.
 
 ## Minimal snippet
 
@@ -73,13 +73,23 @@ decreasing_by
 
 4. **`termination_by` syntax.** The measure expression follows `termination_by` directly (no `:=`). It must be an expression whose type has a `WellFoundedRelation` instance — typically `Nat`, `Prod`, or a custom well-founded order.
 
-5. **Fuel-based recursion.** A common workaround for hard-to-prove termination is to add a "fuel" parameter (`Nat` countdown). This makes the function structurally recursive but changes its semantics (it may return a default when fuel runs out).
+5. **Fuel-based recursion.** A common workaround for hard-to-prove termination is to add a "fuel" parameter (`Nat` countdown). This makes the function structurally recursive but changes its semantics. When the fuel runs out, return `none` or an `outOfFuel` case, so that the caller sees it. A default value hides the limit from the caller.
+
+   ```lean
+   def collatzSteps : (fuel : Nat) → Nat → Option Nat
+     | _, 1 => some 0
+     | 0, _ => none  -- out of fuel: the caller sees it
+     | fuel + 1, n => (· + 1) <$> collatzSteps fuel (if n % 2 == 0 then n / 2 else 3 * n + 1)
+
+   #guard collatzSteps 200 27 == some 111
+   #guard collatzSteps 10 27 == none
+   ```
 
 ## Beginner mental model
 
 Think of the termination checker as asking: **"Show me something that gets smaller every time you recurse."** If you pattern match on a `Nat` or a `List` and recurse on the smaller piece, Lean is happy — it can see the argument shrinking. If the recursion is more complex (like `gcd`), you tell Lean what to measure and prove it decreases.
 
-Coming from Rust: Rust doesn't check termination — you can write `loop {}` freely. Lean is stricter because allowing non-termination would break the proof system. Use `partial` when you genuinely need a loop.
+Coming from Rust: Rust doesn't check termination — you can write `loop {}` freely. Lean is stricter because allowing non-termination would break the proof system. Use `partial` only for a loop that has no bound. For other loops, use a fuel parameter or a `termination_by` measure.
 
 ## Example A — Structural recursion on a list
 

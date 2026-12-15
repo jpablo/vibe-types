@@ -24,9 +24,21 @@ def checkCleanup (failDuringUse : Bool) : IO Unit := do
   | .error (.userError "after acquisition"), true => pure ()
   | _, _ => throw (IO.userError "unexpected callback result")
 
+-- A failed release is an outcome too. Check it with and without a failed use.
+def checkReleaseFailure (failDuringUse : Bool) : IO Unit := do
+  let result ← (withResource (pure ()) (fun _ => throw (IO.userError "release stopped")) fun _ => do
+    if failDuringUse then throw (IO.userError "use stopped")
+    pure 17).toBaseIO
+  match result, failDuringUse with
+  | .error (.userError "release stopped"), false => pure ()
+  | .error (.userError "use stopped; release also failed: release stopped"), true => pure ()
+  | _, _ => throw (IO.userError "lost release error")
+
 def main : IO Unit := do
   checkCleanup false
   checkCleanup true
+  checkReleaseFailure false
+  checkReleaseFailure true
   let released ← IO.mkRef false
   let result ← (withResource (throw (IO.userError "acquire") : IO Unit)
     (fun _ => released.set true) (fun _ => pure ())).toBaseIO

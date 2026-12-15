@@ -50,6 +50,8 @@ Place both tasks inside `Resource.use`. If one task fails, `parTupled` cancels i
 
 This example uses `Deferred` to hold cleanup open and `Ref.update` to record events. It checks the order without sleeps. The timed waits make a missing signal visible.
 
+Cats Effect sends an error from an `onCancel` finalizer only to `reportFailure`. The owner does not see that error. Thus the worker completes a `Deferred` with `cleanup.attempt`, and the owner reads it. The owner returns the peer result and the cleanup outcome together.
+
 ```scala,run
 //> using dep "org.typelevel::cats-effect:3.7.0"
 import cats.effect.*
@@ -66,26 +68,28 @@ object OwnerExample extends IOApp.Simple:
       started <- Deferred[IO, Unit]
       cleaning <- Deferred[IO, Unit]
       finish <- Deferred[IO, Unit]
+      cleanupOutcome <- Deferred[IO, Either[Throwable, Unit]]
       events <- Ref.of[IO, List[String]](Nil)
       resource = Resource.make(IO(new BufferedWriter(output))) { writer =>
         IO(writer.close()) *> events.update(_ :+ "closed")
       }
       owner = resource.use { writer =>
+        val cleanup = finish.get.timeout(5.seconds) *>
+          IO(writer.write("cleanup")) *> events.update(_ :+ "cleaned")
         val worker = (started.complete(()) *> IO.never[Unit]).onCancel {
-          cleaning.complete(()) *> finish.get.timeout(5.seconds) *>
-            IO(writer.write("cleanup")) *> events.update(_ :+ "cleaned")
+          cleaning.complete(()) *> cleanup.attempt.flatMap(cleanupOutcome.complete).void
         }
         val peer = started.get *> IO.raiseError[Unit](failure)
-        (worker, peer).parTupled.void
+        (worker, peer).parTupled.void.attempt.product(cleanupOutcome.tryGet)
       }
-      _ <- owner.attempt.background.use { join =>
+      _ <- owner.background.use { join =>
         for
           _ <- cleaning.get.timeout(5.seconds)
           before <- events.get
           _ <- IO(assert(before.isEmpty))
           _ <- finish.complete(())
-          result <- join.flatMap(_.embedNever).timeout(5.seconds)
-          _ <- IO(assert(result == Left(failure)))
+          (peerResult, cleanupResult) <- join.flatMap(_.embedNever).timeout(5.seconds)
+          _ <- IO(assert(peerResult == Left(failure) && cleanupResult == Some(Right(()))))
         yield ()
       }
       after <- events.get

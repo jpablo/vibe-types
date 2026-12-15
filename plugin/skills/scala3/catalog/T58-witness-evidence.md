@@ -50,7 +50,7 @@ collapse(1, 2)              // OK — Int =:= Int
 
 ## Beginner mental model
 
-Think of evidence types as **ID badges**. A method guarded by `(using ev: A =:= B)` is a locked door that only opens when you present a badge proving A equals B. The compiler is the badge office -- it automatically issues the badge if the proof is obvious, or refuses if it cannot verify the claim. You never forge badges yourself; the compiler's badge office is the single source of truth.
+Think of evidence types as **ID badges**. A method guarded by `(using ev: A =:= B)` is a locked door that only opens when you present a badge proving A equals B. The compiler is the badge office -- it automatically issues the badge if the proof is obvious, or refuses if it cannot verify the claim. Callers cannot forge `=:=` or `<:<` badges. A custom evidence type is different: any caller can write a `given` for an open trait. Make the class `final` with a private constructor, so that only its check can issue the badge (Example B).
 
 ## Example A -- Conditional method with =:= evidence
 
@@ -71,23 +71,31 @@ val simple = Container.Box(42)
 
 ## Example B -- Custom domain evidence with given
 
+An open trait or a global `given` lets each caller make the proof. Make the evidence class `final`. Keep its constructor private. Then only `IsAdmin.check` can create the proof, after it checks the user.
+
 ```scala
-sealed trait Permission
-object Permission:
-  case object Admin extends Permission
-  case object Reader extends Permission
+enum Permission:
+  case Admin, Reader
 
-trait IsAdmin[P <: Permission]
-given IsAdmin[Permission.Admin.type] with {}
+final case class User(name: String, permission: Permission)
 
-def deleteAll[P <: Permission]()(using ev: IsAdmin[P]): Unit =
+final class IsAdmin private ()
+
+object IsAdmin:
+  def check(user: User): Option[IsAdmin] =
+    Option.when(user.permission == Permission.Admin)(new IsAdmin)
+
+def deleteAll()(using IsAdmin): Unit =
   println("All records deleted")
 
-def withAdmin(): Unit =
-  given p: IsAdmin[Permission.Admin.type] = summon
-  deleteAll[Permission.Admin.type]()   // OK — evidence found
+def handle(user: User): Unit = IsAdmin.check(user) match
+  case Some(proof) =>
+    given IsAdmin = proof
+    deleteAll()   // OK — evidence found
+  case None => println(s"${user.name} is not an admin")
 
-// deleteAll[Permission.Reader.type]() // error: no given instance of IsAdmin[Reader]
+// deleteAll()     // error: No given instance of type IsAdmin
+// new IsAdmin     // error: constructor IsAdmin cannot be accessed
 ```
 
 ## Use-case cross-references

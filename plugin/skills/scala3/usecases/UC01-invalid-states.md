@@ -154,19 +154,23 @@ See: [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse
 
 The input adapter supplies optional fields. For JSON input, decode the field types first. [JSON codec example](UC19-serialization.md#1--derive-a-json-codec-with-a-validated-field)
 
-The parser reports the first invalid field and its cause. A queued job owns a nonempty list of validated steps. A completed job has a result. The formatter accepts both states, while `firstStep` accepts only a queued job. Copy input sequences before returning to the caller.
+The parser reports each invalid field and its cause. It checks independent fields separately, so one bad field does not hide another. A queued job owns a nonempty list of validated steps. A completed job has a result. The formatter accepts both states, while `firstStep` accepts only a queued job. Copy input sequences before returning to the caller.
 
 ```scala,run
 //> using dep "org.typelevel::cats-core:2.13.0"
 import cats.data.NonEmptyList
+import cats.syntax.all.*
 
 final case class FieldError(field: String, reason: String)
-type Parsed[A] = Either[FieldError, A]
+type Parsed[A] = Either[NonEmptyList[FieldError], A]
+
+def invalid(field: String, reason: String): NonEmptyList[FieldError] =
+  NonEmptyList.one(FieldError(field, reason))
 
 object NonBlank:
   opaque type Text = String
   def parse(field: String, raw: String): Parsed[Text] =
-    Either.cond(raw.exists(c => !c.isWhitespace), raw, FieldError(field, "blank"))
+    Either.cond(raw.exists(c => !c.isWhitespace), raw, invalid(field, "blank"))
   extension (text: Text) def value: String = text
 
 import NonBlank.Text
@@ -178,24 +182,24 @@ enum Job:
   case Done(result: Text)
 
 object JobService:
+  // parMapN and parTraverse keep the errors of each independent check.
   def parse(raw: Fields): Parsed[Job] = raw.state match
-    case None => Left(FieldError("state", "missing"))
+    case None => Left(invalid("state", "missing"))
     case Some("queued") =>
-      for
-        _ <- Either.cond(raw.result.isEmpty, (), FieldError("result", "unexpected for queued"))
-        steps <- raw.steps.toRight(FieldError("steps", "missing"))
-        nonempty <- NonEmptyList.fromList(steps.iterator.toList).toRight(FieldError("steps", "empty"))
-        checked <- nonempty.zipWithIndex.traverse { case (step, index) =>
+      val noResult = Either.cond(raw.result.isEmpty, (), invalid("result", "unexpected for queued"))
+      val steps = for
+        items <- raw.steps.toRight(invalid("steps", "missing"))
+        nonempty <- NonEmptyList.fromList(items.iterator.toList).toRight(invalid("steps", "empty"))
+        checked <- nonempty.zipWithIndex.parTraverse { case (step, index) =>
           NonBlank.parse(s"steps[$index]", step)
         }
-      yield Job.Queued(checked)
+      yield checked
+      (noResult, steps).parMapN((_, checked) => Job.Queued(checked))
     case Some("done") =>
-      for
-        _ <- Either.cond(raw.steps.isEmpty, (), FieldError("steps", "unexpected for done"))
-        result <- raw.result.toRight(FieldError("result", "missing"))
-        checked <- NonBlank.parse("result", result)
-      yield Job.Done(checked)
-    case Some(other) => Left(FieldError("state", s"unknown value '$other'"))
+      val noSteps = Either.cond(raw.steps.isEmpty, (), invalid("steps", "unexpected for done"))
+      val result = raw.result.toRight(invalid("result", "missing")).flatMap(NonBlank.parse("result", _))
+      (noSteps, result).parMapN((_, checked) => Job.Done(checked))
+    case Some(other) => Left(invalid("state", s"unknown value '$other'"))
 
   def firstStep(job: Job.Queued): Text = job.steps.head
 
@@ -211,9 +215,12 @@ object JobService:
   val parsed = JobService.parse(queued)
   input.clear()
   assert(parsed.map(JobService.render) == Right("queued: fetch"))
-  assert(JobService.serve(queued) == Left(FieldError("steps", "empty")))
-  val invalid = queued.copy(steps = Some(List("fetch", " ")))
-  assert(JobService.serve(invalid) == Left(FieldError("steps[1]", "blank")))
+  assert(JobService.serve(queued) == Left(invalid("steps", "empty")))
+  val invalidJob = queued.copy(steps = Some(List(" ", "fetch", "")), result = Some("early"))
+  assert(JobService.serve(invalidJob) == Left(NonEmptyList.of(
+    FieldError("result", "unexpected for queued"),
+    FieldError("steps[0]", "blank"),
+    FieldError("steps[2]", "blank"))))
   val done = Fields(Some("done"), None, Some("artifact"))
   assert(JobService.serve(done) == Right("done: artifact"))
 ```

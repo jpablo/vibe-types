@@ -17,13 +17,19 @@ enum AuthState { Anonymous, LoggedIn { user_id: u64 } }
 ```
 - Pattern B: smart constructor + private newtype field.
 ```rust
+/// The input is outside 1..=100.
+#[derive(Debug, PartialEq, Eq)]
+pub struct GuessError { pub value: i32 }
+
 pub struct Guess(i32);
 impl Guess {
-    pub fn new(v: i32) -> Self {
-        assert!((1..=100).contains(&v));
-        Self(v)
+    pub fn new(v: i32) -> Result<Self, GuessError> {
+        if (1..=100).contains(&v) { Ok(Self(v)) } else { Err(GuessError { value: v }) }
     }
 }
+
+assert!(Guess::new(50).is_ok());
+assert_eq!(Guess::new(101).err(), Some(GuessError { value: 101 }));
 ```
 
 - Pattern C: parse, don't validate — return a refined type instead of panicking.

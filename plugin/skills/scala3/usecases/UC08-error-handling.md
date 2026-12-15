@@ -47,10 +47,11 @@ def process(url: String)(using CanThrow[ValidationError], CanThrow[NetworkError]
     case e: ValidationError => println(s"Validation: ${e.getMessage}")
     case e: NetworkError    => println(s"Network: ${e.getMessage}")
 
-// Or pass responsibility for NetworkError to the caller:
-def processOrPropagate(url: String)(using CanThrow[NetworkError]): String =
-  try process(url)
-  catch case e: ValidationError => e.getMessage
+// Or pass responsibility for NetworkError to the caller.
+// Return a ValidationError as a value.
+def processOrPropagate(url: String)(using CanThrow[NetworkError]): Either[ValidationError, String] =
+  try Right(process(url))
+  catch case e: ValidationError => Left(e)
 ```
 
 If the caller neither catches nor propagates `NetworkError`, the call lacks a capability.
@@ -118,26 +119,93 @@ Track error-handling capabilities in function types so the compiler knows which 
 
 ```scala
 import language.experimental.captureChecking
+import scala.util.control.NonFatal
 
 trait Logger:
   def log(msg: String): Unit
 
 trait ErrorHandler:
-  def handle(e: Exception): Unit
+  def handle(e: Throwable): Unit
 
-// The returned closure's type captures its dependencies:
-def riskyOp(using l: Logger^, h: ErrorHandler^): () ->{l, h} String =
+// The returned closure's type captures its dependencies.
+// The failure stays in the result, so the caller cannot mistake it for a success.
+def riskyOp(using l: Logger^, h: ErrorHandler^): () ->{l, h} Either[Throwable, String] =
   () =>
     l.log("starting risky operation")
     try
-      "success"
+      Right("success")
     catch
-      case e: Exception =>
+      case NonFatal(e) =>
         h.handle(e)
-        "recovered"
+        Left(e)
 
 // A pure function captures nothing:
 def pureCompute(x: Int): Int = x * 2   // no capabilities needed
+```
+
+### 5 — Model the outcome of a remote write
+
+A remote write can succeed, fail, or lose its reply. A lost reply does not prove that the write failed. A retry can then apply the write two times. Give each case its own outcome:
+
+- `Applied` and `Rejected(reason)` come from replies that the service contract documents.
+- `Unknown(requestId)` comes from a timeout after the send.
+- `Unrecognized(status, raw)` keeps the raw data of any other reply.
+
+Retry `Unknown` only when the receiver checks the request ID. Otherwise, query the status, or keep the outcome for reconciliation. Put a limit on the retries, because a retry can also lose its reply.
+
+```scala,run
+import java.util.concurrent.TimeoutException
+
+final case class RequestId(value: String)
+final case class Reply(status: Int, body: String)
+
+enum WriteOutcome:
+  case Applied
+  case Rejected(reason: String)
+  case Unknown(requestId: RequestId)
+  case Unrecognized(status: Int, raw: String)
+
+// These cases match the documented replies of version 2 of the orders service.
+def classify(reply: Reply): WriteOutcome = reply.status match
+  case 200 | 201 => WriteOutcome.Applied
+  case 409 | 422 => WriteOutcome.Rejected(reply.body)
+  case other     => WriteOutcome.Unrecognized(other, reply.body)
+
+// The boundary sends the request. A timeout after the send means the write possibly occurred.
+def write(id: RequestId, send: RequestId => Reply): WriteOutcome =
+  try classify(send(id))
+  catch case _: TimeoutException => WriteOutcome.Unknown(id)
+
+// What the receiver documents for a repeated request ID.
+enum Contract:
+  case DeduplicatesRequestId, StatusQuery, NoGuarantee
+
+enum Next:
+  case Done
+  case Retry(requestId: RequestId)
+  case QueryStatus(requestId: RequestId)
+  case Reconcile(outcome: WriteOutcome)
+
+def next(outcome: WriteOutcome, contract: Contract): Next = outcome match
+  case WriteOutcome.Applied | WriteOutcome.Rejected(_) => Next.Done
+  case WriteOutcome.Unknown(id) => contract match
+    case Contract.DeduplicatesRequestId => Next.Retry(id)
+    case Contract.StatusQuery           => Next.QueryStatus(id)
+    case Contract.NoGuarantee           => Next.Reconcile(outcome)
+  case WriteOutcome.Unrecognized(_, _) => Next.Reconcile(outcome)
+
+@main def outcomeExample(): Unit =
+  val id = RequestId("order-17")
+  val lost = write(id, _ => throw TimeoutException("no reply after send"))
+  assert(lost == WriteOutcome.Unknown(id))
+  assert(next(lost, Contract.DeduplicatesRequestId) == Next.Retry(id))
+  assert(next(lost, Contract.StatusQuery) == Next.QueryStatus(id))
+  assert(next(lost, Contract.NoGuarantee) == Next.Reconcile(lost))
+  assert(write(id, _ => Reply(201, "")) == WriteOutcome.Applied)
+  assert(write(id, _ => Reply(409, "duplicate order")) == WriteOutcome.Rejected("duplicate order"))
+  val odd = write(id, _ => Reply(500, "<html>error</html>"))
+  assert(odd == WriteOutcome.Unrecognized(500, "<html>error</html>"))
+  assert(next(odd, Contract.DeduplicatesRequestId) == Next.Reconcile(odd))
 ```
 
 ## Scala 2 Comparison

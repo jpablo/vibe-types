@@ -81,7 +81,7 @@ def zero : PosNat := ⟨0, by omega⟩
 
 Think of a subtype as a **value with a certificate**. The certificate proves the value meets a requirement. You can always read the value (it's public), and the certificate costs nothing at runtime (it's erased). But you can never create a certified value without actually producing the certificate — the compiler enforces this.
 
-Coming from Rust: imagine a newtype `struct PosU32(u32)` whose constructor is private, so the only way in is a checked `new()`. Lean's subtype is the same idea with a stronger guarantee: the check cannot be *skipped*. It does not always disappear — for a value known at compile time the proof is discharged by a tactic and nothing survives to runtime, but for a value that arrives at runtime you still branch (`if h : n > 0 then ⟨n, h⟩ else …`) exactly as Rust's `new()` does. The difference is that Lean will not let you build the value on the `else` side.
+Coming from Rust: imagine a newtype `struct PosU32(u32)` whose constructor is private, so the only way in is a checked `new()`. Lean's subtype is the same idea with a stronger guarantee: the check cannot be *skipped*. It does not always disappear — for a value known at compile time the proof is discharged by a tactic and nothing survives to runtime, but for a value that arrives at runtime you still branch (`if h : n > 0 then ⟨n, h⟩ else …`) exactly as Rust's `new()` does (Example C). The difference is that Lean will not let you build the value on the `else` side.
 
 ## Example A — Bounded index
 
@@ -105,6 +105,23 @@ def head (nel : NonEmptyList α) : α :=
 
 def singleton (x : α) : NonEmptyList α :=
   ⟨[x], by simp⟩  -- OK: simp proves [x] ≠ []
+```
+
+## Example C — Parse runtime input
+
+Text from outside the program has no proof. Parse it once at the boundary. The check gives the proof, and the subtype keeps it with the value.
+
+```lean
+def PosNat := { n : Nat // n > 0 }
+
+def parsePos (s : String) : Except String PosNat :=
+  match s.toNat? with
+  | none   => .error s!"not a natural number: {s}"
+  | some n => if h : n > 0 then .ok ⟨n, h⟩ else .error "must be positive, got 0"
+
+#guard (parsePos "42").toOption.map (·.val) == some 42
+#guard (parsePos "0").toOption.isNone
+#guard (parsePos "x").toOption.isNone
 ```
 
 ## Common compiler errors and how to read them

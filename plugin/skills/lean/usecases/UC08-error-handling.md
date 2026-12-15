@@ -51,32 +51,60 @@ def optionToExcept (msg : String) : Option α → Except String α
   | some a => .ok a
   | none   => .error msg
 
--- Except: informative failure
-def parsePort (s : String) : Except String Nat := do
+-- Except: informative failure. The result keeps the range proof.
+abbrev Port := { n : Nat // 0 < n ∧ n < 65536 }
+
+def parsePort (s : String) : Except String Port := do
   let n ← optionToExcept s!"not a number: {s}" s.toNat?
-  if n > 0 && n < 65536 then return n
+  if h : 0 < n ∧ n < 65536 then return ⟨n, h⟩
   else throw s!"port out of range: {n}"
+
+#guard (parsePort "443").toOption.map (·.val) == some 443
+#guard (parsePort "0").toOption.isNone
 ```
+
+`parsePort` returns a `Port`, so the code that uses the port does not check the range again.
 
 ### Pattern C — MonadExcept for polymorphic error handling
 
-Let the monad determine its error type. `IO` uses `IO.Error` and `Except String` uses `String`. This caller deliberately converts a failure into the supplied fallback.
+Let the monad determine its error type. `IO` uses `IO.Error`, and `Except FetchError` uses `FetchError`. This caller applies the fallback only when the key is absent. The result tells the caller that the fallback applies. Each other error, for example an IO failure, goes to the caller unchanged.
 
 ```lean
-def fetchOrDefault [Monad m] [MonadExcept ε m]
-    (fetch : String → m Nat) (key : String) (fallback : Nat) : m Nat := do
-  try fetch key
-  catch _ => return fallback
+inductive Fetched where
+  | found (value : Nat)
+  | defaulted (value : Nat)  -- the key is absent, so the fallback applies
+  deriving BEq, Repr
+
+def fetchOrDefault [Monad m] [MonadExcept ε m] (isAbsent : ε → Bool)
+    (fetch : String → m Nat) (key : String) (fallback : Nat) : m Fetched :=
+  tryCatch (.found <$> fetch key) fun e =>
+    if isAbsent e then pure (.defaulted fallback) else throw e
+
+inductive FetchError where
+  | missing (key : String)
+  | unavailable (reason : String)
+
+def isMissing : FetchError → Bool
+  | .missing _     => true
+  | .unavailable _ => false
+
+def pureFetch (key : String) : Except FetchError Nat :=
+  if key == "a" then .ok 42
+  else if key == "down" then .error (.unavailable "store offline")
+  else .error (.missing key)
+
+#guard (fetchOrDefault isMissing pureFetch "a" 7).toOption == some (.found 42)
+#guard (fetchOrDefault isMissing pureFetch "b" 7).toOption == some (.defaulted 7)
+#guard (fetchOrDefault isMissing pureFetch "down" 7).toOption == none  -- the error goes to the caller
 
 def ioFetch (key : String) : IO Nat :=
-  if key == "a" then pure 42 else throw (IO.userError s!"missing: {key}")
+  if key == "a" then pure 42 else throw (.noFileOrDirectory key 2 "no such key")
 
-def pureFetch (key : String) : Except String Nat :=
-  if key == "a" then .ok 42 else .error s!"missing: {key}"
+def ioAbsent : IO.Error → Bool
+  | .noFileOrDirectory .. => true
+  | _                     => false
 
-#eval fetchOrDefault ioFetch "a" 0     -- 42
-#eval fetchOrDefault ioFetch "b" 0     -- 0
-#guard (fetchOrDefault pureFetch "b" 7).toOption == some 7
+#eval fetchOrDefault ioAbsent ioFetch "b" 0  -- => Fetched.defaulted 0
 ```
 
 ### Pattern D — try/catch in do blocks
@@ -110,6 +138,61 @@ def handleDbError (e : DbError) : String :=
   -- removing any branch → "missing cases" error
 ```
 
+### Pattern F — Outcomes of a remote write
+
+A write to a remote service has more outcomes than success and failure. When no reply comes after the send, the write possibly occurred. Record that case as `unknown`, not as a failure. Keep an unrecognized reply with its raw data.
+
+```lean
+structure RequestId where
+  value : String
+  deriving BEq, Repr
+
+inductive Reply where
+  | status (code : Nat) (body : String)
+  | timedOut  -- the client sent the request, but no reply came
+
+inductive WriteOutcome where
+  | applied
+  | rejected (reason : String)
+  | unknown (id : RequestId)                  -- the write possibly occurred
+  | unrecognized (code : Nat) (raw : String)  -- keep the raw reply for review
+  deriving BEq, Repr
+
+-- The status codes come from the contract of the service.
+def classify (id : RequestId) : Reply → WriteOutcome
+  | .status 200 _    => .applied
+  | .status 409 body => .rejected body
+  | .status code raw => .unrecognized code raw
+  | .timedOut        => .unknown id
+
+structure Receiver where
+  checksRequestId : Bool  -- the receiver keeps each ID for the full retry period
+  hasStatusQuery  : Bool
+
+inductive NextStep where
+  | done
+  | report (reason : String)
+  | retry (id : RequestId)
+  | queryStatus (id : RequestId)
+  | reconcile (id : RequestId)  -- keep the outcome for a later check
+  | escalate (code : Nat) (raw : String)
+  deriving BEq, Repr
+
+-- Retry an unknown write only when the receiver checks the request ID.
+def nextStep (r : Receiver) : WriteOutcome → NextStep
+  | .applied               => .done
+  | .rejected reason       => .report reason
+  | .unrecognized code raw => .escalate code raw
+  | .unknown id =>
+    if r.checksRequestId then .retry id
+    else if r.hasStatusQuery then .queryStatus id
+    else .reconcile id
+
+#guard nextStep ⟨true, false⟩ (classify ⟨"r-1"⟩ .timedOut) == .retry ⟨"r-1"⟩
+#guard nextStep ⟨false, false⟩ (classify ⟨"r-1"⟩ .timedOut) == .reconcile ⟨"r-1"⟩
+#guard classify ⟨"r-1"⟩ (.status 503 "busy") == .unrecognized 503 "busy"
+```
+
 ## Tradeoffs
 
 | Pattern | Strength | Weakness |
@@ -126,6 +209,7 @@ def handleDbError (e : DbError) : String :=
 - **IO operations** → `IO` with `try`/`catch` (IO has `MonadExcept` for `IO.Error`).
 - **Polymorphic libraries** → abstract over `MonadExcept` so callers choose the monad.
 - **Exhaustive error handling** → inductive error type + pattern match.
+- **Writes to a remote service** → an outcome type with an `unknown` case for a lost reply (Pattern F).
 
 ## Source anchors
 

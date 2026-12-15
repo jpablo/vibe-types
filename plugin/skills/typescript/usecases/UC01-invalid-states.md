@@ -174,11 +174,11 @@ function validateEmail(raw: string): void {
 }
 
 // Parsing: checks and returns a refined type (or null on failure)
+// The pattern rejects white space, so the parser does not trim. It lowercases only the domain.
 function parseEmail(raw: string): Email | null {
-  const trimmed = raw.trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
-    ? (trimmed as Email)
-    : null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return null;
+  const at = raw.indexOf("@");
+  return (raw.slice(0, at) + raw.slice(at).toLowerCase()) as Email;
 }
 
 function sendWelcome(to: Email): void {
@@ -258,7 +258,7 @@ See: [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse
 
 **Branded type** (Pattern B) is best for primitive values with domain-level restrictions (port ranges, positive integers, validated strings). Validate once at the boundary; everything downstream trusts the type.
 
-**Phantom type** (Pattern C) is the right choice when you need to enforce a sequential protocol or state machine — connection lifecycles, builder stages, access-controlled resources — without duplicating data structures per state. The phantom parameter is erased at runtime.
+**Phantom type** (Pattern C) is the right choice when you need to enforce a sequential protocol or state machine — connection lifecycles, builder stages, access-controlled resources — without duplicating data structures per state. The phantom parameter is erased at runtime. TypeScript cannot prevent reuse of an old handle: `openDoor(closed)` still compiles after the door opens. When a reuse can do harm, keep one state cell for each resource, and check it at runtime.
 
 **Literal union** (Pattern D) is the simplest tool when states carry no associated data and the set of values is small and stable. Reach for a discriminated union only when variants need their own fields. Use a native `enum` only when you need to iterate over members at runtime (`Object.values`) or when the codebase convention demands named enum members; otherwise the `as const` + union pattern is idiomatic and avoids the pitfalls of TypeScript's enum emission.
 
@@ -299,9 +299,9 @@ Use at system boundaries where untrusted input enters:
 type User = string & { readonly __brand: "User" };
 
 // ✅ Use when: external data must be validated
+// The parser rejects white space at the start or the end. It does not trim the input.
 function parseUserId(raw: string): User | null {
-  const id = raw.trim();
-  return id.length >= 3 ? (id as User) : null;
+  return raw.length >= 3 && raw === raw.trim() ? (raw as User) : null;
 }
 ```
 

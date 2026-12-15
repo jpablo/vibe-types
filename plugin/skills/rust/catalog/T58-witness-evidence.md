@@ -95,9 +95,14 @@ mod db {
         Connection { _mode: PhantomData }
     }
 
-    pub fn connect_rw(password: &str) -> Connection<ReadWrite> {
-        assert!(!password.is_empty(), "password required");
-        Connection { _mode: PhantomData }
+    #[derive(Debug)]
+    pub enum AuthError { EmptyPassword }
+
+    pub fn connect_rw(password: &str) -> Result<Connection<ReadWrite>, AuthError> {
+        if password.is_empty() {
+            return Err(AuthError::EmptyPassword);
+        }
+        Ok(Connection { _mode: PhantomData })
     }
 
     pub fn query<M>(_conn: &Connection<M>, sql: &str) -> Vec<String> {
@@ -110,13 +115,15 @@ mod db {
     }
 }
 
-fn main() {
+fn main() -> Result<(), db::AuthError> {
     let ro = db::connect_ro();
     db::query(&ro, "SELECT * FROM users");
     // db::execute(&ro, "DROP TABLE users");  // error: expected Connection<ReadWrite>
 
-    let rw = db::connect_rw("secret");
+    let rw = db::connect_rw("secret")?;
     db::execute(&rw, "INSERT INTO users VALUES (1)");  // OK
+    assert!(db::connect_rw("").is_err());
+    Ok(())
 }
 ```
 

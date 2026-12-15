@@ -25,7 +25,9 @@ inductive ConnectionState where
 def send (s : ConnectionState) (msg : String) : IO Unit :=
   match s with
   | .connected _ sock => sock.putStr msg
-  | _ => throw (IO.userError "not connected")
+  | .connecting host  => throw (IO.userError s!"still connecting to {host}")
+  | .disconnected     => throw (IO.userError "not connected")
+-- Each state has its own branch, so a new state gives a "missing cases" error here.
 ```
 
 ### Pattern B — Subtypes for constrained values

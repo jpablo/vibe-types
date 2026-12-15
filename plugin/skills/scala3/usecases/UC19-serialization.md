@@ -20,9 +20,12 @@ Derivation requires a codec for each field. Decoding still checks external JSON 
 
 Add `io.circe::circe-parser:0.14.17` to the Scala CLI dependencies. Circe supplies the JSON parser and printer. The port decoder checks the numeric range. Its error retains the path to the field.
 
+The wire format carries a `version` field. The decoder checks the version before the other fields. `withStrictDecoding` makes the decoder reject an unknown field. A default decoder ignores it.
+
 ```scala,run
 //> using dep "io.circe::circe-parser:0.14.17"
 import io.circe.{Codec, Decoder, Encoder}
+import io.circe.derivation.{Configuration, ConfiguredCodec}
 import io.circe.parser.decode
 import io.circe.syntax.*
 
@@ -35,20 +38,41 @@ object Ports:
   }
   given Codec[Port] = Codec.from(decoder, Encoder.encodeInt)
 
+object Versions:
+  opaque type Version = Int
+  val current: Version = 1
+  private val decoder: Decoder[Version] =
+    Decoder.decodeInt.emap(n => Either.cond(n == current, n, s"unsupported version $n"))
+  given Codec[Version] = Codec.from(decoder, Encoder.encodeInt)
+
 import Ports.Port
+import Versions.Version
 import Ports.given
-case class Config(host: String, port: Port) derives Codec.AsObject
+import Versions.given
+
+case class Config(version: Version, host: String, port: Port)
+object Config:
+  // withStrictDecoding rejects a field that Config does not declare.
+  private given Configuration = Configuration.default.withStrictDecoding
+  private val fields: Codec.AsObject[Config] = ConfiguredCodec.derived
+  // Check the version first, so that a newer message reports its version.
+  given Codec.AsObject[Config] =
+    Codec.AsObject.from(Decoder[Version].at("version").flatMap(_ => fields), fields)
 
 @main def codecExample(): Unit =
   val host = "api\"\\node\n\t"
-  val cfg = Config(host, Ports.from(443).toOption.get)
+  val cfg = Config(Versions.current, host, Ports.from(443).toOption.get)
   val wire = cfg.asJson.noSpaces
   assert(decode[Config](wire) == Right(cfg))
-  assert(decode[Config]("""{"host":"x"}""").isLeft)
-  assert(decode[Config]("""{"host":"x","port":"443"}""").isLeft)
-  assert(decode[Config]("""{"host":"x","port":0}""").isLeft)
-  assert(decode[Config]("""{"host":"x","port":1.5}""").isLeft)
-  assert(decode[Config]("""{"host":"x","port":65536}""").isLeft)
+  assert(decode[Config]("""{"version":1,"host":"x","port":443,"extra":true}""").isLeft)
+  val newer = decode[Config]("""{"version":2,"host":"x","port":443,"tls":true}""")
+  assert(newer.swap.exists(_.getMessage.contains("unsupported version 2")))
+  assert(decode[Config]("""{"host":"x","port":443}""").isLeft)
+  assert(decode[Config]("""{"version":1,"host":"x"}""").isLeft)
+  assert(decode[Config]("""{"version":1,"host":"x","port":"443"}""").isLeft)
+  assert(decode[Config]("""{"version":1,"host":"x","port":0}""").isLeft)
+  assert(decode[Config]("""{"version":1,"host":"x","port":1.5}""").isLeft)
+  assert(decode[Config]("""{"version":1,"host":"x","port":65536}""").isLeft)
 ```
 
 ### 2 — Inspect product fields with Mirror.ProductOf

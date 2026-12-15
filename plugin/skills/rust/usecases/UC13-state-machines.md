@@ -72,23 +72,31 @@ let draft = Article(Draft);
 let _ = draft.url();
 ```
 
-- Pattern B: enum-based state machine — runtime transitions with exhaustive matching.
+- Pattern B: enum-based state machine — runtime transitions with an exhaustive match. The transition returns an illegal step as an `Err`. The match lists each invalid pair, so a new state or action is a compile error.
 ```rust
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum DoorState { Open, Closed, Locked }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Action { Open, Close, Lock, Unlock }
+
 impl DoorState {
-    fn transition(self, action: Action) -> Self {
+    /// Returns the next state, or the unchanged state and the rejected action.
+    fn transition(self, action: Action) -> Result<Self, (Self, Action)> {
         match (self, action) {
-            (DoorState::Closed, Action::Open)   => DoorState::Open,
-            (DoorState::Open,   Action::Close)  => DoorState::Closed,
-            (DoorState::Closed, Action::Lock)   => DoorState::Locked,
-            (DoorState::Locked, Action::Unlock) => DoorState::Closed,
-            (state, _) => state, // no-op for invalid transitions
+            (DoorState::Closed, Action::Open)   => Ok(DoorState::Open),
+            (DoorState::Open,   Action::Close)  => Ok(DoorState::Closed),
+            (DoorState::Closed, Action::Lock)   => Ok(DoorState::Locked),
+            (DoorState::Locked, Action::Unlock) => Ok(DoorState::Closed),
+            (DoorState::Open, Action::Open | Action::Lock | Action::Unlock)
+            | (DoorState::Closed, Action::Close | Action::Unlock)
+            | (DoorState::Locked, Action::Open | Action::Close | Action::Lock) => Err((self, action)),
         }
     }
 }
 
-enum Action { Open, Close, Lock, Unlock }
+assert_eq!(DoorState::Closed.transition(Action::Lock), Ok(DoorState::Locked));
+assert_eq!(DoorState::Locked.transition(Action::Open), Err((DoorState::Locked, Action::Open)));
 ```
 
 - Pattern C: consuming `self` to prevent reuse of old states.
@@ -123,7 +131,7 @@ impl Connection<Connected> {
 | Approach | Strength | Weakness |
 |----------|----------|----------|
 | Typestate (PhantomData) | Invalid transitions are compile errors, zero runtime cost | One type per state — verbose with many states |
-| Enum state machine | All states in one type, easy to serialize | Invalid transitions only caught at runtime |
+| Enum state machine | All states in one type, easy to serialize | Invalid transitions only caught at runtime; return each one as an `Err` |
 | Consuming `self` | Prevents using an object after a transition | Cannot keep a reference to the old state |
 
 ## When to use which feature

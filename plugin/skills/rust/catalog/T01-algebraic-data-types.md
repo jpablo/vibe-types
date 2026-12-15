@@ -201,7 +201,7 @@ pub enum DatabaseError {
 fn handle(err: DatabaseError) {
     match err {
         DatabaseError::ConnectionLost => reconnect(),
-        DatabaseError::Timeout        => retry(),
+        DatabaseError::Timeout        => record_unknown_outcome(), // the operation can have run
         DatabaseError::QueryFailed(q) => log_bad_query(&q),
         _                             => fallback(), // required by #[non_exhaustive]
     }
@@ -209,6 +209,8 @@ fn handle(err: DatabaseError) {
 ```
 
 Without the wildcard arm, the downstream `match` would fail to compile. This lets the library add new variants (e.g., `AuthFailed`) in a minor release without breaking dependents.
+
+A timeout does not tell whether the operation ran, so the example records an unknown outcome. Retry only an idempotent read, or a write that the server applies at most once for each request ID. Put a limit on the attempts. [-> UC-08](../usecases/UC08-error-handling.md) Pattern E models these outcomes.
 
 ## Example F — Pattern matching with destructuring and guards
 

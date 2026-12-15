@@ -133,11 +133,12 @@ def errorText (j : Lean.Json) := match Lean.fromJson? (α := Status) j with
   | .ok _ => "accepted"
 #guard errorText (.mkObj [("tag", "suspended")]) == "missing field 'reason'"
 #guard errorText (.mkObj [("tag", "suspended"), ("reason", Lean.toJson 42)]) == "field 'reason' must be a string"
-def keeps (n : UInt32) := match Header.decode (Header.encode ⟨7, n⟩) with
-  | some h => h.version == 7 && h.length == n
-  | none => false
+def keeps (n : UInt32) := match Header.decode (Header.encode ⟨1, n⟩) with
+  | .ok h => h.version == 1 && h.length == n
+  | .error _ => false
 #guard ([0, 1, 255, 256, 65536, 16909060, 4294967295] : List UInt32).all keeps
-#guard (Header.decode ⟨#[0, 1, 2, 3]⟩).isNone
+#guard (Header.decode ⟨#[1, 1, 2, 3]⟩).toOption.isNone
+#guard (Header.decode (Header.encode ⟨7, 0⟩)).toOption.isNone
 """
     result = check_file(write(tmp_path, "Codec.lean", src))
     assert result["ok"], result

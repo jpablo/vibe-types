@@ -21,9 +21,10 @@ def fail(msg: str) -> Never:
     raise RuntimeError(msg)       # never returns normally
 
 def parse_port(raw: str) -> int:
-    if not raw.isdigit():
-        fail(f"not a number: {raw}")
-    return int(raw)               # OK — the failing branch cannot fall through
+    try:
+        return int(raw)           # "²".isdigit() is True, but int("²") raises
+    except ValueError:
+        fail(f"not a number: {raw!r}")  # OK — the failing branch cannot fall through
 ```
 
 And the exhaustiveness role — `assert_never` names exactly which variant you forgot:
@@ -163,28 +164,39 @@ def summarize_broken(r: Result) -> str:
 ## Example B — NoReturn for error-raising utility functions
 
 ```python
-from typing import Never
+import json
 import sys
+from dataclasses import dataclass
+from typing import Never
 
 def fatal(message: str, code: int = 1) -> Never:
     """Print an error message and terminate the program."""
     print(f"FATAL: {message}", file=sys.stderr)
     sys.exit(code)
 
-def load_config(path: str) -> dict[str, str]:
-    import json
+@dataclass(frozen=True)
+class Config:
+    host: str
+    port: int
+
+def load_config(path: str) -> Config:
     try:
         with open(path) as f:
-            return json.load(f)
+            data: object = json.load(f)
     except FileNotFoundError:
         fatal(f"Config file not found: {path}")
         # No return needed — checker knows fatal() never returns.
     except json.JSONDecodeError as e:
         fatal(f"Invalid JSON in {path}: {e}")
+    match data:
+        case {"host": str(host), "port": int(port)}:
+            return Config(host, port)
+        case _:
+            fatal(f"{path}: needs host (a string) and port (an integer)")
 
-# The checker sees that both except branches call fatal() -> Never,
-# and the try branch returns dict[str, str], so the overall return
-# type is dict[str, str]. No need for a fallback return.
+# The checker sees that each branch that does not return calls
+# fatal() -> Never, and that data is bound after the try statement.
+# The JSON value is checked before it becomes a Config. No need for a fallback return.
 ```
 
 Using `Never` as a callback type — and what happens to code after a `Never` call (flagged here because this repo enables `reportUnreachable`):
@@ -477,31 +489,35 @@ def process_static(value: int | str | bytes) -> None:
         assert_never(value)  # error: Argument of type "bytes" cannot be assigned to parameter "arg" of type "Never"
 ```
 
-### Pattern: Returning `None` on error paths instead of raising
+### Pattern: An exception for an expected parse failure instead of an error value
 
-```python
-def parse_id(s: str) -> int | None:
-    try:
-        return int(s)
-    except ValueError:
-        return None  # BAD: caller must check for None
-
-id_val = parse_id("x")
-if id_val is not None:
-    print(id_val * 2)  # extra checks everywhere
-```
-
-Better with a raising (`Never`) error path:
+Invalid input is a normal outcome of a parser. A function that raises hides that outcome from its signature, so the checker cannot make the caller handle it:
 
 ```python
 def parse_id_or_fail(s: str) -> int:
     try:
         return int(s)
     except ValueError:
-        raise ValueError(f"Invalid id: {s}")  # this branch is Never
+        raise ValueError(f"Invalid id: {s}")  # BAD: the signature does not show this outcome
 
-id_val = parse_id_or_fail("123")  # directly int, no checks needed
+id_val = parse_id_or_fail("123")  # the checker accepts parse_id_or_fail("x") too
 ```
+
+Better: put the failure in the return type. The checker then makes each caller handle it:
+
+```python
+def parse_id(s: str) -> int | None:
+    try:
+        return int(s)
+    except ValueError:
+        return None  # the caller must check for None
+
+id_val = parse_id("x")
+if id_val is not None:
+    print(id_val * 2)
+```
+
+Keep `Never` for a function that cannot continue, such as `fatal()` in Example B.
 
 ## Release history
 

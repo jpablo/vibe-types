@@ -34,7 +34,7 @@ inductive Step : ConnState → ConnState → Type where
 
 ### Pattern B — Dependent functions for valid transitions
 
-The state index restricts each operation. A private constructor makes importing clients enter an authenticated state through the credential check. Lean permits reuse of an earlier immutable connection value.
+The state index restricts each operation. A private constructor makes importing clients enter an authenticated state through the credential check. Lean permits reuse of an earlier immutable connection value. Pattern E rejects such a reuse at run time.
 
 ```lean
 inductive ConnState where
@@ -119,6 +119,54 @@ def doorDemo : String :=
   open_ d rfl                -- rfl proves d.isLocked = false
 ```
 
+### Pattern E — An owner rejects a stale handle
+
+A caller can keep an old handle and use it again. When that reuse can do harm, let one owner keep the current state in an `IO.Ref`. Each transition checks the generation of the handle, then the state. A successful transition gives a new handle, and the old handle becomes stale.
+
+```lean
+inductive ConnState where
+  | disconnected | connected | authenticated
+  deriving BEq, Repr
+
+-- A handle names one generation of the connection.
+structure Handle where
+  private mk ::
+  generation : Nat
+
+inductive StepError where
+  | stale (seen current : Nat)
+  | wrongState (state : ConnState)
+
+-- The owner keeps the only copy of the current state and its generation.
+structure Conn where
+  private mk ::
+  cell : IO.Ref (ConnState × Nat)
+
+def Conn.start : IO (Conn × Handle) := do
+  return (⟨← IO.mkRef (.disconnected, 0)⟩, ⟨0⟩)
+
+-- Pure decision: check the handle and the state, then advance the generation.
+def advance (h : Handle) (expected next : ConnState) :
+    ConnState × Nat → Except StepError Handle × (ConnState × Nat)
+  | (state, gen) =>
+    if h.generation != gen then (.error (.stale h.generation gen), (state, gen))
+    else if state != expected then (.error (.wrongState state), (state, gen))
+    else (.ok ⟨gen + 1⟩, (next, gen + 1))
+
+-- `modifyGet` reads and writes the cell in one step.
+def Conn.step (c : Conn) (h : Handle) (expected next : ConnState) :
+    IO (Except StepError Handle) :=
+  c.cell.modifyGet (advance h expected next)
+
+def demo : IO (Bool × Bool) := do
+  let (c, h0) ← Conn.start
+  let first ← c.step h0 .disconnected .connected
+  let again ← c.step h0 .disconnected .connected  -- h0 is stale now
+  return (first.isOk, again matches .error (.stale 0 1))
+
+#eval demo  -- => (true, true)
+```
+
 ## Tradeoffs
 
 | Pattern | Strength | Weakness |
@@ -134,6 +182,7 @@ def doorDemo : String :=
 - **Simple state-dependent APIs** → dependent functions (Pattern B).
 - **Composable protocol scripts** → protocol sequences (Pattern C).
 - **Runtime-dependent state guards** → Prop preconditions (Pattern D).
+- **Callers that can keep an old handle** → an owner that checks the generation of each handle (Pattern E).
 
 ## Source anchors
 
