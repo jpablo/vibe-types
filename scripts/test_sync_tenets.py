@@ -116,3 +116,12 @@ def test_cleanup_rule_keeps_its_python_and_typescript_worked_examples(project):
         body = guides[project / "plugin/skills" / name / "SKILL.md"]
         rule = next(line for line in body.splitlines() if line.startswith("12. **"))
         assert "[UC21](usecases/UC21-concurrency.md)" in rule
+
+
+def test_standalone_skill_has_every_line_of_the_full_tenets(project):
+    core = project / "plugin/skills/core-tenets/SKILL.md"
+    body = tenets.rendered(project)[core]
+    source = (project / "docs/core-tenets.md").read_text().split("\n---\n", 1)[1]
+    assert "**Terms**" in body
+    assert [line for line in source.splitlines() if line.strip() and line not in body.splitlines()] == []
+    assert " → " not in body

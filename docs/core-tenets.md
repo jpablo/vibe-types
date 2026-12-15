@@ -1,6 +1,6 @@
 # Core tenets
 
-Edit the introduction, cost rule, and first line of each numbered rule here. These lines form the standalone skill and the README summary. The five language skills also include the notes below each rule. Their optional references come from [the language links](tenet-links.json). Run `make sync-tenets` after an edit and `make tenets-check` to check the copies.
+Edit the tenets here. The text below the divider forms the standalone skill and the core of the five language skills. The README summary uses only the introduction, the cost rule, and the first line of each numbered rule. The language skills also get optional references from [the language links](tenet-links.json). Put language and tool names in the language guides, not in this text. Run `make sync-tenets` after an edit and `make tenets-check` to check the copies.
 
 ---
 

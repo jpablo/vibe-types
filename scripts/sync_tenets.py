@@ -43,8 +43,8 @@ def canonical(source):
     if len(rules) != 14:
         raise ValueError(f"Expected tenets 1 through 14, found {len(rules)}")
     short = "\n\n".join((intro, lines[costs[0]], "\n".join(rules.values())))
-    if re.search(r"\b(?:Python|TypeScript|Rust|Scala|Lean|pyright|tsc|Quint)\b", short, re.I):
-        raise ValueError("Keep language and tool names in the extended notes")
+    if re.search(r"\b(?:Python|TypeScript|Rust|Scala|Lean|pyright|tsc|Quint)\b", full, re.I):
+        raise ValueError("Keep language and tool names out of the shared tenets; put them in the language guides")
     return full, short, rules
 
 
@@ -63,7 +63,7 @@ def rendered(root):
     header = re.match(r"\A---\n.+?\n---\n", core.read_text(), re.S)
     if not header:
         raise ValueError("Missing core-tenets frontmatter")
-    outputs = {core: header[0] + "\n# Core tenets\n\n" + short + "\n"}
+    outputs = {core: header[0] + "\n# Core tenets\n\n" + full + "\n"}
     readme = root / "README.md"
     outputs[readme] = section(readme.read_text(), "^## Core tenets$", "^## Languages$",
                               short + "\n\n" + README_LINKS + "\n\n---")

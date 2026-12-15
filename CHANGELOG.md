@@ -6,6 +6,13 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-14 — Full core tenets in the standalone skill (1.12.0)
+
+- Updated the standalone `core-tenets` skill to `0.2.0`. It now contains the full text of `docs/core-tenets.md`: the terms, the notes on the cost rule, and the notes below each of the 14 tenets. Before this release, it contained only the first line of each tenet. [Core tenets](docs/core-tenets.md)
+- The README summary keeps the short form. `make tenets-check` now rejects language and tool names in all of the shared text, and a new test checks that the skill has every line of the full tenets.
+
+---
+
 ## 2026-12-10 — Rust and Scala 3 skill descriptions (1.11.1)
 
 - The Rust skill description (`0.3.1`) now covers wildcard match arms that hide new enum variants, overlapping mutable borrows, and consuming typestate transitions.

@@ -83,7 +83,7 @@ def check_install(project: Path, env: dict[str, str], names=SKILLS) -> Path:
         if name in LANGUAGES:
             check_guide_resources(folder, source, body)
         elif body != rendered(REPO)[source / "SKILL.md"]:
-            raise ValueError("The installed short skill differs from the canonical summary")
+            raise ValueError("The installed core-tenets skill differs from the canonical tenets")
         check_navigation(folder, source)
         print(f"  ok    {name}")
     return installed

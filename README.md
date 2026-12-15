@@ -94,7 +94,7 @@ vibe-types/
 │   ├── .claude-plugin/
 │   │   └── plugin.json
 │   └── skills/
-│       ├── core-tenets/     # Short skill for use in any language
+│       ├── core-tenets/     # Full tenets for use in any language
 │       ├── scala3/          # One skill per language
 │       │   ├── SKILL.md
 │       │   ├── catalog/     # T01-algebraic-data-types.md, T02-..., etc.
@@ -121,7 +121,7 @@ Technique files use stable IDs (`T01-algebraic-data-types.md`) shared across lan
 
 Run `make release-check` from the repository root with Git, uv, Node.js 22.20 or later, rustup, Scala CLI, JDK 21, elan with Lake, and the Codex, OpenCode, and Claude Code CLIs on your path. The Rust project pins its toolchain and WebAssembly target.
 
-Edit the [full tenets](docs/core-tenets.md) and run `make sync-tenets` to update the short skill, this summary, and all five language skills. `make tenets-check` checks the 14 numbered rules and their language links.
+Edit the [full tenets](docs/core-tenets.md) and run `make sync-tenets` to update the standalone skill, this summary, and all five language skills. `make tenets-check` checks the 14 numbered rules and their language links.
 
 Run `make verify-core-evals` with Docker or Podman to check routing and the dispatcher and wire-format reference solutions. This target uses local fixtures and needs no model credentials. The release check also installs `core-tenets` alone and checks its project path in Codex and OpenCode. [Routing evaluations](evals/triggering/README.md) · [Dispatcher evaluation](evals/behavioral/README.md#core-tenets-dispatcher) · [Wire-format evaluation](evals/behavioral/README.md#core-tenets-wire-format)
 
