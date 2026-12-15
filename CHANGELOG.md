@@ -6,6 +6,14 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-15 — Missing conditions in the core tenets (1.13.1)
+
+- Updated the standalone `core-tenets` skill to `0.3.1`. The tenet 3 note now says that a mutable input can change after the check, and that the copy happens at the check.
+- Added conditions that were missing or wrong. A default applies only when the contract documents one (tenet 13). A state field is sufficient only when an illegal step is clear and harmless (tenet 9). An assumption is a condition that the design relies on but does not enforce.
+- Added qualifiers and clear referents in tenets 2, 3, 4, 7, 9, 12, 13, and 14. Tenet 14 again says to put a version in the wire format. The README summary and the five language guides have the same text. [Core tenets](docs/core-tenets.md)
+
+---
+
 ## 2026-12-15 — Clearer core tenets (1.13.0)
 
 - Updated the standalone `core-tenets` skill to `0.3.0`. Its description now lists the topics of all 14 tenets. The old description named only wire formats, schema compatibility, and invariants across services.

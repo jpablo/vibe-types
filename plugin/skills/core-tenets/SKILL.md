@@ -2,7 +2,7 @@
 name: core-tenets
 description: Type-safety design and review across languages, before language choice, or where no language guide exists. Covers invariants and assumptions, illegal states, parsing input into checked values, total functions, lifecycle states, effects and lost replies, task and resource ownership, visible errors, and wire contracts between producers and consumers. Use for a tenets-only review even when a language is named. For implementation in one supported language, use its guide.
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # Core tenets
