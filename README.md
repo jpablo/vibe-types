@@ -36,7 +36,7 @@ Use `/vibe-types:core-tenets` for a design or review across languages. The langu
 
 Use these defaults in design and review. If a type checker is available, state what it enforces. Check the remaining rules where data enters, changes, or leaves the program.
 
-**Cost rule.** Name the error and its cost before adding a type or check. Protect important boundaries and facts used far from their check. A harmless display-only value can stay plain.
+**Cost rule.** Add a type or a check only when it prevents a specific error. First, name that error and say what it costs. Protect important boundaries and facts used far from their check. A harmless display-only value can stay plain.
 
 1. **State invariants and assumptions.** Say how the code enforces each invariant. Record the evidence for each assumption and where it can change.
 2. **Choose types that exclude illegal states.** Keep every required value and exclude specific invalid combinations. Distinguish values with different meanings, even when their representations match.

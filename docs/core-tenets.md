@@ -12,9 +12,9 @@ Use these defaults in design and review. If a type checker is available, state w
 - An **illegal state** violates an invariant. An **illegal step** is a transition the current state does not permit.
 - An **effect** observes or changes the outside world. A **task** can run independently of its caller. A **resource** needs a release action.
 
-**Cost rule.** Name the error and its cost before adding a type or check. Protect important boundaries and facts used far from their check. A harmless display-only value can stay plain.
+**Cost rule.** Add a type or a check only when it prevents a specific error. First, name that error and say what it costs. Protect important boundaries and facts used far from their check. A harmless display-only value can stay plain.
 
-- Apply this decision to new and existing code. New code can make a change cheaper. Look for a concrete benefit, such as preventing data loss or catching a silent error.
+- Apply this decision to new code and to old code. A type or a check costs much less when you write new code than when you change old code later. Thus a smaller benefit is sufficient in new code. In old code, look for a concrete benefit, for example to prevent data loss or to catch a silent error.
 - Revisit the decision if a value gains another use. A label printed in a report can stay plain. A label used to select a job can need a check.
 
 1. **State invariants and assumptions.** Say how the code enforces each invariant. Record the evidence for each assumption and where it can change.
