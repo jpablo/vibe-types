@@ -6,6 +6,15 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-15 — Language guides aligned with the core tenets (1.14.0)
+
+- Updated the five language skills to `0.4.0`. A review compared each page that a tenet links to with the tenet text of 1.13.1. It found 71 faults, and this release fixes all of them. [Tenet alignment review](tenet-alignment-review.md)
+- Each page about error results (UC08) now models a write whose reply is lost: applied, rejected, unknown, or unrecognized. Each serialization page puts a version in the wire format and checks it first. The Python skill has a new serialization use case, UC19.
+- The examples now report each default and repair, and each error names the field and the cause. Checked constructors return an error and do not panic. A match over a closed set has no wildcard arm, and each wait and loop has a limit.
+- The pages no longer call a read-only view or a shallow freeze immutable. An old handle fails at use time, and a cleanup error reaches the owner. The tenet links changed for Rust tenet 12, TypeScript tenet 6, and Python tenets 7 and 14.
+
+---
+
 ## 2026-12-15 — Missing conditions in the core tenets (1.13.1)
 
 - Updated the standalone `core-tenets` skill to `0.3.1`. The tenet 3 note now says that a mutable input can change after the check, and that the copy happens at the check.

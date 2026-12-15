@@ -2,7 +2,7 @@
 name: lean
 description: Lean 4 compile-time safety techniques — dependent types, inductive types, type classes, termination checking, propositions as types, proof automation. Use when designing Lean APIs, proving invariants, or debugging type errors involving inductive types, type classes, tactics, subtypes, or termination. Also use when formalizing invariants, writing proof-carrying code, or porting type patterns from Scala, Rust, or Haskell to Lean.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Lean 4 — Compile-Time Safety Techniques

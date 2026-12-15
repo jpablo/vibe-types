@@ -2,7 +2,7 @@
 name: rust
 description: Rust compile-time safety for Rust code and ports to Rust. Use for borrow checker errors, ownership, lifetimes, trait bounds, generics, Send/Sync, derive macros, PhantomData, and newtypes in Rust. Consult for overlapping mutable borrows, consuming typestate transitions, and enum exhaustiveness checks when a wildcard match arm (`_ => ...`) hides a new variant.
 metadata:
-  version: "0.3.1"
+  version: "0.4.0"
 ---
 
 # Rust — Compile-Time Safety Techniques
