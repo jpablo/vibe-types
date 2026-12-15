@@ -6,6 +6,15 @@ Format: each entry records the date, the language (if applicable), and what chan
 
 ---
 
+## 2026-12-15 — Clearer core tenets (1.13.0)
+
+- Updated the standalone `core-tenets` skill to `0.3.0`. Its description now lists the topics of all 14 tenets. The old description named only wire formats, schema compatibility, and invariants across services.
+- The cost rule now starts with its purpose: add a type or a check only when it prevents a specific error. Its first note again compares the cost of a type in new code with the cost of a later change to old code.
+- Rewrote the sentences in the tenets that had no referent, a vague verb, or a compression from 1.10.0 that lost its meaning. Tenet 6 again puts a limit on each wait, queue, and retry. Tenet 9 has a new title: "Model a lifecycle with explicit states when an illegal step can do harm."
+- The Terms list now defines a boundary, a pure function, and authority. The tenets now pass the STE check. The README summary and the five language guides have the same text. [Core tenets](docs/core-tenets.md)
+
+---
+
 ## 2026-12-14 — Full core tenets in the standalone skill (1.12.0)
 
 - Updated the standalone `core-tenets` skill to `0.2.0`. It now contains the full text of `docs/core-tenets.md`: the terms, the notes on the cost rule, and the notes below each of the 14 tenets. Before this release, it contained only the first line of each tenet. [Core tenets](docs/core-tenets.md)
