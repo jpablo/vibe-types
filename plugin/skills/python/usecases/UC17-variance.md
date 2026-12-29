@@ -87,7 +87,7 @@ append_animal(dogs)  # error: list[Dog] not assignable to list[Animal]
 
 ### D — Python 3.12+ automatic variance inference
 
-The new `type` parameter syntax infers variance from usage, removing the need for explicit `covariant=True`.
+With PEP 695 type parameter syntax, as in `class ReadOnlyBox[T]:`, type checkers infer variance from how the class uses `T`.
 
 ```python
 # Python 3.12+ syntax
@@ -345,7 +345,7 @@ dogs: Sequence[Dog] = [Dog()]
 species: list[str] = process_animals(dogs)  # ✅ Sequence[Dog] <: Sequence[Animal]
 ```
 
-**Over-using TypeVar with wrong variance**:
+**Leaving a read-only producer invariant**:
 
 ```python
 from typing import TypeVar, Generic
