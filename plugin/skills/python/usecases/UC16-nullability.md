@@ -43,9 +43,10 @@ def greet(name: str | None) -> str:
     return f"Hello, {name.upper()}"
 ```
 
-### C — Default values with `or` pattern
+### C — Default values that preserve zero
 
-Provide fallback values inline.
+Use a default timeout of `30` when the key is missing. Both forms below keep an
+explicit timeout of `0`. Using `raw or 30` would replace it with `30`.
 
 ```python
 def get_timeout(config: dict[str, int]) -> int:
@@ -157,13 +158,16 @@ Avoid explicit nullability when:
 - A sentinel/dummy value is more appropriate than `None`
 - The domain doesn't conceptually include "absence"
 
+Both name lookups below assume the `"name"` key exists. A missing key raises
+`KeyError` in both functions. They differ when the key holds an empty string.
+
 ```python
-# Bad: None when structure guarantees presence
+# Bad: treat an empty name as missing
 def get_user_name_bad(user: dict[str, str]) -> str | None:
-    return user["name"] or None  # user["name"] always exists if user is valid
+    return user["name"] or None  # "" becomes None
 
 
-# Good: return the actual type
+# Good: preserve the name, including an empty string
 def get_user_name(user: dict[str, str]) -> str:
     return user["name"]  # type is str
 
@@ -185,15 +189,15 @@ def get_config() -> dict[str, int]:
 
 ## Antipatterns When Using It
 
-### 1. Using `or None` to annotate non-nullable returns
+### 1. Losing valid values with `or None`
 
 ```python
-# Bad: function never returns None but type lies
+# Bad: treat the count of an empty list as missing
 def get_count_bad(items: list[int]) -> int | None:
-    return len(items) or None  # len() never returns None
+    return len(items) or None  # 0 becomes None
 
 
-# Good: return the actual type
+# Good: preserve the count, including zero
 def get_count(items: list[int]) -> int:
     return len(items)  # type is int
 
